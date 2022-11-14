@@ -127,6 +127,14 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
         if (amountOut < params.amountOutMinimum) revert TooLittleReceived();
     }
 
+    function swapCallBack(
+        uint256,
+        uint160,
+        int24
+    ) public view returns (bool) {
+        return true;
+    }
+
     /// @notice Swaps multiple input tokens to multiple output tokens using multiple paths, in different percentages.
     /// For example, you can swap 50 DAI + 100 USDC into 60% ETH and 40% BTC.
     /// @param params This includes everything needed for the swap. Look at the `ComplexPathParams` struct for more details.

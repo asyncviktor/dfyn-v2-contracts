@@ -7,7 +7,6 @@ task("checkpool").setAction(async function (taskArguments: TaskArguments, hre) {
   let tokenA = "0xf56Ea7e215a6e82B20BDfCd929af17C3285F6543";
   let tokenB = "0x2dcf73B7542fc3aCA20eacE912333C6169b18587";
   let tokenC = "0x15a0666000019A3A9E8DbAc01592bEDb4eB277ed";
-  let masterDeployerAddress = "0xA7Be975c1d97097a57DA68519D2020A14ED7c7a0";
   let factoryAddress = "0x48b23Bd660A8233C97CF9AbB3159cF1fD35cD87e";
   let poolDeployer = "0xCaEE45acDCcA13380e9895674e28668a7a97C353";
   console.log("Deploying Pool");

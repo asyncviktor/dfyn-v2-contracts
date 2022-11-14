@@ -18,6 +18,7 @@ import "../../libraries/FeeHandler.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SwapExcecuter.sol";
 import "../../libraries/Validators.sol";
+import "../../interfaces/IDfynV2CallBack.sol";
 
 // import "hardhat/console.sol";
 
@@ -112,6 +113,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     E5-Limitorder:Invalid LowerOld
     E6-Limitorder:Invalid UpperOld
     E7-Limitorder:Invalid Tick Order
+    TM-Token missing
      */
 
     constructor() {
@@ -301,10 +303,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
     /// @dev Swaps one token for another. The router must prefund this contract and ensure there isn't too much slippage.
     function swap(bytes memory data) public lock returns (uint256 amountOut) {
-        (bool zeroForOne, address recipient, bool unwrapVault) = abi.decode(data, (bool, address, bool));
-
-        uint256 inAmount = _balance(zeroForOne ? token0 : token1) -
-            ((zeroForOne ? reserve0 : reserve1) + (zeroForOne ? limitOrderReserve0 : limitOrderReserve1));
+        (bool zeroForOne, address recipient, bool unwrapVault, uint256 inAmount) = abi.decode(data, (bool, address, bool, uint256));
         ExecuteLimitOrderParams memory executeData;
         SwapCache memory cache = SwapCache({
             feeAmount: 0,
@@ -425,14 +424,17 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             nearestTick = newNearestTick;
             liquidity = uint128(cache.currentLiquidity);
         }
-
-        _updateReserves(zeroForOne, uint128(inAmount), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
-
-        _updateFees(zeroForOne, cache.feeGrowthGlobalA, uint128(cache.protocolFee));
-
-        //adding limitOrder liquidity with normal liquidity
         amountOut += cache.limitOrderAmountOut;
-
+        IDfynV2CallBack(msg.sender).swapCallBack(amountOut, price, nearestTick);
+        require(
+            inAmount ==
+                _balance(zeroForOne ? token0 : token1) -
+                    ((zeroForOne ? reserve0 : reserve1) + (zeroForOne ? limitOrderReserve0 : limitOrderReserve1)),
+            "TM"
+        );
+        _updateFees(zeroForOne, cache.feeGrowthGlobalA, uint128(cache.protocolFee));
+        _updateReserves(zeroForOne, uint128(inAmount), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
+        //adding limitOrder liquidity with normal liquidity
         if (zeroForOne) {
             _transfer(token1, amountOut, recipient, unwrapVault);
             emit Swap(recipient, inAmount, amountOut, zeroForOne, cache.nextTickToCross);
@@ -633,7 +635,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             if (uint256(newBalance) > _balance(token0)) revert Token0Missing();
             reserve0 = newBalance;
             unchecked {
-                reserve1 -= uint128(amountOut);
+                reserve1 -= uint128(amountOut - limitOrderAmountOut);
             }
 
             limitOrderReserve0 += limitOrderAmountIn;
@@ -643,7 +645,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             if (uint256(newBalance) > _balance(token1)) revert Token1Missing();
             reserve1 = newBalance;
             unchecked {
-                reserve0 -= uint128(amountOut);
+                reserve0 -= uint128(amountOut - limitOrderAmountOut);
             }
 
             limitOrderReserve0 -= limitOrderAmountOut;

@@ -687,8 +687,11 @@ export function getSwapData(params: {
   recipient: string;
   unwrapVault: boolean;
 }) {
-  const { zeroForOne, recipient, unwrapVault } = params;
-  return ethers.utils.defaultAbiCoder.encode(["bool", "address", "bool"], [zeroForOne, recipient, unwrapVault]);
+  const { zeroForOne, recipient, unwrapVault, inAmount } = params;
+  return ethers.utils.defaultAbiCoder.encode(
+    ["bool", "address", "bool", "uint256"],
+    [zeroForOne, recipient, unwrapVault, inAmount]
+  );
 }
 
 export function getMintData(params: {
