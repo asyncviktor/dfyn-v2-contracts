@@ -103,7 +103,9 @@ library Ticks {
 
                 old.nextTick = lower;
                 ticks[oldNextTick].previousTick = lower;
-                data.tickCount++;
+                unchecked {
+                    data.tickCount++;
+                }
             }
         }
 
@@ -137,15 +139,21 @@ library Ticks {
             }
             old.nextTick = upper;
             ticks[oldNextTick].previousTick = upper;
-            data.tickCount++;
+            unchecked {
+                data.tickCount++;
+            }
         }
 
         int24 tickAtPrice = TickMath.getTickAtSqrtRatio(data.currentPrice);
 
         if (data.nearestTick < upper && upper <= tickAtPrice) {
-            data.nearestTick = upper;
+            unchecked {
+                data.nearestTick = upper;
+            }
         } else if (data.nearestTick < lower && lower <= tickAtPrice) {
-            data.nearestTick = lower;
+            unchecked {
+                data.nearestTick = lower;
+            }
         }
 
         return (data.nearestTick, data.tickCount);
@@ -178,7 +186,9 @@ library Ticks {
             if (nearestTick == lower) nearestTick = current.previousTick;
 
             delete ticks[lower];
-            tickCount--;
+            unchecked {
+                tickCount--;
+            }
         } else {
             unchecked {
                 current.liquidity -= amount;
@@ -203,7 +213,9 @@ library Ticks {
             if (nearestTick == upper) nearestTick = current.previousTick;
 
             delete ticks[upper];
-            tickCount--;
+            unchecked {
+                tickCount--;
+            }
         } else {
             unchecked {
                 current.liquidity -= amount;
@@ -218,56 +230,66 @@ library Ticks {
         mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
         ILimitOrderStruct.CreateLImitOrderParams memory params
     ) public returns (uint256, int24) {
-        uint128 currentNormalLiquidity = ticks[params.tick].liquidity;
-        uint256 token0limitOrderLiquidity = limitOrderTicks[params.tick].token0Liquidity;
-        uint256 token1limitOrderLiquidity = limitOrderTicks[params.tick].token1Liquidity;
-
+        int24 tick = params.tick;
+        int24 lowerOld = params.lowerOld;
+        int24 upperOld = params.upperOld;
+        bool zeroForOne = params.zeroForOne;
+        uint256 amountIn = params.amountIn;
+        uint128 currentNormalLiquidity = ticks[tick].liquidity;
+        uint256 token0limitOrderLiquidity = limitOrderTicks[tick].token0Liquidity;
+        uint256 token1limitOrderLiquidity = limitOrderTicks[tick].token1Liquidity;
         if (
             currentNormalLiquidity != 0 ||
             token0limitOrderLiquidity != 0 ||
             token1limitOrderLiquidity != 0 ||
-            params.tick == TickMath.MAX_TICK ||
-            params.tick == TickMath.MIN_TICK
+            tick == TickMath.MAX_TICK ||
+            tick == TickMath.MIN_TICK
         ) {
-            if (params.zeroForOne) {
-                limitOrderTicks[params.tick].token0Liquidity += params.amountIn;
+            if (zeroForOne) {
+                token0limitOrderLiquidity += amountIn;
             } else {
-                limitOrderTicks[params.tick].token1Liquidity += params.amountIn;
+                token1limitOrderLiquidity += amountIn;
             }
         } else {
             // We are inserting a new tick.
-            IConcentratedLiquidityPoolStruct.Tick storage oldLower = ticks[params.lowerOld];
+            IConcentratedLiquidityPoolStruct.Tick storage oldLower = ticks[lowerOld];
 
-            IConcentratedLiquidityPoolStruct.Tick storage oldUpper = ticks[params.upperOld];
+            IConcentratedLiquidityPoolStruct.Tick storage oldUpper = ticks[upperOld];
 
             require(
-                (oldLower.liquidity != 0 || params.lowerOld == TickMath.MIN_TICK) &&
-                    (params.lowerOld < params.tick) &&
-                    (params.tick < oldLower.nextTick),
-                "LOWER_ORDER"
+                (oldLower.liquidity != 0 || lowerOld == TickMath.MIN_TICK) &&
+                    (oldUpper.liquidity != 0 || upperOld == TickMath.MAX_TICK) &&
+                    (lowerOld < tick) &&
+                    (tick < oldLower.nextTick) &&
+                    (oldUpper.nextTick > tick) &&
+                    (upperOld > tick),
+                "LUO"
             );
-            require(
-                (oldUpper.liquidity != 0 || params.upperOld == TickMath.MAX_TICK) &&
-                    oldUpper.nextTick > params.tick &&
-                    params.upperOld > params.tick,
-                "UPPER_ORDER"
-            );
-            if (params.zeroForOne) {
-                limitOrderTicks[params.tick].token0Liquidity = params.amountIn;
+
+            if (zeroForOne) {
+                token0limitOrderLiquidity = amountIn;
             } else {
-                limitOrderTicks[params.tick].token1Liquidity = params.amountIn;
+                token1limitOrderLiquidity = amountIn;
             }
 
-            ticks[params.tick] = IConcentratedLiquidityPoolStruct.Tick(params.lowerOld, params.upperOld, 0, 0, 0, 0);
-            oldLower.nextTick = params.tick;
-            ticks[params.upperOld].previousTick = params.tick;
+            ticks[tick] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, upperOld, 0, 0, 0, 0);
+            oldLower.nextTick = tick;
+            ticks[upperOld].previousTick = tick;
 
             int24 tickAtPrice = TickMath.getTickAtSqrtRatio(params.price);
 
-            if (params.nearestTick < params.tick && params.tick <= tickAtPrice) {
-                params.nearestTick = params.tick;
+            if (params.nearestTick < tick && tick <= tickAtPrice) {
+                params.nearestTick = tick;
             }
-            params.tickCount++;
+            unchecked {
+                params.tickCount++;
+            }
+        }
+
+        if (zeroForOne) {
+            limitOrderTicks[tick].token0Liquidity = token0limitOrderLiquidity;
+        } else {
+            limitOrderTicks[tick].token1Liquidity = token1limitOrderLiquidity;
         }
         return (params.tickCount, params.nearestTick);
     }
@@ -305,7 +327,9 @@ library Ticks {
             if (nearestTick == tick) nearestTick = current.previousTick;
 
             delete ticks[tick];
-            tickCount--;
+            unchecked {
+                tickCount--;
+            }
         }
         return (nearestTick, tickCount);
     }
@@ -344,7 +368,9 @@ library Ticks {
             if (nearestTick == tick) nearestTick = current.previousTick;
 
             delete ticks[tick];
-            tickCount--;
+            unchecked {
+                tickCount--;
+            }
         }
         return (nearestTick, tickCount);
     }
