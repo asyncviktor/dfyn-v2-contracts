@@ -1,0 +1,305 @@
+import { BigNumber } from "@ethersproject/bignumber";
+import { ContractFactory } from "@ethersproject/contracts";
+import { SignerWithAddress } from "@nomiclabs/hardhat-ethers/dist/src/signer-with-address";
+import { ethers } from "hardhat";
+import { getBigNumber, getFactories, randBetween, sortTokens } from "../utilities";
+import {
+  Vault,
+  ConcentratedLiquidityPool,
+  ConcentratedLiquidityPoolFactory,
+  ConcentratedLiquidityPoolHelper,
+  ConcentratedLiquidityPoolManager,
+  LimitOrderManager,
+  ConcentratedPoolDeployer,
+  DyDxMath,
+  MasterDeployer,
+  TickMathMock,
+  ERC20Mock,
+  DfynRouter,
+  DfynMathMock,
+  DyDxMathMock,
+} from "../../types";
+
+export const TWO_POW_96 = BigNumber.from(2).pow(96);
+
+export class Dfyn {
+  private static _instance: Dfyn;
+  private initialising!: Promise<Dfyn>;
+
+  private tokenSupply = getBigNumber(10000000);
+
+  public accounts!: SignerWithAddress[];
+  public tokens!: ERC20Mock[];
+  public extraToken!: ERC20Mock;
+  public tokenMap: [{ string: ERC20Mock }] = {} as [{ string: ERC20Mock }];
+  public vault!: Vault;
+  public masterDeployer!: MasterDeployer;
+  public router!: DfynRouter;
+  public concentratedPoolManager!: ConcentratedLiquidityPoolManager;
+  public limitOrderManager!: LimitOrderManager;
+  public concentratedPoolDeployer!: ConcentratedPoolDeployer;
+  public concentratedPoolFactory!: ConcentratedLiquidityPoolFactory;
+  public concentratedPoolHelper!: ConcentratedLiquidityPoolHelper;
+  public concentratedPools!: ConcentratedLiquidityPool[];
+  public tickMath!: TickMathMock;
+  public dyDxMath!: DyDxMath;
+  public dfynMathUI!: DfynMathMock;
+  public dydxMathUI!: DyDxMathMock;
+
+  public static get Instance() {
+    return this._instance || (this._instance = new this());
+  }
+
+  public async init() {
+    this.accounts = await ethers.getSigners();
+
+    const [
+      ERC20,
+      Vault,
+      Deployer,
+      DfynRouter,
+      ConcentratedPoolManager,
+      LimitOrderManager,
+      ConcentratedPoolHelper,
+      TickMath,
+      TickLibrary,
+      DyDxMath,
+      dfynMathUI,
+      DyDxMathUI,
+      Validators,
+    ] = await Promise.all(
+      getFactories([
+        "ERC20Mock",
+        "Vault",
+        "MasterDeployer",
+        "DfynRouter",
+        "ConcentratedLiquidityPoolManager",
+        "LimitOrderManager",
+        "ConcentratedLiquidityPoolHelper",
+        "TickMathMock",
+        "Ticks",
+        "DyDxMath",
+        "DfynMathMock",
+        "DyDxMathMock",
+        "Validators",
+      ])
+    );
+
+    const tickLibrary = await TickLibrary.deploy();
+    const dydxLibrary = await DyDxMath.deploy();
+    const clpLibs1 = {};
+    clpLibs1["Ticks"] = tickLibrary.address;
+    const SwapExcecuter = await ethers.getContractFactory("SwapExcecuter", {
+      libraries: clpLibs1,
+    });
+    const swapExcecuter = await SwapExcecuter.deploy();
+    const validators = await Validators.deploy();
+    const clpLibs = {};
+    clpLibs["Ticks"] = tickLibrary.address;
+    clpLibs["DyDxMath"] = dydxLibrary.address;
+    clpLibs["SwapExcecuter"] = swapExcecuter.address;
+    clpLibs["Validators"] = validators.address;
+    const ConcentratedPoolFactory = await ethers.getContractFactory("ConcentratedLiquidityPoolFactory");
+    const ConcentratedLiquidityPool = await ethers.getContractFactory("ConcentratedLiquidityPool", {
+      libraries: clpLibs,
+    });
+    const ConcentratedPoolDeployer = await ethers.getContractFactory("ConcentratedPoolDeployer", {
+      libraries: clpLibs,
+    });
+
+    await this.deployTokens(ERC20);
+    await this.deployBento(Vault);
+    await this.deployDfynPeriphery(Deployer, DfynRouter);
+    await this.deployConcentratedPeriphery(
+      ConcentratedPoolManager,
+      LimitOrderManager,
+      ConcentratedPoolDeployer,
+      ConcentratedPoolFactory,
+      ConcentratedPoolHelper,
+      TickMath,
+      dfynMathUI,
+      DyDxMathUI
+    );
+    await this.prepareVault();
+    await this.addFactoriesToWhitelist();
+    await this.deployConcentratedCore(ConcentratedLiquidityPool);
+    return this;
+  }
+
+  public async getTokenBalance(tokens: string[], address: string, native: boolean) {
+    const promises: Promise<BigNumber>[] = [];
+    for (let token of tokens) {
+      if (native) {
+        promises.push(this.tokenMap[token].balanceOf(address));
+      } else {
+        promises.push(this.vault.balanceOf(token, address));
+      }
+    }
+    return Promise.all(promises);
+  }
+
+  private async deployConcentratedCore(CLP: ContractFactory) {
+    const [token0, token1] = sortTokens(this.tokens);
+    const concentratedPools: ConcentratedLiquidityPool[] = [];
+    const prices: BigNumber[] = [];
+
+    // random price feed
+    // prices."push(BigNumber.from(2).pow(96).mul(randBetween(1, 10000000)).div(randBetween(1, 10000000)));
+
+    // stable price feed
+    prices.push(TWO_POW_96);
+
+    // low price feed
+    prices.push(TWO_POW_96.div(16));
+
+    // high price feed
+    prices.push(TWO_POW_96.mul(16));
+
+    const fees = [5];
+
+    const tickSpacings = [30];
+
+    function data(token0, token1, price, tickSpacing) {
+      return ethers.utils.defaultAbiCoder.encode(
+        ["address", "address", "uint160", "uint24"],
+        [token0, token1, price, tickSpacing]
+      );
+    }
+
+    for (let j = 0; j < fees.length; j++) {
+      for (let k = 0; k < tickSpacings.length; k++) {
+        await this.masterDeployer.deployPool(
+          this.concentratedPoolFactory.address,
+          data(token0.address, token1.address, prices[0], tickSpacings[k])
+        );
+      }
+    }
+
+    const poolAddresses = await this.concentratedPoolFactory.getPools(
+      token0.address,
+      token1.address,
+      0,
+      fees.length * tickSpacings.length
+    );
+
+    for (let poolAddress of poolAddresses) {
+      concentratedPools.push((await CLP.attach(poolAddress)) as ConcentratedLiquidityPool);
+    }
+
+    this.concentratedPools = concentratedPools;
+  }
+
+  private async deployTokens(ERC20: ContractFactory) {
+    this.tokens = await Promise.all([
+      ERC20.deploy("TokenA", "TOK", this.tokenSupply),
+      ERC20.deploy("TokenB", "TOK", this.tokenSupply),
+    ] as Promise<ERC20Mock>[]);
+    this.extraToken = (await ERC20.deploy("TokenC", "TOK", this.tokenSupply)) as ERC20Mock;
+    this.tokenMap[this.tokens[0].address] = this.tokens[0];
+    this.tokenMap[this.tokens[1].address] = this.tokens[1];
+    this.tokens = sortTokens(this.tokens);
+  }
+
+  private async deployBento(Vault: ContractFactory) {
+    this.vault = (await Vault.deploy(this.tokens[0].address)) as Vault;
+  }
+
+  private async deployDfynPeriphery(Deployer: ContractFactory, DfynRouter: ContractFactory) {
+    this.masterDeployer = (await Deployer.deploy(
+      randBetween(1, 9999),
+      // 0,
+      this.accounts[1].address,
+      this.vault.address,
+      randBetween(1, 9999)
+      // 0
+    )) as MasterDeployer;
+    this.router = (await DfynRouter.deploy(
+      this.vault.address,
+      this.masterDeployer.address,
+      this.tokens[0].address
+    )) as DfynRouter;
+  }
+
+  private async deployConcentratedPeriphery(
+    ConcentratedPoolManager: ContractFactory,
+    LimitOrderManager: ContractFactory,
+    ConcentratedPoolDeployer: ContractFactory,
+    ConcentratedPoolFactory: ContractFactory,
+    ConcentratedPoolHelper: ContractFactory,
+    TickMath: ContractFactory,
+    dfynMathUI: ContractFactory,
+    dydxMathUI: ContractFactory
+  ) {
+    this.concentratedPoolManager = (await ConcentratedPoolManager.deploy(
+      this.masterDeployer.address,
+      this.tokens[0].address
+    )) as ConcentratedLiquidityPoolManager;
+    this.limitOrderManager = (await LimitOrderManager.deploy(
+      this.masterDeployer.address,
+      this.tokens[0].address
+    )) as LimitOrderManager;
+    this.concentratedPoolDeployer = (await ConcentratedPoolDeployer.deploy()) as ConcentratedPoolDeployer;
+    this.concentratedPoolFactory = (await ConcentratedPoolFactory.deploy(
+      this.masterDeployer.address,
+      this.limitOrderManager.address,
+      this.concentratedPoolDeployer.address
+    )) as ConcentratedLiquidityPoolFactory;
+    // for testing
+    this.concentratedPoolHelper = (await ConcentratedPoolHelper.deploy()) as ConcentratedLiquidityPoolHelper;
+    this.tickMath = (await TickMath.deploy()) as TickMathMock;
+    this.dfynMathUI = (await dfynMathUI.deploy()) as DfynMathMock;
+    this.dydxMathUI = (await dydxMathUI.deploy()) as DyDxMathMock;
+  }
+
+  private async addFactoriesToWhitelist() {
+    await Promise.all([this.masterDeployer.addToWhitelist(this.concentratedPoolFactory.address)]);
+  }
+
+  private async prepareVault() {
+    await Promise.all([
+      this.tokens[0].approve(this.vault.address, this.tokenSupply),
+      this.tokens[1].approve(this.vault.address, this.tokenSupply),
+      this.extraToken.approve(this.vault.address, this.tokenSupply),
+    ]);
+    await Promise.all([
+      this.vault.deposit(
+        this.tokens[0].address,
+        this.accounts[0].address,
+        this.accounts[0].address,
+        this.tokenSupply.div(2),
+        0
+      ),
+      this.vault.deposit(
+        this.tokens[1].address,
+        this.accounts[0].address,
+        this.accounts[0].address,
+        this.tokenSupply.div(2),
+        0
+      ),
+      this.vault.deposit(
+        this.extraToken.address,
+        this.accounts[0].address,
+        this.accounts[0].address,
+        this.tokenSupply.div(2),
+        0
+      ),
+    ]);
+    await this.vault.whitelistMasterContract(this.router.address, true);
+    await this.vault.whitelistMasterContract(this.concentratedPoolManager.address, true);
+    await this.vault.whitelistMasterContract(this.limitOrderManager.address, true);
+    await this.vaultApproval(this.accounts[0].address, this.router.address);
+    await this.vaultApproval(this.accounts[0].address, this.concentratedPoolManager.address);
+    await this.vaultApproval(this.accounts[0].address, this.limitOrderManager.address);
+  }
+
+  private vaultApproval(from, to) {
+    return this.vault.setMasterContractApproval(
+      from,
+      to,
+      true,
+      "0",
+      "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "0x0000000000000000000000000000000000000000000000000000000000000000"
+    );
+  }
+}

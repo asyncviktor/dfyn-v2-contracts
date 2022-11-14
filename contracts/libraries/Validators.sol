@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma solidity >=0.8.0;
+import "../interfaces/IConcentratedLiquidityPool.sol";
+import "../interfaces/ILimitOrder.sol";
+
+library Validators {
+    error Locked();
+    error InvalidTick();
+    error LowerEven();
+    error UpperOdd();
+
+    function _ensureTickSpacing(
+        int24 lower,
+        int24 upper,
+        uint24 tickSpacing
+    ) external pure {
+        if (lower % int24(tickSpacing) != 0) revert InvalidTick();
+        if ((lower / int24(tickSpacing)) % 2 != 0) revert LowerEven();
+        if (upper % int24(tickSpacing) != 0) revert InvalidTick();
+        if ((upper / int24(tickSpacing)) % 2 == 0) revert UpperOdd();
+    }
+
+    function _ensureValidLimitOrderTick(
+        mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
+        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
+        uint24 tickSpacing,
+        int24 _limitOrderTick,
+        int24 lowerOld,
+        int24 upperOld
+    ) external view {
+        if (_limitOrderTick % int24(tickSpacing) != 0) revert InvalidTick();
+        require(
+            lowerOld == TickMath.MIN_TICK ||
+                ticks[lowerOld].liquidity != 0 ||
+                limitOrderTicks[lowerOld].token0Liquidity != 0 ||
+                limitOrderTicks[lowerOld].token1Liquidity != 0,
+            "E5"
+        );
+        require(
+            upperOld == TickMath.MAX_TICK ||
+                ticks[upperOld].liquidity != 0 ||
+                limitOrderTicks[upperOld].token0Liquidity != 0 ||
+                limitOrderTicks[upperOld].token1Liquidity != 0,
+            "E6"
+        );
+        require(lowerOld < upperOld && _limitOrderTick > lowerOld && _limitOrderTick < upperOld, "E7");
+    }
+}
