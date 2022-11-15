@@ -391,19 +391,19 @@ library Ticks {
         int24 tick = params.tick;
         uint256 input = params.input;
         uint256 sqrtpriceX96 = params.sqrtpriceX96;
-        uint256 limitOrderAmountOut = zeroForOne
-            ? FullMath.mulDiv(FullMath.mulDiv(input, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)
-            : FullMath.mulDiv(FullMath.mulDiv(input, 2**96, sqrtpriceX96), 2**96, sqrtpriceX96);
         uint256 limitOrderLiquidity = zeroForOne ? limitOrderTicks[tick].token1Liquidity : limitOrderTicks[tick].token0Liquidity;
-        uint256 limitOrderAmountIn = limitOrderLiquidity > 0
-            ? (
-                zeroForOne
-                    ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, sqrtpriceX96), 2**96, sqrtpriceX96)
-                    : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)
-            )
-            : 0;
 
-        if (limitOrderLiquidity != 0)
+        if (limitOrderLiquidity != 0) {
+            uint256 limitOrderAmountOut = zeroForOne
+                ? FullMath.mulDiv(FullMath.mulDiv(input, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)
+                : FullMath.mulDiv(FullMath.mulDiv(input, 2**96, sqrtpriceX96), 2**96, sqrtpriceX96);
+            uint256 limitOrderAmountIn = (limitOrderLiquidity < limitOrderAmountOut)
+                ? (
+                    zeroForOne
+                        ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, sqrtpriceX96), 2**96, sqrtpriceX96)
+                        : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)
+                )
+                : 0;
             if (limitOrderLiquidity >= limitOrderAmountOut) {
                 if (zeroForOne) {
                     limitOrderTicks[tick].token1Liquidity -= limitOrderAmountOut;
@@ -429,7 +429,7 @@ library Ticks {
                 params.amountIn += limitOrderAmountIn;
                 params.amountOut += limitOrderLiquidity;
             }
-
+        }
         return (input, params.amountIn, params.amountOut, params.cross);
     }
 }
