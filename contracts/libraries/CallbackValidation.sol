@@ -18,19 +18,6 @@ library CallbackValidation {
     ) internal view returns (IConcentratedLiquidityPool pool) {
         //return verifyCallback(factory, tokenA, tokenB);
         pool = IConcentratedLiquidityPool(PoolHelper.computeAddress(factory, tokenA, tokenB));
-        require(msg.sender == address(pool));
+        require(msg.sender == address(pool), "Invalid Callback");
     }
-
-    /*   /// @notice Returns the address of a valid Uniswap V3 Pool
-    /// @param factory The contract address of the Uniswap V3 factory
-    /// @return pool The V3 pool contract address
-    function verifyCallback(address factory,address tokenA,address tokenB)
-        internal
-        view
-        returns (IConcentratedLiquidityPool pool)
-    {
-        pool = IConcentratedLiquidityPool(PoolHelper.computeAddress(factory, tokenA, tokenB));
-        require(msg.sender == address(pool));
-    }
-    */
 }

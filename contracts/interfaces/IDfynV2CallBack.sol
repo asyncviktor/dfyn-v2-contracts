@@ -6,8 +6,6 @@ interface IDfynV2CallBack {
     function swapCallBack(
         address,
         address,
-        uint256,
-        uint160,
-        int24
+        uint256
     ) external view;
 }

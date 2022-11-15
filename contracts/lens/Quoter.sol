@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 pragma solidity >=0.8.0;
 pragma abicoder v2;
 
@@ -26,6 +27,13 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
 
     constructor(address _factory, address _WETH9) PeripheryImmutableState(_factory, _WETH9) {}
 
+    struct Response {
+        uint256 amountOut;
+        uint160 sqrtPriceX96After;
+        uint32 initializedTicksCrossed;
+        uint256 gasEstimate;
+    }
+
     function getPool(address tokenIn, address tokenOut) private view returns (IConcentratedLiquidityPool) {
         return IConcentratedLiquidityPool(PoolHelper.computeAddress(factory, tokenIn, tokenOut));
     }
@@ -34,14 +42,9 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
     function swapCallBack(
         address tokenIn,
         address tokenOut,
-        uint256 amountOut,
-        uint160 price,
-        int24 tick
+        uint256 amountOut
     ) external view override {
-        require(amountOut >= 0); // swaps entirely within 0-liquidity regions are not supported
-
-        //(address tokenIn, address tokenOut) = path.decodeFirstPool();
-        //CallbackValidation.verifyCallback(factory, tokenIn, tokenOut);
+        CallbackValidation.verifyCallback(factory, tokenIn, tokenOut);
 
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
         //address pooladdr = address(pool);
@@ -82,48 +85,39 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         bytes memory reason,
         IConcentratedLiquidityPool pool,
         uint256 gasEstimate
-    )
-        private
-        view
-        returns (
-            uint256 amount,
-            uint160 sqrtPriceX96After,
-            uint32 initializedTicksCrossed,
-            uint256
-        )
-    {
+    ) private view returns (Response memory) {
         int24 tickAfter;
+        uint256 amount;
+        uint160 sqrtPriceX96After;
+        uint32 initializedTicksCrossed;
         (uint160 sqrtPriceX96Before, ) = pool.getPriceAndNearestTicks();
         int24 tickBefore = TickMath.getTickAtSqrtRatio(sqrtPriceX96Before);
 
         (amount, sqrtPriceX96After, tickAfter) = parseRevertReason(reason);
 
         initializedTicksCrossed = TickCounter.countTicks(pool, tickBefore, tickAfter);
-
-        return (amount, sqrtPriceX96After, initializedTicksCrossed, gasEstimate);
+        Response memory response = Response({
+            amountOut: amount,
+            sqrtPriceX96After: sqrtPriceX96After,
+            initializedTicksCrossed: initializedTicksCrossed,
+            gasEstimate: gasEstimate
+        });
+        return response;
     }
 
     function quoteExactInputSingle(
         address tokenIn,
         address tokenOut,
         Data memory params
-    )
-        internal
-        returns (
-            uint256 amountOut,
-            uint160 sqrtPriceX96After,
-            uint32 initializedTicksCrossed,
-            uint256 gasEstimate
-        )
-    {
+    ) internal returns (Response memory response) {
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
         params.zeroForOne = tokenIn < tokenOut;
         uint256 gasBefore = gasleft();
         try IPool(address(pool)).swap(abi.encodePacked(params.zeroForOne, params.recipient, params.unwrapVault, params.amountIn)) {} catch (
             bytes memory reason
         ) {
-            gasEstimate = gasBefore - gasleft();
-            return handleRevert(reason, pool, gasEstimate);
+            uint256 gasEstimate = gasBefore - gasleft();
+            response = handleRevert(reason, pool, gasEstimate);
         }
     }
 
@@ -145,23 +139,23 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
             (address tokenIn, address tokenOut) = path.decodeFirstPool();
 
             // the outputs of prior swaps become the inputs to subsequent ones
-            (uint256 _amountOut, uint160 _sqrtPriceX96After, uint32 _initializedTicksCrossed, uint256 _gasEstimate) = quoteExactInputSingle(
+            Response memory response = quoteExactInputSingle(
                 tokenIn,
                 tokenOut,
                 Data({zeroForOne: zeroForOne, recipient: recipient, unwrapVault: unwrapVault, amountIn: amountIn})
             );
+            {
+                sqrtPriceX96AfterList[i] = response.sqrtPriceX96After;
+                initializedTicksCrossedList[i] = response.initializedTicksCrossed;
+                amountIn = response.amountOut;
+                gasEstimate += response.gasEstimate;
+                unchecked {
+                    i++;
+                }
 
-            sqrtPriceX96AfterList[i] = _sqrtPriceX96After;
-            initializedTicksCrossedList[i] = _initializedTicksCrossed;
-            amountIn = _amountOut;
-            gasEstimate += _gasEstimate;
-            i++;
-
-            // decide whether to continue or terminate
-            if (path.hasMultiplePools()) {
+                // decide whether to continue or terminate
+                if (!path.hasMultiplePools()) return (amountIn, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
                 path = path.skipToken();
-            } else {
-                return (amountIn, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
             }
         }
     }
