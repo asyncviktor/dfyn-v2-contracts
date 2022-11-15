@@ -425,7 +425,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             liquidity = uint128(cache.currentLiquidity);
         }
         amountOut += cache.limitOrderAmountOut;
-        IDfynV2CallBack(msg.sender).swapCallBack(amountOut, price, nearestTick);
+        IDfynV2CallBack(msg.sender).swapCallBack(token0, token1, amountOut, price, nearestTick);
         require(
             inAmount ==
                 _balance(zeroForOne ? token0 : token1) -

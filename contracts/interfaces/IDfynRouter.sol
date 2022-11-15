@@ -9,6 +9,13 @@ interface IDfynRouter {
         bytes data;
     }
 
+    struct Data {
+        bool zeroForOne;
+        address recipient;
+        bool unwrapVault;
+        uint256 amountIn;
+    }
+
     struct ExactInputSingleParams {
         uint256 amountIn;
         uint256 amountOutMinimum;

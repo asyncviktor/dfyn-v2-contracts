@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+pragma solidity >=0.5.0;
+
+import "../interfaces/IConcentratedLiquidityPool.sol";
+import "./PoolHelper.sol";
+
+/// @notice Provides validation for callbacks from Uniswap V3 Pools
+library CallbackValidation {
+    /// @notice Returns the address of a valid Uniswap V3 Pool
+    /// @param factory The contract address of the Uniswap V3 factory
+    /// @param tokenA The contract address of either token0 or token1
+    /// @param tokenB The contract address of the other token
+    /// @return pool The V3 pool contract address
+    function verifyCallback(
+        address factory,
+        address tokenA,
+        address tokenB
+    ) internal view returns (IConcentratedLiquidityPool pool) {
+        //return verifyCallback(factory, tokenA, tokenB);
+        pool = IConcentratedLiquidityPool(PoolHelper.computeAddress(factory, tokenA, tokenB));
+        require(msg.sender == address(pool));
+    }
+
+    /*   /// @notice Returns the address of a valid Uniswap V3 Pool
+    /// @param factory The contract address of the Uniswap V3 factory
+    /// @return pool The V3 pool contract address
+    function verifyCallback(address factory,address tokenA,address tokenB)
+        internal
+        view
+        returns (IConcentratedLiquidityPool pool)
+    {
+        pool = IConcentratedLiquidityPool(PoolHelper.computeAddress(factory, tokenA, tokenB));
+        require(msg.sender == address(pool));
+    }
+    */
+}

@@ -2,11 +2,12 @@
 
 pragma solidity >=0.8.0;
 
-/// @notice Dfyn NFT interface.
 interface IDfynV2CallBack {
     function swapCallBack(
+        address,
+        address,
         uint256,
         uint160,
         int24
-    ) external view returns (address);
+    ) external view;
 }
