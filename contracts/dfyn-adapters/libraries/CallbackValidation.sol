@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 pragma solidity >=0.5.0;
 
-import "../interfaces/IConcentratedLiquidityPool.sol";
+import "../../interfaces/IConcentratedLiquidityPool.sol";
 import "./PoolHelper.sol";
 
 /// @notice Provides validation for callbacks from Uniswap V3 Pools
