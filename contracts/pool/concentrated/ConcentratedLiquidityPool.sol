@@ -305,7 +305,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function swap(bytes memory data) public lock returns (uint256 amountOut) {
         // TODO:[amountOut] change uint256(inAmount) to int256(tradeAmount)
         (bool zeroForOne, address recipient, bool unwrapVault, uint256 inAmount) = abi.decode(data, (bool, address, bool, uint256));
-        ExecuteLimitOrderParams memory executeData;
         // TODO:[amountOut] add int(remainingAmount) and set to int256(tradeAmount)
         SwapCache memory cache = SwapCache({
             feeAmount: 0,
@@ -357,7 +356,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             if (cross) {
                 // TODO:[amountOut] fix limit order to return amountOut and take remainingAmount
                 // TODO:[amountOut] need to avoid struct reference update, update specific values
-                executeData = ExecuteLimitOrderParams({
+                ExecuteLimitOrderParams memory executeData = ExecuteLimitOrderParams({
                     sqrtpriceX96: nextTickPrice,
                     tick: cache.nextTickToCross,
                     input: cache.input,
