@@ -44,6 +44,10 @@ library FeeHandler {
         return (totalFeeAmount, amountOut, protocolFee, feeGrowthGlobal);
     }
 
+    function handleFeesAmountOut(uint256 amountIn, uint24 swapFee) internal pure returns (uint256 amountOut) {
+        amountOut = FullMath.mulDivRoundingUp(amountIn, 1e6, 1e6 - swapFee);
+    }
+
     function handleLimitOrderFees(
         bool zeroForOne,
         uint256 amountToClaim,

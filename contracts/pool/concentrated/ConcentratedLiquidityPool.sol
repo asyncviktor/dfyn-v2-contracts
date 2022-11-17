@@ -329,9 +329,14 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             // TODO:[amountOut] need to replace it to remaining amount
             uint256 output = 0;
             bool cross = false;
+            uint256 _amountOut = 0;
+            uint256 amountIn = 0;
+            bool exactIn = false;
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
             // TODO:[amountOut] this should return amount out and amount in
-            (output, cache.currentPrice, cross, cache.input) = SwapExcecuter._executeConcentrateLiquidity(
+
+            if (!exactIn) cache.input = FeeHandler.handleFeesAmountOut(cache.input, swapFee);
+            (_amountOut, cache.currentPrice, cross, amountIn) = SwapExcecuter._executeConcentrateLiquidity(
                 cache,
                 zeroForOne,
                 nextTickPrice,
