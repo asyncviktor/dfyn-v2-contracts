@@ -18,7 +18,10 @@ import {
   DfynRouter,
   DfynMathMock,
   DyDxMathMock,
+  PoolHelper,
+  QuoterV2,
 } from "../../types";
+import { WETH9_ADDRESS } from "@sushiswap/core-sdk";
 
 export const TWO_POW_96 = BigNumber.from(2).pow(96);
 
@@ -45,6 +48,8 @@ export class Dfyn {
   public dyDxMath!: DyDxMath;
   public dfynMathUI!: DfynMathMock;
   public dydxMathUI!: DyDxMathMock;
+  public poolHelper!: PoolHelper;
+  public quoter!: QuoterV2;
 
   public static get Instance() {
     return this._instance || (this._instance = new this());
@@ -67,6 +72,7 @@ export class Dfyn {
       dfynMathUI,
       DyDxMathUI,
       Validators,
+      PoolHelper,
     ] = await Promise.all(
       getFactories([
         "ERC20Mock",
@@ -82,16 +88,24 @@ export class Dfyn {
         "DfynMathMock",
         "DyDxMathMock",
         "Validators",
+        "PoolHelper",
       ])
     );
 
     const tickLibrary = await TickLibrary.deploy();
+    const poolHelper = await PoolHelper.deploy();
     const dydxLibrary = await DyDxMath.deploy();
     const clpLibs1 = {};
+    const clpLibs2 = {};
     clpLibs1["Ticks"] = tickLibrary.address;
+    clpLibs2["PoolHelper"] = poolHelper.address;
     const SwapExcecuter = await ethers.getContractFactory("SwapExcecuter", {
       libraries: clpLibs1,
     });
+    const Quoter = await ethers.getContractFactory("QuoterV2", {
+      libraries: clpLibs2,
+    });
+
     const swapExcecuter = await SwapExcecuter.deploy();
     const validators = await Validators.deploy();
     const clpLibs = {};
@@ -118,7 +132,8 @@ export class Dfyn {
       ConcentratedPoolHelper,
       TickMath,
       dfynMathUI,
-      DyDxMathUI
+      DyDxMathUI,
+      Quoter
     );
     await this.prepareVault();
     await this.addFactoriesToWhitelist();
@@ -228,7 +243,8 @@ export class Dfyn {
     ConcentratedPoolHelper: ContractFactory,
     TickMath: ContractFactory,
     dfynMathUI: ContractFactory,
-    dydxMathUI: ContractFactory
+    dydxMathUI: ContractFactory,
+    quoter: ContractFactory
   ) {
     this.concentratedPoolManager = (await ConcentratedPoolManager.deploy(
       this.masterDeployer.address,
@@ -249,6 +265,7 @@ export class Dfyn {
     this.tickMath = (await TickMath.deploy()) as TickMathMock;
     this.dfynMathUI = (await dfynMathUI.deploy()) as DfynMathMock;
     this.dydxMathUI = (await dydxMathUI.deploy()) as DyDxMathMock;
+    this.quoter = (await quoter.deploy(this.concentratedPoolDeployer.address, this.tokens[0].address)) as QuoterV2;
   }
 
   private async addFactoriesToWhitelist() {

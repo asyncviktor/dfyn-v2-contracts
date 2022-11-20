@@ -51,6 +51,7 @@
     "mytest": "hardhat test   test/limitOrder/singleTest.test.ts",
     "testOnly": "hardhat test",
     "limitordertest": "hardhat test test/limitOrder/limitOrder.test.ts",
+    "quotertest": "hardhat test test/quoter/quoter.test.ts",
     "pricetest": "hardhat test test/limitOrder/priceTest.test.ts",
     "test:debug": "mocha --inspect-brk",
     "test:trace": "yarn test --logs",
