@@ -14,6 +14,7 @@ interface IDfynRouter {
         address recipient;
         bool unwrapVault;
         uint256 amountIn;
+        address pool;
     }
 
     struct ExactInputSingleParams {

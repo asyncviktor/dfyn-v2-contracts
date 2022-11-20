@@ -72,6 +72,7 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
   const poolDeployer = await ConcentratedPoolDeployerContract.deploy();
   await poolDeployer.deployed();
   console.log("Pool Deployer deployed at", poolDeployer.address);
+  console.log("InitcodeHash:", await poolDeployer.poolInitCode());
 
   console.log("----------------------Deploying concentrated Pool Manager---------");
   const managerContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolManager");
@@ -144,7 +145,7 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
     ticks: ticks.address,
     swapExcecuter: swapExcecuter.address,
     validators: validators.address,
-    poolDeployer: validators.address,
+    poolDeployer: poolDeployer.address,
     concentratedpoolmanager: manager.address,
     limitOrderManager: limitOrderManager.address,
     factory: factory.address,
@@ -180,3 +181,72 @@ task("deployhelper").setAction(async function (taskArguments: TaskArguments, hre
   await poolhelper.deployed();
   console.log("Deployed at", poolhelper.address);
 });
+
+task("deployquoter").setAction(async function (taskArguments: TaskArguments, hre) {
+  const chainId = await hre.getChainId();
+
+  const contractDetail = contractDetails[chainId];
+
+  console.log("----------------------Deploying quoter:----------------------");
+  const quoterContract = await hre.ethers.getContractFactory("QuoterV2", {
+    libraries: {
+      PoolHelper: "0x1885d2BBf2221BAF71C8EA49eF5c2cba51bf0A39",
+    },
+  });
+
+  const factory = "0xCaEE45acDCcA13380e9895674e28668a7a97C353";
+  const weth = "0x4283058a52aE3391eD348AB21E0f8e10e2fcb475";
+  const quoter = await quoterContract.deploy(factory, weth);
+  await quoter.deployed();
+  console.log("Deployed at", quoter.address);
+});
+
+task("getquote")
+  .addParam("tokenin")
+  .addParam("tokenout")
+  .addParam("amountin")
+  .addParam("zeroforone")
+  .setAction(async function (taskArguments: TaskArguments, hre) {
+    const chainId = await hre.getChainId();
+
+    const contractDetail = contractDetails[chainId];
+
+    console.log("----------------------Deploying quoter:----------------------");
+    const quoterContract = await hre.ethers.getContractFactory("QuoterV2", {
+      libraries: {
+        PoolHelper: "0x473Cc467C8b5F985f6503A9a1892170889896A75",
+      },
+    });
+    const quoteraddress = "0x2c550A08f94dEff94dDcAa982724b37629efDfCb";
+    const quoter = await quoterContract.attach(quoteraddress);
+
+    const tokenIn = taskArguments.tokenin;
+    const tokenOut = taskArguments.tokenout;
+    const amountIn = getBigNumber(taskArguments.amountin);
+    const zeroForOne = taskArguments.zeroforone;
+    const recipient = "0x104AD5dfe08c75766B655343c048Ac38D2EC42f6";
+    const unwrapVault = false;
+    // const quoteInData = await hre.ethers.utils.defaultAbiCoder.encode(
+    //   ["bool", "address", "bool", "uint256"],
+    //   [zeroForOne,recipient, unwrapVault, amountIn]
+    // );
+
+    //   struct Data {
+    //     bool zeroForOne;
+    //     address recipient;
+    //     bool unwrapVault;
+    //     uint256 amountIn;
+    // }
+
+    const quoteInData = {
+      zeroForOne: zeroForOne,
+      recipient: "0x51a44188706ED756e2d6B6B63b9E27e27201B92A",
+      unwrapVault: unwrapVault,
+      amountIn: amountIn,
+      pool: "0x39e41bD84D75F53e0D93A23F8946baE27e0ad24D",
+    };
+
+    // ["true","0x51a44188706ED756e2d6B6B63b9E27e27201B92A","false","10000000000000000000","0x39e41bD84D75F53e0D93A23F8946baE27e0ad24D"]
+    const quotedata = await quoter.quoteExactInputSingle(tokenOut, tokenIn, quoteInData);
+    console.log("Quote data", quotedata);
+  });
