@@ -130,6 +130,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
     function swapCallBack(
         address,
         address,
+        address,
         uint256
     ) public pure returns (bool) {
         return true;
