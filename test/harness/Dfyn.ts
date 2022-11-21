@@ -44,6 +44,7 @@ export class Dfyn {
   public concentratedPoolFactory!: ConcentratedLiquidityPoolFactory;
   public concentratedPoolHelper!: ConcentratedLiquidityPoolHelper;
   public concentratedPools!: ConcentratedLiquidityPool[];
+  public concentratedPoolsNew!: ConcentratedLiquidityPool[];
   public tickMath!: TickMathMock;
   public dyDxMath!: DyDxMath;
   public dfynMathUI!: DfynMathMock;
@@ -156,6 +157,7 @@ export class Dfyn {
   private async deployConcentratedCore(CLP: ContractFactory) {
     const [token0, token1] = sortTokens(this.tokens);
     const concentratedPools: ConcentratedLiquidityPool[] = [];
+    const concentratedPoolsNew: ConcentratedLiquidityPool[] = [];
     const prices: BigNumber[] = [];
 
     // random price feed
@@ -200,8 +202,31 @@ export class Dfyn {
     for (let poolAddress of poolAddresses) {
       concentratedPools.push((await CLP.attach(poolAddress)) as ConcentratedLiquidityPool);
     }
-
     this.concentratedPools = concentratedPools;
+
+    for (let j = 0; j < fees.length; j++) {
+      for (let k = 0; k < tickSpacings.length; k++) {
+        let sortedTokens = sortTokens([this.extraToken, token1]);
+        await this.masterDeployer.deployPool(
+          this.concentratedPoolFactory.address,
+          data(sortedTokens[0].address, sortedTokens[1].address, prices[0], tickSpacings[k])
+        );
+      }
+    }
+
+    let newPoolAddresses = await this.concentratedPoolFactory.getPools(
+      this.extraToken.address,
+      token1.address,
+      0,
+      fees.length * tickSpacings.length
+    );
+
+    newPoolAddresses = [...poolAddresses, ...newPoolAddresses];
+
+    for (let poolAddress of newPoolAddresses) {
+      concentratedPoolsNew.push((await CLP.attach(poolAddress)) as ConcentratedLiquidityPool);
+    }
+    this.concentratedPoolsNew = concentratedPoolsNew;
   }
 
   private async deployTokens(ERC20: ContractFactory) {
