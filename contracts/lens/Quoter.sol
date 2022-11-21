@@ -56,7 +56,6 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         //address pooladdr = address(pool);
         (uint160 sqrtPriceX96After, ) = pool.getPriceAndNearestTicks();
 
-        console.log(sqrtPriceX96After);
         int24 tickAfter = TickMath.getTickAtSqrtRatio(sqrtPriceX96After);
         assembly {
             let ptr := mload(0x40)
@@ -110,13 +109,14 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         return response;
     }
 
+    //0xeae012ba93f27748bce5187db57e7f1916b98f8a20736d547f67045e073fb81f
     function quoteExactInputSingle(
         address tokenIn,
         address tokenOut,
         Data memory params
     ) public returns (Response memory response) {
-        // console.log(tokenIn);
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
+        console.log("Pool address in Quoter: ", address(pool));
         // IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(params.pool);
         // params.zeroForOne = tokenIn < tokenOut;
         uint256 gasBefore = gasleft();
@@ -128,42 +128,42 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         }
     }
 
-    // function quoteExactInput(bytes memory path, bytes calldata data)
-    //     public
-    //     returns (
-    //         uint256 amountOut,
-    //         uint160[] memory sqrtPriceX96AfterList,
-    //         uint32[] memory initializedTicksCrossedList,
-    //         uint256 gasEstimate
-    //     )
-    // {
-    //     sqrtPriceX96AfterList = new uint160[](path.numPools());
-    //     initializedTicksCrossedList = new uint32[](path.numPools());
-    //     (bool zeroForOne, address recipient, bool unwrapVault, uint256 amountIn) = abi.decode(data, (bool, address, bool, uint256));
+    function quoteExactInput(bytes memory path, bytes calldata data)
+        public
+        returns (
+            uint256 amountOut,
+            uint160[] memory sqrtPriceX96AfterList,
+            uint32[] memory initializedTicksCrossedList,
+            uint256 gasEstimate
+        )
+    {
+        sqrtPriceX96AfterList = new uint160[](path.numPools());
+        initializedTicksCrossedList = new uint32[](path.numPools());
+        (bool zeroForOne, address recipient, bool unwrapVault, uint256 amountIn) = abi.decode(data, (bool, address, bool, uint256));
 
-    //     uint256 i = 0;
-    //     while (true) {
-    //         (address tokenIn, address tokenOut) = path.decodeFirstPool();
+        uint256 i = 0;
+        while (true) {
+            (address tokenIn, address tokenOut) = path.decodeFirstPool();
+            console.log("Token addresses in Quoter", tokenIn, tokenOut);
+            // the outputs of prior swaps become the inputs to subsequent ones
+            Response memory response = quoteExactInputSingle(
+                tokenIn,
+                tokenOut,
+                Data({zeroForOne: zeroForOne, recipient: recipient, unwrapVault: unwrapVault, amountIn: amountIn})
+            );
+            {
+                sqrtPriceX96AfterList[i] = response.sqrtPriceX96After;
+                initializedTicksCrossedList[i] = response.initializedTicksCrossed;
+                amountIn = response.amountOut;
+                gasEstimate += response.gasEstimate;
+                unchecked {
+                    i++;
+                }
 
-    //         // the outputs of prior swaps become the inputs to subsequent ones
-    //         Response memory response = quoteExactInputSingle(
-    //             tokenIn,
-    //             tokenOut,
-    //             Data({zeroForOne: zeroForOne, recipient: recipient, unwrapVault: unwrapVault, amountIn: amountIn})
-    //         );
-    //         {
-    //             sqrtPriceX96AfterList[i] = response.sqrtPriceX96After;
-    //             initializedTicksCrossedList[i] = response.initializedTicksCrossed;
-    //             amountIn = response.amountOut;
-    //             gasEstimate += response.gasEstimate;
-    //             unchecked {
-    //                 i++;
-    //             }
-
-    //             // decide whether to continue or terminate
-    //             if (!path.hasMultiplePools()) return (amountIn, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
-    //             path = path.skipToken();
-    //         }
-    //     }
-    // }
+                // decide whether to continue or terminate
+                if (!path.hasMultiplePools()) return (amountIn, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
+                path = path.skipToken();
+            }
+        }
+    }
 }
