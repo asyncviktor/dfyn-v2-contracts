@@ -303,6 +303,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
     /// @dev Swaps one token for another. The router must prefund this contract and ensure there isn't too much slippage.
     function swap(bytes memory data) public lock returns (uint256 amountOut) {
+        console.log("hwd");
         // TODO:[amountOut] change uint256(inAmount) to int256(tradeAmount)
         (bool zeroForOne, address recipient, bool unwrapVault, uint256 inAmount) = abi.decode(data, (bool, address, bool, uint256));
         // TODO:[amountOut] add int(remainingAmount) and set to int256(tradeAmount)
@@ -403,6 +404,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             liquidity = uint128(cache.currentLiquidity);
         }
         amountOut += cache.limitOrderAmountOut;
+
         IDfynV2CallBack(msg.sender).swapCallBack(address(this), token0, token1, amountOut);
 
         require(

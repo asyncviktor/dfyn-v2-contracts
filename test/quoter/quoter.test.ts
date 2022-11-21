@@ -1,6 +1,8 @@
 import { BigNumber } from "@ethersproject/bignumber";
+import { pack } from "@ethersproject/solidity";
 import { expect } from "chai";
 import { ethers, network } from "hardhat";
+import { concat } from "@ethersproject/bytes";
 import {
   addLiquidityViaManager,
   _addLiquidityViaManager,
@@ -16,6 +18,7 @@ import {
 } from "../harness/Concentrated";
 import { getBigNumber, customError } from "../utilities";
 import { Dfyn } from "../harness/Dfyn";
+import { defaultAbiCoder } from "@ethersproject/abi";
 
 describe("Concentrated Liquidity Product Pool", function () {
   let _snapshotId: string;
@@ -44,8 +47,7 @@ describe("Concentrated Liquidity Product Pool", function () {
 
   describe("Valid actions", async () => {
     it("Should add liquidity and swap (without crossing)", async () => {
-      console.log("Init code");
-      console.log(await Dfyn.Instance.concentratedPoolDeployer.poolInitCode());
+      console.log("Init Code: ", await Dfyn.Instance.concentratedPoolDeployer.poolInitCode());
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -76,21 +78,87 @@ describe("Concentrated Liquidity Product Pool", function () {
         await addLiquidityViaManager(addLiquidityParams);
         const token0 = (await pool.getImmutables())._token0;
         const token1 = (await pool.getImmutables())._token1;
-        const quoteInData = {
-          zeroForOne: false,
-          recipient: defaultAddress,
-          unwrapVault: true,
-          amountIn: getBigNumber(5),
-          pool: pool.address,
-        };
-        const quote = await Dfyn.Instance.quoter.callStatic.quoteExactInputSingle(token0, token1, quoteInData);
+
+        // const quoteInData = {
+        //   zeroForOne: false,
+        //   recipient: defaultAddress,
+        //   unwrapVault: true,
+        //   amountIn: getBigNumber(5),
+        // };
+
+        console.log("Pool Address in Test :", pool.address);
+
+        const path = pack(["address", "address"], [token0, token1]);
+
+        console.log("Token addresses in Test", token0, token1);
+
+        const deployData = defaultAbiCoder.encode(
+          ["bool", "address", "bool", "uint256"],
+          [false, defaultAddress, true, getBigNumber(5)]
+        );
+
+        //console.log(pack(["address","address"],[token0,token1]));
+
+        // const quote = await Dfyn.Instance.quoter.callStatic.quoteExactInputSingle(token0, token1, quoteInData);
+
+        // console.log({
+        //   amountOut: quote.amountOut.toString(),
+        //   sqrtPriceX96After: quote.sqrtPriceX96After.toString(),
+        //   initializedTicksCrossed: quote.initializedTicksCrossed,
+        //   gasEstimate: quote.gasEstimate.toString(),
+        // });
+
+        const quote = await Dfyn.Instance.quoter.callStatic.quoteExactInput(path, deployData);
+
         console.log({
           amountOut: quote.amountOut.toString(),
-          sqrtPriceX96After: quote.sqrtPriceX96After.toString(),
-          initializedTicksCrossed: quote.initializedTicksCrossed,
+          sqrtPriceX96After: quote.sqrtPriceX96AfterList,
+          initializedTicksCrossed: quote.initializedTicksCrossedList,
           gasEstimate: quote.gasEstimate.toString(),
         });
       }
     });
+
+    /*it("Should return amountOut for Multihop swap", async () => {
+      console.log("Init Code: ", await Dfyn.Instance.concentratedPoolDeployer.poolInitCode());
+      for (const pool of dfyn.concentratedPools) {
+        helper.reset();
+
+        const tickSpacing = (await pool.getImmutables())._tickSpacing;
+        const tickAtPrice = await getTickAtCurrentPrice(pool);
+        const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
+        const nearestEvenValidTick =
+          (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick + tickSpacing;
+
+        // assume increasing tick value by one step brings us to a valid tick
+        // satisfy "lower even" & "upper odd" conditions
+        let lower = nearestEvenValidTick - step;
+        let upper = nearestEvenValidTick + step + tickSpacing;
+
+        let addLiquidityParams = {
+          pool: pool,
+          amount0Desired: getBigNumber(1000),
+          amount1Desired: getBigNumber(1000),
+          native: false,
+          lowerOld: helper.insert(lower),
+          lower,
+          upperOld: helper.insert(upper),
+          upper,
+          positionOwner: dfyn.concentratedPoolManager.address,
+          recipient: defaultAddress,
+        };
+
+        await addLiquidityViaManager(addLiquidityParams);
+        const token0 = (await pool.getImmutables())._token0;
+        const token1 = (await pool.getImmutables())._token1;
+
+        console.log("Pool Address in Test :", pool.address);
+
+        const path = pack(["address", "address"], [token0, token1]);
+
+        console.log("Token addresses in Test", token0, token1);
+      }
+    });
+    */
   });
 });
