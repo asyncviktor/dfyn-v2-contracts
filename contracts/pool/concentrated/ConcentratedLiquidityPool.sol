@@ -400,22 +400,22 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         amountOut += cache.limitOrderAmountOut;
         IDfynV2CallBack(msg.sender).swapCallBack(address(this), token0, token1, amountOut);
 
-        // require(
-        //     inAmount ==
-        //         _balance(zeroForOne ? token0 : token1) -
-        //             ((zeroForOne ? reserve0 : reserve1) + (zeroForOne ? limitOrderReserve0 : limitOrderReserve1)),
-        //     "TM"
-        // );
-        // _updateFees(zeroForOne, cache.feeGrowthGlobalA, uint128(cache.protocolFee));
-        // _updateReserves(zeroForOne, uint128(inAmount), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
-        //adding limitOrder liquidity with normal liquidity
-        // if (zeroForOne) {
-        //     _transfer(token1, amountOut, recipient, unwrapVault);
-        //     emit Swap(recipient, inAmount, amountOut, zeroForOne, cache.nextTickToCross);
-        // } else {
-        //     _transfer(token0, amountOut, recipient, unwrapVault);
-        //     emit Swap(recipient, inAmount, amountOut, zeroForOne, cache.nextTickToCross);
-        // }
+        require(
+            inAmount ==
+                _balance(zeroForOne ? token0 : token1) -
+                    ((zeroForOne ? reserve0 : reserve1) + (zeroForOne ? limitOrderReserve0 : limitOrderReserve1)),
+            "TM"
+        );
+        _updateFees(zeroForOne, cache.feeGrowthGlobalA, uint128(cache.protocolFee));
+        _updateReserves(zeroForOne, uint128(inAmount), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
+        // adding limitOrder liquidity with normal liquidity
+        if (zeroForOne) {
+            _transfer(token1, amountOut, recipient, unwrapVault);
+            emit Swap(recipient, inAmount, amountOut, zeroForOne, cache.nextTickToCross);
+        } else {
+            _transfer(token0, amountOut, recipient, unwrapVault);
+            emit Swap(recipient, inAmount, amountOut, zeroForOne, cache.nextTickToCross);
+        }
     }
 
     // --------------------------LimitOrder Functions----------------------------------- //
