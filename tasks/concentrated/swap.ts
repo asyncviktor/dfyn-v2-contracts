@@ -30,8 +30,10 @@ task("swap")
     const tokenIn = taskArguments.tokenin;
     const recepient = taskArguments.recepient;
     const unWrapVault = taskArguments.unwrapvault;
+    const tickMathAddress = contractDetail.tickMath;
     const routerAddress = contractDetail.router;
-
+    const tickMathContract = await hre.ethers.getContractFactory("TickMathMock");
+    const tickMath = await tickMathContract.attach(tickMathAddress);
     const poolContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPool", {
       libraries: {
         SwapExcecuter: contractDetail.swapExcecuter,
@@ -41,13 +43,18 @@ task("swap")
       },
     });
     const pool = await poolContract.attach(poolAddress);
+
     console.log(await pool.getAssets());
+    let a = await pool.getPriceAndNearestTicks();
+    const b = await tickMath.getTickAtSqrtRatio(a._price.toString());
+
+    console.log(a._price.toString(), a._nearestTick.toString(), b.toString());
 
     const encodData = await hre.ethers.utils.defaultAbiCoder.encode(
       ["bool", "address", "bool", "uint256"],
       [zeroForOne == "true" ? true : false, recepient, unWrapVault == "true" ? true : false, amountIn]
     );
-    console.log(encodData);
+    // console.log(encodData);
 
     const inputData = {
       amountIn: amountIn,
@@ -59,6 +66,6 @@ task("swap")
     console.log(inputData);
     const routerContract = await hre.ethers.getContractFactory("DfynRouter");
     const router = await routerContract.attach(routerAddress);
-    console.log(await router.callStatic.exactInputSingle(inputData));
-    // await router.exactInputSingle(inputData);
+    console.log((await router.callStatic.exactInputSingle(inputData)).toString());
+    await router.exactInputSingle(inputData);
   });

@@ -10,7 +10,7 @@ npx hardhat checkpool --network ganache --token0 0xf56Ea7e215a6e82B20BDfCd929af1
 npx hardhat approvetoken --network ganache --token 0xf56Ea7e215a6e82B20BDfCd929af17C3285F6543  --tokenamount 1000000  --spender 0x82Ef89455f6464B9A914827771B722441DC7ae96
 npx hardhat approvetoken --network ganache --token 0x2dcf73B7542fc3aCA20eacE912333C6169b18587  --tokenamount 1000000  --spender 0x82Ef89455f6464B9A914827771B722441DC7ae96
 npx hardhat approvevault --network ganache --owner 0x51a44188706ED756e2d6B6B63b9E27e27201B92A --spender 0x77d12A1947eE11adE8bFe2D04D346cf2416e530b
-npx hardhat addliquidity --network ganache --pool 0x8805E47933b5320bE4a45FD48B68fe9ffC4A609b  --upperprice 50 --lowerprice 10 --amount0 1000 --amount1 2000
+npx hardhat addliquidity --network ganache --pool 0x8697C33F7Fc6B6610cd720C84eD7a4257759E829  --upperprice 400 --lowerprice 1 --amount0 1000 --amount1 2000
 npx hardhat approvetoken --network ganache --token 0xf56Ea7e215a6e82B20BDfCd929af17C3285F6543  --tokenamount 1000  --spender 0x82Ef89455f6464B9A914827771B722441DC7ae96
 npx hardhat depositvault --network ganache --token 0xf56Ea7e215a6e82B20BDfCd929af17C3285F6543 --from 0x51a44188706ED756e2d6B6B63b9E27e27201B92A --to 0x51a44188706ED756e2d6B6B63b9E27e27201B92A  --amount 100
 npx hardhat approvetoken --network ganache --token 0x2dcf73B7542fc3aCA20eacE912333C6169b18587  --tokenamount 1000  --spender 0x82Ef89455f6464B9A914827771B722441DC7ae96

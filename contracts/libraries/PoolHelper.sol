@@ -3,7 +3,7 @@
 pragma solidity >=0.5.0;
 
 library PoolHelper {
-    bytes32 internal constant POOL_INIT_CODE_HASH = 0x2cd9b6385d66892b203ffc6f7d408d90a6980378c5ab4d914572fc8534d16221;
+    bytes32 internal constant POOL_INIT_CODE_HASH = 0x0d5dfd66472bd19db67681c64fa16cb445f75fb78189fc80e583e0954657586e;
 
     // bytes32 internal constant POOL_INIT_CODE_HASH = 0xe6aaa4f5a582414d3408436a952811f164111f07082cc1b847d70c705b70d882;
 
