@@ -14,6 +14,7 @@ interface IDfynRouter {
         address recipient;
         bool unwrapVault;
         uint256 amountIn;
+        bytes pools;
     }
 
     struct ExactInputSingleParams {
@@ -22,6 +23,7 @@ interface IDfynRouter {
         address pool;
         address tokenIn;
         bytes data;
+        bytes pools;
     }
 
     struct ExactInputParams {
@@ -29,6 +31,7 @@ interface IDfynRouter {
         uint256 amountIn;
         uint256 amountOutMinimum;
         Path[] path;
+        bytes pools;
     }
 
     struct TokenInput {
@@ -63,5 +66,6 @@ interface IDfynRouter {
         InitialPath[] initialPath;
         PercentagePath[] percentagePath;
         Output[] output;
+        bytes pools;
     }
 }

@@ -36,7 +36,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
     address internal immutable wETH;
 
     /// @notice The user should use 0x0 if they want to use native currency, e.g., ETH.
-    address constant USE_NATIVE = address(0);
+    address public constant USE_NATIVE = address(0);
 
     constructor(
         IVaultMinimal _vault,
@@ -61,7 +61,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
         // Prefund the pool with token A.
         vault.transfer(params.tokenIn, msg.sender, params.pool, params.amountIn);
         // Trigger the swap in the pool.
-        amountOut = IPool(params.pool).swap(params.data);
+        amountOut = IPool(params.pool).swap(params.data, params.pools);
         // Ensure that the slippage wasn't too much. This assumes that the pool is honest.
         // if (amountOut < params.amountOutMinimum) revert TooLittleReceived()
         require(amountOut >= params.amountOutMinimum, "TooLittleReceived");
@@ -82,7 +82,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
         for (uint256 i; i < params.path.length; ) {
             // We don't necessarily need this check but saving users from themselves.
             isWhiteListed(params.path[i].pool);
-            amountOut = IPool(params.path[i].pool).swap(params.path[i].data);
+            amountOut = IPool(params.path[i].pool).swap(params.path[i].data, params.pools);
             unchecked {
                 ++i;
             }
@@ -100,7 +100,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
         // Deposits the native ERC-20 token from the user into the pool's `vault`.
         _depositToVault(params.tokenIn, params.pool, params.amountIn);
         // Trigger the swap in the pool.
-        amountOut = IPool(params.pool).swap(params.data);
+        amountOut = IPool(params.pool).swap(params.data, params.pools);
         // Ensure that the slippage wasn't too much. This assumes that the pool is honest.
         if (amountOut < params.amountOutMinimum) revert TooLittleReceived();
     }
@@ -118,7 +118,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
         // The last pool should transfer its output tokens to the user.
         for (uint256 i; i < params.path.length; ) {
             isWhiteListed(params.path[i].pool);
-            amountOut = IPool(params.path[i].pool).swap(params.path[i].data);
+            amountOut = IPool(params.path[i].pool).swap(params.path[i].data, params.pools);
             unchecked {
                 ++i;
             }
@@ -151,7 +151,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
                 vault.transfer(params.initialPath[i].tokenIn, msg.sender, params.initialPath[i].pool, params.initialPath[i].amount);
             }
             isWhiteListed(params.initialPath[i].pool);
-            IPool(params.initialPath[i].pool).swap(params.initialPath[i].data);
+            IPool(params.initialPath[i].pool).swap(params.initialPath[i].data, params.pools);
             unchecked {
                 ++i;
             }
@@ -162,7 +162,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
             uint256 transferShares = (balanceShares * params.percentagePath[i].balancePercentage) / uint256(10)**8;
             vault.transfer(params.percentagePath[i].tokenIn, address(this), params.percentagePath[i].pool, transferShares);
             isWhiteListed(params.percentagePath[i].pool);
-            IPool(params.percentagePath[i].pool).swap(params.percentagePath[i].data);
+            IPool(params.percentagePath[i].pool).swap(params.percentagePath[i].data, params.pools);
             unchecked {
                 ++i;
             }

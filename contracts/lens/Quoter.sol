@@ -113,22 +113,25 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
     function quoteExactInputSingle(
         address tokenIn,
         address tokenOut,
-        Data memory params
+        bytes memory params,
+        bytes memory path
     ) public returns (Response memory response) {
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
-        console.log("Pool address in Quoter: ", address(pool));
+        // console.log("Pool address in Quoter: ", address(pool));
         // IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(params.pool);
         // params.zeroForOne = tokenIn < tokenOut;
         uint256 gasBefore = gasleft();
-        try IPool(address(pool)).swap(abi.encode(params.zeroForOne, params.recipient, params.unwrapVault, params.amountIn)) {} catch (
-            bytes memory reason
-        ) {
+        try IPool(address(pool)).swap(params, path) {} catch (bytes memory reason) {
             uint256 gasEstimate = gasBefore - gasleft();
             response = handleRevert(reason, pool, gasEstimate);
         }
     }
 
-    function quoteExactInput(bytes memory path, bytes calldata data)
+    function quoteExactInput(
+        bytes memory path,
+        bytes calldata data,
+        uint256 amountIn
+    )
         public
         returns (
             uint256 amountOut,
@@ -139,19 +142,15 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
     {
         sqrtPriceX96AfterList = new uint160[](path.numPools());
         initializedTicksCrossedList = new uint32[](path.numPools());
-        (bool zeroForOne, address recipient, bool unwrapVault, uint256 amountIn) = abi.decode(data, (bool, address, bool, uint256));
+        // (bool zeroForOne, address recipient, bool unwrapVault, uint256 amountIn) = abi.decode(data, (bool, address, bool, uint256));
 
         uint256 i = 0;
         while (true) {
-            (address tokenIn, address tokenOut) = path.decodeFirstPool();
-            console.log("Token addresses in Quoter", tokenIn, tokenOut);
-            // the outputs of prior swaps become the inputs to subsequent ones
-            Response memory response = quoteExactInputSingle(
-                tokenIn,
-                tokenOut,
-                Data({zeroForOne: zeroForOne, recipient: recipient, unwrapVault: unwrapVault, amountIn: amountIn})
-            );
             {
+                (address tokenIn, address tokenOut) = path.decodeFirstPool();
+                // console.log("Token addresses in Quoter", tokenIn, tokenOut);
+                // the outputs of prior swaps become the inputs to subsequent ones
+                Response memory response = quoteExactInputSingle(tokenIn, tokenOut, data, path);
                 sqrtPriceX96AfterList[i] = response.sqrtPriceX96After;
                 initializedTicksCrossedList[i] = response.initializedTicksCrossed;
                 amountIn = response.amountOut;

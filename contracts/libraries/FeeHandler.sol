@@ -6,16 +6,28 @@ import "./FullMath.sol";
 
 /// @notice Math library that facilitates fee handling for Dfyn's Concentrated Liquidity Pools.
 library FeeHandler {
-    function handleFees(
-        uint256 output,
-        uint24 swapFee,
-        uint256 dfynFee,
-        uint256 currentLiquidity,
-        uint256 totalFeeAmount,
-        uint256 amountOut,
-        uint256 protocolFee,
-        uint256 feeGrowthGlobal
-    )
+    struct FeeHandlerRequest {
+        uint256 output;
+        uint24 swapFee;
+        uint256 dfynFee;
+        uint256 currentLiquidity;
+        uint256 totalFeeAmount;
+        uint256 amountOut;
+        uint256 protocolFee;
+        uint256 feeGrowthGlobal;
+    }
+    struct FeeHandlerResponse {
+        uint256 output;
+        uint24 swapFee;
+        uint256 dfynFee;
+        uint256 currentLiquidity;
+        uint256 totalFeeAmount;
+        uint256 amountOut;
+        uint256 protocolFee;
+        uint256 feeGrowthGlobal;
+    }
+
+    function handleFees(FeeHandlerRequest memory request)
         internal
         pure
         returns (
@@ -25,23 +37,24 @@ library FeeHandler {
             uint256
         )
     {
-        uint256 feeAmount = FullMath.mulDivRoundingUp(output, swapFee, 1e6);
+        // use exactIn
+        uint256 feeAmount = FullMath.mulDivRoundingUp(request.output, request.swapFee, 1e6);
 
-        totalFeeAmount += feeAmount;
+        request.totalFeeAmount += feeAmount;
 
-        amountOut += output - feeAmount;
+        request.amountOut += request.output - feeAmount;
 
         // Calculate `protocolFee` and convert pips to bips.
-        uint256 feeDelta = FullMath.mulDivRoundingUp(feeAmount, dfynFee, 1e4);
+        uint256 feeDelta = FullMath.mulDivRoundingUp(feeAmount, request.dfynFee, 1e4);
 
-        protocolFee += feeDelta;
+        request.protocolFee += feeDelta;
 
         // Updating `feeAmount` based on the protocolFee.
         feeAmount -= feeDelta;
 
-        feeGrowthGlobal += FullMath.mulDiv(feeAmount, 0x100000000000000000000000000000000, currentLiquidity);
+        request.feeGrowthGlobal += FullMath.mulDiv(feeAmount, 0x100000000000000000000000000000000, request.currentLiquidity);
 
-        return (totalFeeAmount, amountOut, protocolFee, feeGrowthGlobal);
+        return (request.totalFeeAmount, request.amountOut, request.protocolFee, request.feeGrowthGlobal);
     }
 
     function handleFeesAmountOut(uint256 amountIn, uint24 swapFee) internal pure returns (uint256 amountOut) {

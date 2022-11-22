@@ -8,8 +8,9 @@ interface IPool {
     /// @notice Executes a swap from one token to another.
     /// @dev The input tokens must've already been sent to the pool.
     /// @param data ABI-encoded params that the pool requires.
+    /// @param pools ABI-encoded pools.
     /// @return finalAmountOut The amount of output tokens that were sent to the user.
-    function swap(bytes calldata data) external returns (uint256 finalAmountOut);
+    function swap(bytes calldata data, bytes calldata pools) external returns (uint256 finalAmountOut);
 
     /// @notice Executes a swap from one token to another with a callback.
     /// @dev This function allows borrowing the output tokens and sending the input tokens in the callback.

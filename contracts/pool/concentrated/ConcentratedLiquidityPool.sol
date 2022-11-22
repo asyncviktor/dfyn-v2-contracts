@@ -302,10 +302,15 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     }
 
     /// @dev Swaps one token for another. The router must prefund this contract and ensure there isn't too much slippage.
-    function swap(bytes memory data) public lock returns (uint256 amountOut) {
-        console.log("hwd");
+    function swap(bytes memory data, bytes memory pools) public lock returns (uint256 amountOut) {
         // TODO:[amountOut] change uint256(inAmount) to int256(tradeAmount)
-        (bool zeroForOne, address recipient, bool unwrapVault, uint256 inAmount) = abi.decode(data, (bool, address, bool, uint256));
+
+        (bool zeroForOne, address recipient, bool unwrapVault, uint256 inAmount, int256 quantity) = abi.decode(
+            data,
+            (bool, address, bool, uint256, int256)
+        );
+
+        bool exactIn = quantity > 0;
         // TODO:[amountOut] add int(remainingAmount) and set to int256(tradeAmount)
         SwapCache memory cache = SwapCache({
             feeAmount: 0,
@@ -315,7 +320,9 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             feeGrowthGlobalB: zeroForOne ? feeGrowthGlobal0 : feeGrowthGlobal1,
             currentPrice: uint256(price),
             currentLiquidity: uint256(liquidity),
-            input: inAmount,
+            amountIn: exactIn ? uint256(quantity) : 0,
+            amountOut: exactIn ? 0 : uint256(quantity),
+            exactIn: exactIn,
             nextTickToCross: zeroForOne ? nearestTick : ticks[nearestTick].nextTick,
             limitOrderAmountOut: 0, //amount of output given by limitorder
             limitOrderAmountIn: 0, //amount of input limitorder consumed
@@ -325,63 +332,68 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         // TODO:[amountOut] create exactIn var depending on direction of remaining amount
         // TODO:[amountOut] update to cache.remainingAmount and check while entry
-        while (cache.input != 0) {
-            uint256 nextTickPrice = uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross));
-            // TODO:[amountOut] need to replace it to remaining amount
-            uint256 output = 0;
-            bool cross = false;
-            uint256 _amountOut = 0;
-            uint256 amountIn = 0;
-            bool exactIn = false;
+        while ((exactIn ? cache.amountIn != 0 : cache.amountOut != 0)) {
+            SwapCacheLocal memory swapLocal = SwapCacheLocal({
+                nextTickPrice: uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross)),
+                output: 0,
+                cross: false,
+                amountOut: cache.amountOut,
+                amountIn: cache.amountIn,
+                exactIn: false
+            });
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
             // TODO:[amountOut] this should return amount out and amount in
 
-            if (!exactIn) cache.input = FeeHandler.handleFeesAmountOut(cache.input, swapFee);
-            (_amountOut, cache.currentPrice, cross, amountIn) = SwapExcecuter._executeConcentrateLiquidity(
+            // if (!swapLocal.exactIn) cache.input = FeeHandler.handleFeesAmountOut(cache.input, swapFee);
+            (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn) = SwapExcecuter._executeConcentrateLiquidity(
                 cache,
                 zeroForOne,
-                nextTickPrice,
-                cross
+                swapLocal.nextTickPrice,
+                swapLocal.cross
             );
             // TODO:[amountOut] update remaining amount depending on exactIn or exactOut
             // cache.feeGrowthGlobalA is the feeGrowthGlobal counter for the output token.
             // It increases each swap step.
             // TODO:[amountOut] see how the fee growth will be impacted by amount out
-            if (output > 0)
+
+            if ((swapLocal.amountOut != cache.amountOut) || (swapLocal.amountIn != cache.amountIn))
                 (cache.totalFeeAmount, amountOut, cache.protocolFee, cache.feeGrowthGlobalA) = FeeHandler.handleFees(
-                    output,
-                    swapFee,
-                    dfynFee,
-                    cache.currentLiquidity,
-                    cache.totalFeeAmount,
-                    amountOut,
-                    cache.protocolFee,
-                    cache.feeGrowthGlobalA
+                    FeeHandler.FeeHandlerRequest({
+                        output: swapLocal.output,
+                        swapFee: swapFee,
+                        dfynFee: dfynFee,
+                        currentLiquidity: cache.currentLiquidity,
+                        totalFeeAmount: cache.totalFeeAmount,
+                        amountOut: amountOut,
+                        protocolFee: cache.protocolFee,
+                        feeGrowthGlobal: cache.feeGrowthGlobalA
+                    })
                 );
+
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
-            if (cross) {
+            if (swapLocal.cross) {
                 // TODO:[amountOut] fix limit order to return amountOut and take remainingAmount
                 // TODO:[amountOut] need to avoid struct reference update, update specific values
                 ExecuteLimitOrderParams memory executeData = ExecuteLimitOrderParams({
-                    sqrtpriceX96: nextTickPrice,
+                    sqrtpriceX96: swapLocal.nextTickPrice,
                     tick: cache.nextTickToCross,
-                    input: cache.input,
+                    input: cache.amountIn,
                     zeroForOne: zeroForOne,
                     amountIn: cache.limitOrderAmountIn,
                     amountOut: cache.limitOrderAmountOut,
-                    cross: cross,
+                    cross: swapLocal.cross,
                     token0LimitOrderFee: token0LimitOrderFee,
                     token1LimitOrderFee: token1LimitOrderFee
                 });
                 (
-                    cache.input,
+                    cache.amountIn,
                     cache.limitOrderAmountIn,
                     cache.limitOrderAmountOut,
-                    cross,
+                    swapLocal.cross,
                     token0LimitOrderFee,
                     token1LimitOrderFee
                 ) = SwapExcecuter._executeLimitOrder(executeData, limitOrderTicks, limitOrderFee);
-                if (cross)
+                if (swapLocal.cross)
                     (cache.currentLiquidity, cache.nextTickToCross) = Ticks.cross(
                         ticks,
                         cache.nextTickToCross,
