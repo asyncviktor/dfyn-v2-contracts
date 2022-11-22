@@ -109,7 +109,7 @@ task("addliquidity")
       desiredUpperPricefraction.numerator,
       desiredUpperPricefraction.denominator
     );
-
+    // a - d
     const desiredUpperTick = await tickMath.getTickAtSqrtRatio(desiredUpperSqrtPrice.toString());
     console.log("Desired Upper Tick", desiredUpperTick.toString());
 
@@ -123,32 +123,31 @@ task("addliquidity")
     const actualUpperPriceInDecimals = validUpperPrice.div(tenX6);
     console.log("Upper price actual ", actualUpperPriceInDecimals.toString());
 
-    const tickCount = await poolInst.tickCount();
-    const validTicksData = await poolHelper.getTickState(pool, tickCount);
-    const validTicks: any = [];
-    validTicksData.map((tickData: any) => {
-      validTicks.push(tickData.index);
-    });
+    // const tickCount = await poolInst.tickCount();
+    let [lowerOld, upperOld] = await poolHelper.getLowerOldAndUpperOld(pool, lowerValidTick, UpperValidTick);
+    // console.log(oldTicks);
+    // const validTicksData = await poolHelper.getTickState(pool, tickCount);
+    // const validTicks: any = validTicksData.map((tickData: any) => tickData.index);
 
     // console.log(validTicks);
-    const lowertickExists = validTicks.includes(lowerValidTick);
-    if (!lowertickExists) {
-      console.log("lowervalid", lowerValidTick);
-      validTicks.push(lowerValidTick);
-    }
-    const upperTickExists = validTicks.includes(UpperValidTick);
-    if (!upperTickExists) {
-      console.log("uppervalid", UpperValidTick);
-      validTicks.push(UpperValidTick);
-    }
-    console.log("validicks", validTicks);
-    //Sorting in ascending Order
-    validTicks.sort(function (a, b) {
-      return a - b;
-    });
+    // const lowertickExists = validTicks.includes(lowerValidTick);
+    // if (!lowertickExists) {
+    //   console.log("lowervalid", lowerValidTick);
+    //   validTicks.push(lowerValidTick);
+    // }
+    // const upperTickExists = validTicks.includes(UpperValidTick);
+    // if (!upperTickExists) {
+    //   console.log("uppervalid", UpperValidTick);
+    //   validTicks.push(UpperValidTick);
+    // }
+    // //Sorting in ascending Order
+    // validTicks.sort(function (a, b) {
+    //   return a - b;
+    // });
+    // console.log("validicks", validTicks);
 
-    let lowerOld = oldTickFinder(validTicks, lowerValidTick);
-    let upperOld = oldTickFinder(validTicks, UpperValidTick);
+    // let lowerOld = oldTickFinder(validTicks, lowerValidTick);
+    // let upperOld = oldTickFinder(validTicks, UpperValidTick);
 
     const poolManagerContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolManager");
     const poolManagerInst = await poolManagerContract.attach(PoolManager);
@@ -174,40 +173,6 @@ task("addliquidity")
       native,
       minliquidity,
       positionid
-    );
-  });
-
-task("approvetoken")
-  .addParam("token")
-  .addParam("tokenamount")
-  .addParam("spender")
-  .setAction(async function (taskArguments: TaskArguments, hre) {
-    let token = taskArguments.token;
-    let tokenAmount = getBigNumber(taskArguments.tokenamount);
-    let spender = taskArguments.spender;
-    const tokenContract = await hre.ethers.getContractFactory("ERC20Mock");
-    const tokenInst = await tokenContract.attach(token);
-    await tokenInst.approve(spender, tokenAmount);
-  });
-
-task("approvevault")
-  .addParam("owner")
-  .addParam("spender")
-  .setAction(async function (taskArguments: TaskArguments, hre) {
-    const chainId = await hre.getChainId();
-    const contractDetail = contractDetails[chainId];
-    let owner = taskArguments.owner;
-    let vault = contractDetail.vault;
-    let spender = taskArguments.spender;
-    const vaultContract = await hre.ethers.getContractFactory("Vault");
-    const vaultInst = await vaultContract.attach(vault);
-    await vaultInst.setMasterContractApproval(
-      owner,
-      spender,
-      true,
-      "0",
-      "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "0x0000000000000000000000000000000000000000000000000000000000000000"
     );
   });
 
