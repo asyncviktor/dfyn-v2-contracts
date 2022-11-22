@@ -2,6 +2,8 @@ import { task } from "hardhat/config";
 import { TaskArguments } from "hardhat/types";
 import { BigNumber } from "@ethersproject/bignumber";
 import { getSqrtX96FromPrice, nearestValidTick } from "../utils/math";
+import { Fraction } from "fractional";
+import { encodeSqrtRatioX96 } from "@uniswap/v3-sdk";
 
 const contractDetails = require("../../contractdetail.json");
 
@@ -47,12 +49,16 @@ task("deploypool")
     let factoryAddress = contractDetail.factory;
     console.log("Deploying Pool");
     const tickSpacing = 60;
-    const TWO_POW_96 = BigNumber.from(2).pow(96);
-    const price = TWO_POW_96.mul(10);
+    // const TWO_POW_96 = BigNumber.from(2).pow(96);
+    // const price = TWO_POW_96.mul(10);
+    const price = 10;
+    const desiredUpperPricefraction = new Fraction(price);
+
+    const sqrtPrice = encodeSqrtRatioX96(desiredUpperPricefraction.numerator, desiredUpperPricefraction.denominator);
 
     const deployData = await hre.ethers.utils.defaultAbiCoder.encode(
       ["address", "address", "uint160", "uint24"],
-      [tokenA, tokenB, price, tickSpacing]
+      [tokenA, tokenB, sqrtPrice, tickSpacing]
     );
     const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
     const masterDeployerInst = await masterDeployerContract.attach(masterDeployerAddress);
