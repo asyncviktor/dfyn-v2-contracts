@@ -194,13 +194,13 @@ export async function swapViaRouter(params: {
       }
     }
   }
-
-  const swapData = getSwapData({ zeroForOne, inAmount, recipient, unwrapVault });
+  const tokenIn = zeroForOne ? tokens[0] : tokens[1];
+  const swapData = getSwapData({ tokenIn, inAmount, recipient, unwrapVault });
   const routerData = {
     amountIn: inAmount,
     amountOutMinimum: output,
     pool: pool.address,
-    tokenIn: zeroForOne ? tokens[0] : tokens[1],
+    tokenIn: tokenIn,
     data: swapData,
   };
 
@@ -681,16 +681,11 @@ export function getAmountForLiquidity(
   }
 }
 
-export function getSwapData(params: {
-  zeroForOne: boolean;
-  inAmount: BigNumber;
-  recipient: string;
-  unwrapVault: boolean;
-}) {
-  const { zeroForOne, recipient, unwrapVault, inAmount } = params;
+export function getSwapData(params: { tokenIn: string; inAmount: BigNumber; recipient: string; unwrapVault: boolean }) {
+  const { tokenIn, recipient, unwrapVault, inAmount } = params;
   return ethers.utils.defaultAbiCoder.encode(
-    ["bool", "address", "bool", "uint256"],
-    [zeroForOne, recipient, unwrapVault, inAmount]
+    ["address", "address", "bool", "uint256"],
+    [tokenIn, recipient, unwrapVault, inAmount]
   );
 }
 

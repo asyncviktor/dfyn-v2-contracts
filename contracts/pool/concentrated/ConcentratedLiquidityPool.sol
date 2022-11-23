@@ -304,8 +304,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     /// @dev Swaps one token for another. The router must prefund this contract and ensure there isn't too much slippage.
     function swap(bytes memory data) public lock returns (uint256 amountOut) {
         // TODO:[amountOut] change uint256(inAmount) to int256(tradeAmount)
-        (bool zeroForOne, address recipient, bool unwrapVault, uint256 inAmount) = abi.decode(data, (bool, address, bool, uint256));
-
+        (address tokenIn, address recipient, bool unwrapVault, uint256 inAmount) = abi.decode(data, (address, address, bool, uint256));
+        bool zeroForOne = (tokenIn == token0) ? true : false;
         // TODO:[amountOut] add int(remainingAmount) and set to int256(tradeAmount)
         SwapCache memory cache = SwapCache({
             feeAmount: 0,
