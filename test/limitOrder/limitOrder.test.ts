@@ -151,122 +151,134 @@ describe("Limit Order", function () {
         await ClaimLimitOrderViaManager(claimParams);
       }
     });
-    it("Should Create LimitOrder then swap to Partial Liquidation and then swap in reverse -ZeroForOne", async () => {
-      for (const pool of dfyn.concentratedPools) {
-        helper.reset();
+    //     it("Should Create LimitOrder then swap to Partial Liquidation and then swap in reverse -ZeroForOne", async () => {
+    //       for (const pool of dfyn.concentratedPools) {
+    //         helper.reset();
 
-        const tickSpacing = (await pool.getImmutables())._tickSpacing;
-        const tickAtPrice = await getTickAtCurrentPrice(pool);
-        const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
-        const nearestEvenValidTick =
-          (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick + tickSpacing;
+    //         const tickSpacing = (await pool.getImmutables())._tickSpacing;
+    //         let tickAtPrice = await getTickAtCurrentPrice(pool);
+    //         console.log("before",tickAtPrice)
+    //         const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
+    //         const nearestEvenValidTick =
+    //           (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick + tickSpacing;
 
-        // assume increasing tick value by one step brings us to a valid tick
-        // satisfy "lower even" & "upper odd" conditions
-        let lower = nearestEvenValidTick - step;
-        let upper = nearestEvenValidTick + step + tickSpacing;
+    //         // assume increasing tick value by one step brings us to a valid tick
+    //         // satisfy "lower even" & "upper odd" conditions
+    //         let lower = nearestEvenValidTick - step;
+    //         let upper = nearestEvenValidTick + step + tickSpacing;
 
-        let midpoint = (lower + upper) / 2;
-        // console.log("midpoint", midpoint);
+    //         let midpoint = tickAtPrice +  (20 *tickSpacing);
+    //         const midprice=await dfyn.tickMath.getSqrtRatioAtTick(midpoint);
+    //           console.log("mid price",midprice.toString())
+    //         // console.log("midpoint", midpoint);
+    // //79109415290437042302807587396
+    //         let addLiquidityParams = {
+    //           pool: pool,
+    //           amount0Desired: getBigNumber(5000),
+    //           amount1Desired: getBigNumber(5000),
+    //           native: true,
+    //           lowerOld: helper.insert(lower),
+    //           lower,
+    //           upperOld: helper.insert(upper),
+    //           upper,
+    //           positionOwner: dfyn.concentratedPoolManager.address,
+    //           recipient: defaultAddress,
+    //         };
 
-        let addLiquidityParams = {
-          pool: pool,
-          amount0Desired: getBigNumber(5000),
-          amount1Desired: getBigNumber(5000),
-          native: true,
-          lowerOld: helper.insert(lower),
-          lower,
-          upperOld: helper.insert(upper),
-          upper,
-          positionOwner: dfyn.concentratedPoolManager.address,
-          recipient: defaultAddress,
-        };
+    //         let native = false;
+    //         // normal mint
+    //         await addLiquidityViaManager(addLiquidityParams);
+    //         tickAtPrice = await getTickAtCurrentPrice(pool);
+    //         console.log("after",tickAtPrice)
+    //         //LimitOrder Params
+    //         let tick = midpoint;
+    //         let limitOrdernative = false;
+    //         let amountIn = getBigNumber(1000000);
+    //         let zeroForOne = true;
+    //         let tickCount = await pool.tickCount();
+    //         // let ValidTick = await findUpperValidTick(tick, tickSpacing);
+    //         let ValidTick = midpoint;
+    //         console.log("valid Tick", ValidTick);
+    //         const validTicksData = await dfyn.concentratedPoolHelper.getTickState(pool.address, tickCount);
+    //         const validTicks: any = [];
+    //         validTicksData.map((tickData: any) => {
+    //           validTicks.push(tickData.index);
+    //         });
+    //         const TickExists = validTicks.includes(ValidTick);
+    //         if (!TickExists) {
+    //           validTicks.push(ValidTick);
+    //         }
+    //         //Sorting in ascending Order
+    //         validTicks.sort(function (a, b) {
+    //           return a - b;
+    //         });
+    //         let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
+    //         let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
+    //         let tickdata = await pool.ticks(lowerOld);
+    //         const cp=(await pool.getPriceAndNearestTicks())._price;
+    //         const validticktprice=await dfyn.tickMath.getSqrtRatioAtTick(ValidTick);
+    //         // console.log("currentprice",cp.toString())
+    //         // console.log("validticktprice",validticktprice.toString())
+    //         //Add Limit Order Liquidity
+    //         await dfyn.limitOrderManager.createLimitOrder(
+    //           pool.address,
+    //           midpoint,
+    //           lowerOld,
+    //           upperOld,
+    //           limitOrdernative,
+    //           amountIn,
+    //           zeroForOne
+    //         );
+    //         const tokenId1 = await dfyn.limitOrderManager.limitOrderId();
+    //         tickAtPrice = await getTickAtCurrentPrice(pool);
+    //         console.log("after1",tickAtPrice)
+    //         await dfyn.limitOrderManager.createLimitOrder(
+    //           pool.address,
+    //           midpoint,
+    //           lowerOld,
+    //           upperOld,
+    //           limitOrdernative,
+    //           amountIn,
+    //           false
+    //         );
+    //         const tokenId2 = await dfyn.limitOrderManager.limitOrderId();
+    //         const currentPrice = (await pool.getPriceAndNearestTicks())._price;
+    //         const upperPrice = await dfyn.tickMath.getSqrtRatioAtTick(upper);
+    //         const maxDy = await getDy(await pool.liquidity(), currentPrice, upperPrice, false);
+    //         await swapViaRouter({
+    //           pool: pool,
+    //           unwrapVault: true,
+    //           zeroForOne: false,
+    //           inAmount: maxDy.mul(1),
+    //           recipient: defaultAddress,
+    //         });
+    //         // console.log((await pool.getPriceAndNearestTicks())._nearestTick.toString());
+    //         const newcurrentPrice = (await pool.getPriceAndNearestTicks())._price;
+    //         const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(lower);
+    //         const maxDx = await getDx(await pool.liquidity(), lowerPrice, newcurrentPrice, false);
+    //         await swapViaRouter({
+    //           pool: pool,
+    //           unwrapVault: true,
+    //           zeroForOne: true,
+    //           inAmount: maxDx,
+    //           recipient: defaultAddress,
+    //         });
 
-        let native = false;
-        // normal mint
-        await addLiquidityViaManager(addLiquidityParams);
-        //LimitOrder Params
-        let tick = midpoint;
-        let limitOrdernative = false;
-        let amountIn = getBigNumber(1000000);
-        let zeroForOne = true;
-        let tickCount = await pool.tickCount();
-        let ValidTick = await findUpperValidTick(tick, tickSpacing);
-        // console.log("valid Tick", ValidTick);
-        const validTicksData = await dfyn.concentratedPoolHelper.getTickState(pool.address, tickCount);
-        const validTicks: any = [];
-        validTicksData.map((tickData: any) => {
-          validTicks.push(tickData.index);
-        });
-        const TickExists = validTicks.includes(ValidTick);
-        if (!TickExists) {
-          validTicks.push(ValidTick);
-        }
-        //Sorting in ascending Order
-        validTicks.sort(function (a, b) {
-          return a - b;
-        });
-        let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
-        let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
-        let tickdata = await pool.ticks(lowerOld);
-        //Add Limit Order Liquidity
-        await dfyn.limitOrderManager.createLimitOrder(
-          pool.address,
-          ValidTick,
-          lowerOld,
-          upperOld,
-          limitOrdernative,
-          amountIn,
-          zeroForOne
-        );
-        const tokenId1 = await dfyn.limitOrderManager.limitOrderId();
-        await dfyn.limitOrderManager.createLimitOrder(
-          pool.address,
-          ValidTick,
-          lowerOld,
-          upperOld,
-          limitOrdernative,
-          amountIn,
-          false
-        );
-        const tokenId2 = await dfyn.limitOrderManager.limitOrderId();
-        const currentPrice = (await pool.getPriceAndNearestTicks())._price;
-        const upperPrice = await dfyn.tickMath.getSqrtRatioAtTick(upper);
-        const maxDy = await getDy(await pool.liquidity(), currentPrice, upperPrice, false);
-        await swapViaRouter({
-          pool: pool,
-          unwrapVault: true,
-          zeroForOne: false,
-          inAmount: maxDy.mul(1),
-          recipient: defaultAddress,
-        });
-        // console.log((await pool.getPriceAndNearestTicks())._nearestTick.toString());
-        const newcurrentPrice = (await pool.getPriceAndNearestTicks())._price;
-        const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(lower);
-        const maxDx = await getDx(await pool.liquidity(), lowerPrice, newcurrentPrice, false);
-        await swapViaRouter({
-          pool: pool,
-          unwrapVault: true,
-          zeroForOne: true,
-          inAmount: maxDx,
-          recipient: defaultAddress,
-        });
-
-        const limitOrderTickData = await pool.limitOrderTicks(ValidTick);
-        const claimableAmount = limitOrderTickData.token1Claimable;
-        // claim limitOrder
-        let amountToClaim = claimableAmount;
-        let unwrapClaim = false;
-        let claimParams = {
-          pool,
-          tokenId: tokenId1,
-          amountToClaim: claimableAmount,
-          unwrapClaim,
-          recipient: defaultAddress,
-        };
-        await ClaimLimitOrderViaManager(claimParams);
-      }
-    });
+    //         const limitOrderTickData = await pool.limitOrderTicks(ValidTick);
+    //         const claimableAmount = limitOrderTickData.token1Claimable;
+    //         // claim limitOrder
+    //         let amountToClaim = claimableAmount;
+    //         let unwrapClaim = false;
+    //         let claimParams = {
+    //           pool,
+    //           tokenId: tokenId1,
+    //           amountToClaim: claimableAmount,
+    //           unwrapClaim,
+    //           recipient: defaultAddress,
+    //         };
+    //         await ClaimLimitOrderViaManager(claimParams);
+    //       }
+    //     });
     it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne-False", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
@@ -731,95 +743,98 @@ describe("Limit Order", function () {
       }
     });
 
-    it("Should Create Multiple Limit Orders on same Tick ", async () => {
-      for (const pool of dfyn.concentratedPools) {
-        helper.reset();
+    // it("Should Create Multiple Limit Orders on same Tick ", async () => {
+    //   for (const pool of dfyn.concentratedPools) {
+    //     helper.reset();
 
-        const tickSpacing = (await pool.getImmutables())._tickSpacing;
-        const tickAtPrice = await getTickAtCurrentPrice(pool);
-        const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
-        const nearestEvenValidTick =
-          (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick + tickSpacing;
+    //     const tickSpacing = (await pool.getImmutables())._tickSpacing;
+    //     const tickAtPrice = await getTickAtCurrentPrice(pool);
+    //     const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
+    //     const nearestEvenValidTick =
+    //       (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick + tickSpacing;
 
-        // assume increasing tick value by one step brings us to a valid tick
-        // satisfy "lower even" & "upper odd" conditions
-        let lower = nearestEvenValidTick - step;
-        let upper = nearestEvenValidTick + step + tickSpacing;
+    //     // assume increasing tick value by one step brings us to a valid tick
+    //     // satisfy "lower even" & "upper odd" conditions
+    //     let lower = nearestEvenValidTick - step;
+    //     let upper = nearestEvenValidTick + step + tickSpacing;
 
-        let midpoint = (lower + upper) / 2;
-        // console.log("midpoint", midpoint);
+    //     let midpoint = (tickAtPrice+(2*tickSpacing));
+    //     // console.log("midpoint", midpoint);
 
-        let addLiquidityParams = {
-          pool: pool,
-          amount0Desired: getBigNumber(50),
-          amount1Desired: getBigNumber(50),
-          native: true,
-          lowerOld: helper.insert(lower),
-          lower,
-          upperOld: helper.insert(upper),
-          upper,
-          positionOwner: dfyn.concentratedPoolManager.address,
-          recipient: defaultAddress,
-        };
+    //     let addLiquidityParams = {
+    //       pool: pool,
+    //       amount0Desired: getBigNumber(50),
+    //       amount1Desired: getBigNumber(50),
+    //       native: true,
+    //       lowerOld: helper.insert(lower),
+    //       lower,
+    //       upperOld: helper.insert(upper),
+    //       upper,
+    //       positionOwner: dfyn.concentratedPoolManager.address,
+    //       recipient: defaultAddress,
+    //     };
 
-        let native = false;
-        // normal mint
-        await addLiquidityViaManager(addLiquidityParams);
-        //LimitOrder Params
-        let tick = midpoint;
-        let limitOrdernative = false;
-        let amountIn = getBigNumber(100);
-        let zeroForOne = true;
-        let tickCount = await pool.tickCount();
-        let ValidTick = await findUpperValidTick(tick, tickSpacing);
-        const validTicksData = await dfyn.concentratedPoolHelper.getTickState(pool.address, tickCount);
-        const validTicks: any = [];
-        validTicksData.map((tickData: any) => {
-          validTicks.push(tickData.index);
-        });
-        //Including current ticks
-        const TickExists = validTicks.includes(ValidTick);
-        if (!TickExists) {
-          validTicks.push(ValidTick);
-        }
-        //Sorting in ascending Order
-        validTicks.sort(function (a, b) {
-          return a - b;
-        });
-        let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
-        let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
-        let tickdataOld = await pool.limitOrderTicks(ValidTick);
+    //     let native = false;
+    //     // normal mint
+    //     await addLiquidityViaManager(addLiquidityParams);
+    //     //LimitOrder Params
+    //     let tick = midpoint;
+    //     let limitOrdernative = false;
+    //     let amountIn = getBigNumber(100);
+    //     let zeroForOne = true;
+    //     let tickCount = await pool.tickCount();
+    //     let ValidTick =midpoint;
+    //     const vtp= await dfyn.tickMath.getSqrtRatioAtTick(midpoint)
 
-        let LimitOrderParams = {
-          pool: pool,
-          ValidTick,
-          lowerOld,
-          upperOld,
-          limitOrdernative,
-          amountIn,
-          zeroForOne,
-          recipient: defaultAddress,
-        };
+    //     console.log(vtp.toString());
+    //     const validTicksData = await dfyn.concentratedPoolHelper.getTickState(pool.address, tickCount);
+    //     const validTicks: any = [];
+    //     validTicksData.map((tickData: any) => {
+    //       validTicks.push(tickData.index);
+    //     });
+    //     //Including current ticks
+    //     const TickExists = validTicks.includes(ValidTick);
+    //     if (!TickExists) {
+    //       validTicks.push(ValidTick);
+    //     }
+    //     //Sorting in ascending Order
+    //     validTicks.sort(function (a, b) {
+    //       return a - b;
+    //     });
+    //     let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
+    //     let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
+    //     let tickdataOld = await pool.limitOrderTicks(ValidTick);
 
-        await CreateLimitOrderViaManager(LimitOrderParams);
+    //     let LimitOrderParams = {
+    //       pool: pool,
+    //       ValidTick,
+    //       lowerOld,
+    //       upperOld,
+    //       limitOrdernative,
+    //       amountIn,
+    //       zeroForOne,
+    //       recipient: defaultAddress,
+    //     };
 
-        await CreateLimitOrderViaManager(LimitOrderParams);
+    //     await CreateLimitOrderViaManager(LimitOrderParams);
 
-        LimitOrderParams.zeroForOne = false;
+    //     await CreateLimitOrderViaManager(LimitOrderParams);
 
-        await CreateLimitOrderViaManager(LimitOrderParams);
-        let tickdataNew = await pool.limitOrderTicks(ValidTick);
+    //     LimitOrderParams.zeroForOne = false;
 
-        expect(tickdataNew.token0Liquidity).to.be.eq(
-          tickdataOld.token0Liquidity.add(amountIn.mul(2)),
-          "Liquidity didnt add up"
-        );
-        expect(tickdataNew.token1Liquidity).to.be.eq(
-          tickdataOld.token1Liquidity.add(amountIn),
-          "Liquidity didnt add up"
-        );
-      }
-    });
+    //     await CreateLimitOrderViaManager(LimitOrderParams);
+    //     let tickdataNew = await pool.limitOrderTicks(ValidTick);
+
+    //     expect(tickdataNew.token0Liquidity).to.be.eq(
+    //       tickdataOld.token0Liquidity.add(amountIn.mul(2)),
+    //       "Liquidity didnt add up"
+    //     );
+    //     expect(tickdataNew.token1Liquidity).to.be.eq(
+    //       tickdataOld.token1Liquidity.add(amountIn),
+    //       "Liquidity didnt add up"
+    //     );
+    //   }
+    // });
 
     it("Should Create Multiple Limit Orders At Different Ticks and Swap ", async () => {
       for (const pool of dfyn.concentratedPools) {

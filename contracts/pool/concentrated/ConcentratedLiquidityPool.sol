@@ -305,6 +305,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function swap(bytes memory data) public lock returns (uint256 amountOut) {
         // TODO:[amountOut] change uint256(inAmount) to int256(tradeAmount)
         (bool zeroForOne, address recipient, bool unwrapVault, uint256 inAmount) = abi.decode(data, (bool, address, bool, uint256));
+
         // TODO:[amountOut] add int(remainingAmount) and set to int256(tradeAmount)
         SwapCache memory cache = SwapCache({
             feeAmount: 0,
@@ -429,7 +430,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         bool zeroForOne
     ) external lock {
         Validators._ensureValidLimitOrderTick(ticks, limitOrderTicks, tickSpacing, tick, lowerOld, upperOld);
-
         CreateLImitOrderParams memory params = CreateLImitOrderParams({
             tick: tick,
             lowerOld: lowerOld,
