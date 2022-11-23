@@ -314,7 +314,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         // TODO:[amountOut] add int(remainingAmount) and set to int256(tradeAmount)
         SwapCache memory cache = SwapCache({
             feeAmount: 0,
-            totalFeeAmount: 0,
             protocolFee: 0,
             feeGrowthGlobalA: zeroForOne ? feeGrowthGlobal1 : feeGrowthGlobal0,
             feeGrowthGlobalB: zeroForOne ? feeGrowthGlobal0 : feeGrowthGlobal1,
@@ -322,6 +321,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             currentLiquidity: uint256(liquidity),
             amountIn: exactIn ? uint256(quantity) : 0,
             amountOut: exactIn ? 0 : uint256(quantity),
+            totalAmount: 0,
             exactIn: exactIn,
             nextTickToCross: zeroForOne ? nearestTick : ticks[nearestTick].nextTick,
             limitOrderAmountOut: 0, //amount of output given by limitorder
@@ -335,38 +335,34 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         while ((exactIn ? cache.amountIn != 0 : cache.amountOut != 0)) {
             SwapCacheLocal memory swapLocal = SwapCacheLocal({
                 nextTickPrice: uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross)),
-                output: 0,
                 cross: false,
-                amountOut: cache.amountOut,
-                amountIn: cache.amountIn,
-                exactIn: false
+                fee: 0,
+                amountIn: 0,
+                amountOut: 0
             });
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
             // TODO:[amountOut] this should return amount out and amount in
 
             // if (!swapLocal.exactIn) cache.input = FeeHandler.handleFeesAmountOut(cache.input, swapFee);
-            (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn) = SwapExcecuter._executeConcentrateLiquidity(
-                cache,
-                zeroForOne,
-                swapLocal.nextTickPrice,
-                swapLocal.cross
-            );
+            (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn, swapLocal.fee) = SwapExcecuter
+                ._executeConcentrateLiquidity(cache, zeroForOne, swapLocal.nextTickPrice, swapLocal.cross, swapFee);
+
+            cache.totalAmount += exactIn ? cache.amountOut : cache.amountIn;
+            (cache.amountOut, cache.amountIn) = exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
+
             // TODO:[amountOut] update remaining amount depending on exactIn or exactOut
             // cache.feeGrowthGlobalA is the feeGrowthGlobal counter for the output token.
             // It increases each swap step.
             // TODO:[amountOut] see how the fee growth will be impacted by amount out
 
-            if ((swapLocal.amountOut != cache.amountOut) || (swapLocal.amountIn != cache.amountIn))
-                (cache.totalFeeAmount, amountOut, cache.protocolFee, cache.feeGrowthGlobalA) = FeeHandler.handleFees(
+            if (swapLocal.fee != 0)
+                (cache.protocolFee, cache.feeGrowthGlobalB) = FeeHandler.handleFees(
                     FeeHandler.FeeHandlerRequest({
-                        output: swapLocal.output,
-                        swapFee: swapFee,
+                        feeAmount: swapLocal.fee,
                         dfynFee: dfynFee,
-                        currentLiquidity: cache.currentLiquidity,
-                        totalFeeAmount: cache.totalFeeAmount,
-                        amountOut: amountOut,
                         protocolFee: cache.protocolFee,
-                        feeGrowthGlobal: cache.feeGrowthGlobalA
+                        currentLiquidity: cache.currentLiquidity,
+                        feeGrowthGlobal: cache.feeGrowthGlobalB
                     })
                 );
 
@@ -377,22 +373,21 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 ExecuteLimitOrderParams memory executeData = ExecuteLimitOrderParams({
                     sqrtpriceX96: swapLocal.nextTickPrice,
                     tick: cache.nextTickToCross,
-                    input: cache.amountIn,
                     zeroForOne: zeroForOne,
-                    amountIn: cache.limitOrderAmountIn,
-                    amountOut: cache.limitOrderAmountOut,
+                    amountIn: cache.amountIn,
+                    amountOut: cache.amountOut,
+                    limitOrderAmountOut: cache.limitOrderAmountOut,
+                    limitOrderAmountIn: cache.limitOrderAmountIn,
                     cross: swapLocal.cross,
                     token0LimitOrderFee: token0LimitOrderFee,
-                    token1LimitOrderFee: token1LimitOrderFee
+                    token1LimitOrderFee: token1LimitOrderFee,
+                    exactIn: exactIn,
+                    limitOrderFee: limitOrderFee
                 });
-                (
-                    cache.amountIn,
-                    cache.limitOrderAmountIn,
-                    cache.limitOrderAmountOut,
-                    swapLocal.cross,
-                    token0LimitOrderFee,
-                    token1LimitOrderFee
-                ) = SwapExcecuter._executeLimitOrder(executeData, limitOrderTicks, limitOrderFee);
+                (swapLocal.amountIn, swapLocal.amountOut, swapLocal.cross, token0LimitOrderFee, token1LimitOrderFee) = SwapExcecuter
+                    ._executeLimitOrder(executeData, limitOrderTicks);
+
+                if (exactIn) {}
                 if (swapLocal.cross)
                     (cache.currentLiquidity, cache.nextTickToCross) = Ticks.cross(
                         ticks,

@@ -13,7 +13,8 @@ library SwapExcecuter {
         IConcentratedLiquidityPool.SwapCache memory cache,
         bool zeroForOne,
         uint256 nextTickPrice,
-        bool cross
+        bool cross,
+        uint24 swapFee
     )
         external
         pure
@@ -21,6 +22,7 @@ library SwapExcecuter {
             uint256,
             uint256,
             bool,
+            uint256,
             uint256
         )
     {
@@ -28,9 +30,10 @@ library SwapExcecuter {
             exactOut: !cache.exactIn,
             maxDx: 0,
             maxDy: 0,
-            newPrice: 0
+            newPrice: 0,
+            amountIn: cache.amountIn,
+            fee: 0
         });
-
         if ((!zeroForOne && swapExecute.exactOut) || (zeroForOne && !swapExecute.exactOut)) {
             // Trading token 0 (x) for token 1 (y).
             // Price is decreasing.
@@ -41,6 +44,7 @@ library SwapExcecuter {
                     ? DyDxMath.getDx(cache.currentLiquidity, cache.currentPrice, nextTickPrice, false)
                     : DyDxMath.getDx(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false);
 
+                cache.amountIn = swapExecute.exactOut ? cache.amountIn : FullMath.mulDiv(cache.amountIn, 1e6 - swapFee, 1e6);
                 if (
                     (cache.amountIn <= swapExecute.maxDx && !swapExecute.exactOut) ||
                     (cache.amountOut <= swapExecute.maxDx && swapExecute.exactOut)
@@ -69,6 +73,7 @@ library SwapExcecuter {
                         );
                     }
                     // Based on the price difference calculate the output of th swap: Δy = Δ√P · L.
+
                     cache.amountOut = swapExecute.exactOut
                         ? 0
                         : DyDxMath.getDy(cache.currentLiquidity, swapExecute.newPrice, cache.currentPrice, false);
@@ -76,16 +81,28 @@ library SwapExcecuter {
                     cache.amountIn = swapExecute.exactOut
                         ? DyDxMath.getDy(cache.currentLiquidity, cache.currentPrice, swapExecute.newPrice, false)
                         : 0;
+
+                    swapExecute.fee = swapExecute.exactOut
+                        ? FullMath.mulDivRoundingUp(cache.amountIn, swapFee, 1e6 - swapFee)
+                        : FullMath.mulDiv(swapExecute.amountIn, swapFee, 1e6);
+
+                    cache.amountIn = swapExecute.exactOut ? cache.amountIn + swapExecute.fee : cache.amountIn;
                 } else {
                     // Execute swap step and cross the tick.
                     cache.amountOut = swapExecute.exactOut
                         ? cache.amountOut - swapExecute.maxDx
                         : DyDxMath.getDy(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false);
                     cache.currentPrice = nextTickPrice;
-                    cross = true;
                     cache.amountIn = swapExecute.exactOut
                         ? DyDxMath.getDy(cache.currentLiquidity, cache.currentPrice, nextTickPrice, false)
-                        : cache.amountIn - swapExecute.maxDx;
+                        : swapExecute.amountIn - swapExecute.maxDx;
+                    cross = true;
+                    swapExecute.fee = swapExecute.exactOut
+                        ? FullMath.mulDivRoundingUp(cache.amountIn, swapFee, 1e6 - swapFee)
+                        : FullMath.mulDiv(swapExecute.maxDx, swapFee, 1e6);
+                    if (!swapExecute.exactOut && swapExecute.fee >= cache.amountIn)
+                        (swapExecute.fee, cache.amountIn, cross) = (cache.amountIn, 0, false);
+                    else if (!swapExecute.exactOut && swapExecute.fee < cache.amountIn) cache.amountIn -= swapExecute.fee;
                     // console.logUint(cache.input);
                 }
             }
@@ -96,6 +113,9 @@ library SwapExcecuter {
                 swapExecute.maxDy = swapExecute.exactOut
                     ? DyDxMath.getDy(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false)
                     : DyDxMath.getDy(cache.currentLiquidity, cache.currentPrice, nextTickPrice, false);
+                swapExecute.amountIn = cache.amountIn;
+                cache.amountIn = swapExecute.exactOut ? cache.amountIn : FullMath.mulDiv(cache.amountIn, 1e6 - swapFee, 1e6);
+
                 if (
                     (cache.amountIn <= swapExecute.maxDy && !swapExecute.exactOut) ||
                     (cache.amountOut <= swapExecute.maxDy && swapExecute.exactOut)
@@ -114,6 +134,12 @@ library SwapExcecuter {
                     cache.amountIn = swapExecute.exactOut
                         ? DyDxMath.getDx(cache.currentLiquidity, swapExecute.newPrice, cache.currentPrice, false)
                         : 0;
+
+                    swapExecute.fee = swapExecute.exactOut
+                        ? FullMath.mulDivRoundingUp(cache.amountIn, swapFee, 1e6 - swapFee)
+                        : FullMath.mulDiv(swapExecute.amountIn, swapFee, 1e6);
+
+                    cache.amountIn = swapExecute.exactOut ? cache.amountIn + swapExecute.fee : cache.amountIn;
                 } else {
                     // Swap & cross the tick.
                     cache.amountOut = swapExecute.exactOut
@@ -123,22 +149,27 @@ library SwapExcecuter {
                     cross = true;
                     cache.amountIn = swapExecute.exactOut
                         ? DyDxMath.getDx(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false)
-                        : cache.amountIn - swapExecute.maxDy;
+                        : swapExecute.amountIn - swapExecute.maxDy;
+                    swapExecute.fee = swapExecute.exactOut
+                        ? FullMath.mulDivRoundingUp(cache.amountIn, swapFee, 1e6 - swapFee)
+                        : FullMath.mulDiv(swapExecute.maxDy, swapFee, 1e6);
+
+                    if (!swapExecute.exactOut && swapExecute.fee >= cache.amountIn)
+                        (swapExecute.fee, cache.amountIn, cross) = (cache.amountIn, 0, false);
+                    else if (!swapExecute.exactOut && swapExecute.fee < cache.amountIn) cache.amountIn -= swapExecute.fee;
                 }
             }
         }
 
-        return (cache.amountIn, cache.currentPrice, cross, cache.amountOut);
+        return (cache.amountIn, cache.currentPrice, cross, cache.amountOut, swapExecute.fee);
     }
 
     function _executeLimitOrder(
         ILimitOrderStruct.ExecuteLimitOrderParams memory data,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
-        uint256 limitOrderFee
+        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks
     )
         external
         returns (
-            uint256 input,
             uint256 amountIn,
             uint256 amountOut,
             bool cross,
@@ -146,22 +177,19 @@ library SwapExcecuter {
             uint256 token1LimitOrderFee
         )
     {
-        //
         uint256 limitOrderLiquidity = data.zeroForOne
             ? limitOrderTicks[data.tick].token1Liquidity
             : limitOrderTicks[data.tick].token0Liquidity;
-        // add padding for limit fee
         if (limitOrderLiquidity != 0) {
-            (input, amountIn, amountOut, cross) = Ticks.excecuteLimitOrder(limitOrderTicks, data, limitOrderLiquidity);
-            (amountOut, token0LimitOrderFee, token1LimitOrderFee) = FeeHandler.handleLimitOrderFees(
+            uint256 feeAmount;
+            (feeAmount, amountIn, amountOut, cross) = Ticks.excecuteLimitOrder(limitOrderTicks, data, limitOrderLiquidity);
+            (token0LimitOrderFee, token1LimitOrderFee) = FeeHandler.handleLimitOrderFees(
                 data.zeroForOne,
-                amountOut,
-                limitOrderFee,
+                feeAmount,
                 data.token0LimitOrderFee,
                 data.token1LimitOrderFee
             );
         } else {
-            input = data.input;
             amountOut = data.amountOut;
             amountIn = data.amountIn;
             cross = data.cross;

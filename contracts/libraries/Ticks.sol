@@ -388,8 +388,9 @@ library Ticks {
             bool
         )
     {
-        bool exactIn = true;
-        if (!exactIn) {
+        // bool exactIn = true;
+        uint256 limitFee = 0;
+        if (!params.exactIn) {
             /**
             if OA < LOL
                 IA = ZO ? OA/P^2 : OA*P^2
@@ -400,12 +401,11 @@ library Ticks {
                 OA -= LOL
                 UPDATE TICK
              */
-
+            uint256 limitOrderAmountIn;
             if (params.amountOut <= limitOrderLiquidity) {
-                uint256 limitOrderAmountIn = params.zeroForOne
+                limitOrderAmountIn = params.zeroForOne
                     ? FullMath.mulDiv(FullMath.mulDiv(params.amountOut, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
                     : FullMath.mulDiv(FullMath.mulDiv(params.amountOut, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
-                // uint256 limitOrderAmountOut = 0;
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity -= params.amountOut;
                     limitOrderTicks[params.tick].token0Claimable += limitOrderAmountIn;
@@ -414,14 +414,11 @@ library Ticks {
                     limitOrderTicks[params.tick].token1Claimable += limitOrderAmountIn;
                 }
                 params.amountOut = 0;
-                params.amountIn = limitOrderAmountIn;
-                params.input = params.amountIn;
                 params.cross = false;
             } else {
-                uint256 limitOrderAmountIn = params.zeroForOne
+                limitOrderAmountIn = params.zeroForOne
                     ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
                     : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
-                // uint256 limitOrderAmountOut = params.amountOut - limitOrderLiquidity;
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity = 0;
                     limitOrderTicks[params.tick].token0Claimable += limitOrderAmountIn;
@@ -430,13 +427,15 @@ library Ticks {
                     limitOrderTicks[params.tick].token1Claimable += limitOrderAmountIn;
                 }
                 params.amountOut = params.amountOut - limitOrderLiquidity;
-                params.amountIn = limitOrderAmountIn;
-                params.input = params.amountIn;
             }
+            limitFee = FullMath.mulDivRoundingUp(limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
+            params.amountIn = limitOrderAmountIn + limitFee;
         } else {
+            uint256 amountIn = params.amountIn;
+            params.amountIn = FullMath.mulDiv(uint256(amountIn), 1e6 - params.limitOrderFee, 1e6);
             uint256 limitOrderAmountOut = params.zeroForOne
-                ? FullMath.mulDiv(FullMath.mulDiv(params.input, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
-                : FullMath.mulDiv(FullMath.mulDiv(params.input, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
+                ? FullMath.mulDiv(FullMath.mulDiv(params.amountIn, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
+                : FullMath.mulDiv(FullMath.mulDiv(params.amountIn, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
             uint256 limitOrderAmountIn = (limitOrderLiquidity < limitOrderAmountOut)
                 ? (
                     params.zeroForOne
@@ -447,18 +446,24 @@ library Ticks {
             if (limitOrderLiquidity >= limitOrderAmountOut) {
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity -= limitOrderAmountOut;
-                    limitOrderTicks[params.tick].token0Claimable += params.input;
+                    limitOrderTicks[params.tick].token0Claimable += params.amountIn;
                 } else {
                     limitOrderTicks[params.tick].token0Liquidity -= limitOrderAmountOut;
-                    limitOrderTicks[params.tick].token1Claimable += params.input;
+                    limitOrderTicks[params.tick].token1Claimable += params.amountIn;
                 }
-                params.amountIn += params.input;
-                params.amountOut += limitOrderAmountOut;
-                params.input = 0;
+                limitFee = amountIn - params.amountIn;
+                params.amountIn = 0;
+                params.amountOut = limitOrderAmountOut;
                 params.cross = false;
             } else {
-                require(params.input > limitOrderAmountIn, "Low input");
-                params.input -= limitOrderAmountIn;
+                params.amountIn -= limitOrderAmountIn;
+                limitFee = FullMath.mulDivRoundingUp(limitOrderAmountIn, params.limitOrderFee, 1e6);
+                if (limitFee > params.amountIn) {
+                    limitFee = params.amountIn;
+                    params.amountIn = 0;
+                } else {
+                    params.amountIn -= limitFee;
+                }
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity = 0;
                     limitOrderTicks[params.tick].token0Claimable += limitOrderAmountIn;
@@ -466,10 +471,9 @@ library Ticks {
                     limitOrderTicks[params.tick].token0Liquidity = 0;
                     limitOrderTicks[params.tick].token1Claimable += limitOrderAmountIn;
                 }
-                params.amountIn += limitOrderAmountIn;
-                params.amountOut += limitOrderLiquidity;
+                params.amountOut = limitOrderLiquidity;
             }
         }
-        return (params.input, params.amountIn, params.amountOut, params.cross);
+        return (limitFee, params.amountIn, params.amountOut, params.cross);
     }
 }

@@ -43,7 +43,6 @@ interface IConcentratedLiquidityPoolStruct {
         bool exactIn;
         int24 nextTickToCross;
         uint256 feeAmount;
-        uint256 totalFeeAmount;
         uint256 protocolFee;
         uint256 feeGrowthGlobalA;
         uint256 feeGrowthGlobalB;
@@ -54,20 +53,20 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 limitOrderReserve;
         uint256 amountIn;
         uint256 amountOut;
+        uint256 totalAmount;
     }
 
     struct SwapCacheLocal {
-        uint256 nextTickPrice;
-        uint256 output;
         bool cross;
-        uint256 amountOut;
+        uint256 nextTickPrice;
+        uint256 fee;
         uint256 amountIn;
-        bool exactIn;
+        uint256 amountOut;
     }
     struct SwapExecuteCache {
         bool exactOut;
-        // uint256 amountOut;
-        // uint256 amountIn;
+        uint256 fee;
+        uint256 amountIn;
         uint256 maxDx;
         uint256 maxDy;
         uint256 newPrice;

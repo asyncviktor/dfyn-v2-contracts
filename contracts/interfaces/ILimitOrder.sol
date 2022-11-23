@@ -23,13 +23,16 @@ interface ILimitOrderStruct {
     }
 
     struct ExecuteLimitOrderParams {
-        uint256 sqrtpriceX96;
         int24 tick;
-        uint256 input;
+        bool cross;
+        bool exactIn;
         bool zeroForOne;
+        uint256 sqrtpriceX96;
         uint256 amountIn;
         uint256 amountOut;
-        bool cross;
+        uint256 limitOrderAmountOut;
+        uint256 limitOrderAmountIn;
+        uint256 limitOrderFee;
         uint256 token0LimitOrderFee;
         uint256 token1LimitOrderFee;
     }
