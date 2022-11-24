@@ -164,37 +164,47 @@ library SwapExcecuter {
         return (cache.amountIn, cache.currentPrice, cross, cache.amountOut, swapExecute.fee);
     }
 
+    struct ExecuteLimitResponse {
+        uint256 amountIn;
+        uint256 amountOut;
+        bool cross;
+        uint256 token0LimitOrderFee;
+        uint256 token1LimitOrderFee;
+        uint256 limitOrderAmountOut;
+        uint256 limitOrderAmountIn;
+    }
+
     function _executeLimitOrder(
         ILimitOrderStruct.ExecuteLimitOrderParams memory data,
         mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks
-    )
-        external
-        returns (
-            uint256 amountIn,
-            uint256 amountOut,
-            bool cross,
-            uint256 token0LimitOrderFee,
-            uint256 token1LimitOrderFee
-        )
-    {
+    ) external returns (ExecuteLimitResponse memory response) {
         uint256 limitOrderLiquidity = data.zeroForOne
             ? limitOrderTicks[data.tick].token1Liquidity
             : limitOrderTicks[data.tick].token0Liquidity;
         if (limitOrderLiquidity != 0) {
             uint256 feeAmount;
-            (feeAmount, amountIn, amountOut, cross) = Ticks.excecuteLimitOrder(limitOrderTicks, data, limitOrderLiquidity);
-            (token0LimitOrderFee, token1LimitOrderFee) = FeeHandler.handleLimitOrderFees(
+            (
+                feeAmount,
+                response.amountIn,
+                response.amountOut,
+                response.limitOrderAmountOut,
+                response.limitOrderAmountIn,
+                response.cross
+            ) = Ticks.excecuteLimitOrder(limitOrderTicks, data, limitOrderLiquidity);
+            (response.token0LimitOrderFee, response.token1LimitOrderFee) = FeeHandler.handleLimitOrderFees(
                 data.zeroForOne,
                 feeAmount,
                 data.token0LimitOrderFee,
                 data.token1LimitOrderFee
             );
         } else {
-            amountOut = data.amountOut;
-            amountIn = data.amountIn;
-            cross = data.cross;
-            token0LimitOrderFee = data.token0LimitOrderFee;
-            token1LimitOrderFee = data.token1LimitOrderFee;
+            response.amountOut = data.amountOut;
+            response.amountIn = data.amountIn;
+            response.cross = data.cross;
+            response.token0LimitOrderFee = data.token0LimitOrderFee;
+            response.token1LimitOrderFee = data.token1LimitOrderFee;
+            response.limitOrderAmountOut = data.limitOrderAmountOut;
+            response.limitOrderAmountIn = data.limitOrderAmountIn;
         }
     }
 }

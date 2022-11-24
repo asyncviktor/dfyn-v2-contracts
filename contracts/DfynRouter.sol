@@ -57,11 +57,11 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
     /// @param params This includes the address of token A, pool, amount of token A to swap,
     /// minimum amount of token B after the swap and data required by the pool for the swap.
     /// @dev Ensure that the pool is trusted before calling this function. The pool can steal users' tokens.
-    function exactInputSingle(ExactInputSingleParams calldata params) public payable returns (uint256 amountOut) {
+    function exactInputSingle(ExactInputSingleParams calldata params) public payable returns (uint256 amountOut, uint256 amountIn) {
         // Prefund the pool with token A.
         vault.transfer(params.tokenIn, msg.sender, params.pool, params.amountIn);
         // Trigger the swap in the pool.
-        amountOut = IPool(params.pool).swap(params.data, params.pools);
+        (amountOut, amountIn) = IPool(params.pool).swap(params.data, params.pools);
         // Ensure that the slippage wasn't too much. This assumes that the pool is honest.
         // if (amountOut < params.amountOutMinimum) revert TooLittleReceived()
         require(amountOut >= params.amountOutMinimum, "TooLittleReceived");
@@ -71,7 +71,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
     /// @param params This includes the addresses of the tokens, pools, amount of token A to swap,
     /// minimum amount of token B after the swap and data required by the pools for the swaps.
     /// @dev Ensure that the pools are trusted before calling this function. The pools can steal users' tokens.
-    function exactInput(ExactInputParams calldata params) public payable returns (uint256 amountOut) {
+    function exactInput(ExactInputParams calldata params) public payable returns (uint256 amountOut, uint256 amountIn) {
         // Pay the first pool directly.
         vault.transfer(params.tokenIn, msg.sender, params.path[0].pool, params.amountIn);
         // Call every pool in the path.
@@ -82,7 +82,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
         for (uint256 i; i < params.path.length; ) {
             // We don't necessarily need this check but saving users from themselves.
             isWhiteListed(params.path[i].pool);
-            amountOut = IPool(params.path[i].pool).swap(params.path[i].data, params.pools);
+            (amountOut, amountIn) = IPool(params.path[i].pool).swap(params.path[i].data, params.pools);
             unchecked {
                 ++i;
             }
@@ -96,11 +96,15 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
     /// @param params This includes the address of token A, pool, amount of token A to swap,
     /// minimum amount of token B after the swap and data required by the pool for the swap.
     /// @dev Ensure that the pool is trusted before calling this function. The pool can steal users' tokens.
-    function exactInputSingleWithNativeToken(ExactInputSingleParams calldata params) public payable returns (uint256 amountOut) {
+    function exactInputSingleWithNativeToken(ExactInputSingleParams calldata params)
+        public
+        payable
+        returns (uint256 amountOut, uint256 amountIn)
+    {
         // Deposits the native ERC-20 token from the user into the pool's `vault`.
         _depositToVault(params.tokenIn, params.pool, params.amountIn);
         // Trigger the swap in the pool.
-        amountOut = IPool(params.pool).swap(params.data, params.pools);
+        (amountOut, amountIn) = IPool(params.pool).swap(params.data, params.pools);
         // Ensure that the slippage wasn't too much. This assumes that the pool is honest.
         if (amountOut < params.amountOutMinimum) revert TooLittleReceived();
     }
@@ -110,7 +114,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
     /// @param params This includes the addresses of the tokens, pools, amount of token A to swap,
     /// minimum amount of token B after the swap and data required by the pools for the swaps.
     /// @dev Ensure that the pools are trusted before calling this function. The pools can steal users' tokens.
-    function exactInputWithNativeToken(ExactInputParams calldata params) public payable returns (uint256 amountOut) {
+    function exactInputWithNativeToken(ExactInputParams calldata params) public payable returns (uint256 amountOut, uint256 amountIn) {
         // Deposits the native ERC-20 token from the user into the pool's `vault`.
         _depositToVault(params.tokenIn, params.path[0].pool, params.amountIn);
         // Call every pool in the path.
@@ -118,7 +122,7 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
         // The last pool should transfer its output tokens to the user.
         for (uint256 i; i < params.path.length; ) {
             isWhiteListed(params.path[i].pool);
-            amountOut = IPool(params.path[i].pool).swap(params.path[i].data, params.pools);
+            (amountOut, amountIn) = IPool(params.path[i].pool).swap(params.path[i].data, params.pools);
             unchecked {
                 ++i;
             }

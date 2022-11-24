@@ -9,49 +9,63 @@ import "../interfaces/ILimitOrder.sol";
 
 /// @notice Tick management library for ranged liquidity.
 library Ticks {
+    struct TickCache {
+        uint256 limitFee;
+        uint256 limitOrderAmountIn;
+        uint256 amountIn;
+        uint256 amountInRemaining;
+        uint256 limitOrderAmountOut;
+    }
+
+    struct TickCrossRequest {
+        int24 nextTickToCross;
+        uint160 secondsGrowthGlobal;
+        uint256 currentLiquidity;
+        uint256 feeGrowthGlobalA;
+        uint256 feeGrowthGlobalB;
+        bool zeroForOne;
+        uint24 tickSpacing;
+    }
+
     function getMaxLiquidity(uint24 _tickSpacing) public pure returns (uint128) {
         return type(uint128).max / uint128(uint24(TickMath.MAX_TICK) / (2 * uint24(_tickSpacing)));
     }
 
-    function cross(
-        mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
-        int24 nextTickToCross,
-        uint160 secondsGrowthGlobal,
-        uint256 currentLiquidity,
-        uint256 feeGrowthGlobalA,
-        uint256 feeGrowthGlobalB,
-        bool zeroForOne,
-        uint24 tickSpacing
-    ) internal returns (uint256, int24) {
-        ticks[nextTickToCross].secondsGrowthOutside = secondsGrowthGlobal - ticks[nextTickToCross].secondsGrowthOutside;
+    function cross(mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks, TickCrossRequest memory request)
+        internal
+        returns (uint256, int24)
+    {
+        ticks[request.nextTickToCross].secondsGrowthOutside =
+            request.secondsGrowthGlobal -
+            ticks[request.nextTickToCross].secondsGrowthOutside;
 
-        if (zeroForOne) {
+        if (request.zeroForOne) {
             // Moving backwards through the linked list.
             // Liquidity cannot overflow due to the MAX_TICK_LIQUIDITY requirement.
             unchecked {
-                if ((nextTickToCross / int24(tickSpacing)) % 2 == 0) {
-                    currentLiquidity -= ticks[nextTickToCross].liquidity;
+                if ((request.nextTickToCross / int24(request.tickSpacing)) % 2 == 0) {
+                    request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
                 } else {
-                    currentLiquidity += ticks[nextTickToCross].liquidity;
+                    request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
                 }
             }
-            ticks[nextTickToCross].feeGrowthOutside0 = feeGrowthGlobalB - ticks[nextTickToCross].feeGrowthOutside0;
-            ticks[nextTickToCross].feeGrowthOutside1 = feeGrowthGlobalA - ticks[nextTickToCross].feeGrowthOutside1;
-            nextTickToCross = ticks[nextTickToCross].previousTick;
+            ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside0;
+            ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside1;
+            request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
         } else {
             // Moving forwards through the linked list.
             unchecked {
-                if ((nextTickToCross / int24(tickSpacing)) % 2 == 0) {
-                    currentLiquidity += ticks[nextTickToCross].liquidity;
+                if ((request.nextTickToCross / int24(request.tickSpacing)) % 2 == 0) {
+                    request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
                 } else {
-                    currentLiquidity -= ticks[nextTickToCross].liquidity;
+                    request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
                 }
             }
-            ticks[nextTickToCross].feeGrowthOutside1 = feeGrowthGlobalB - ticks[nextTickToCross].feeGrowthOutside1;
-            ticks[nextTickToCross].feeGrowthOutside0 = feeGrowthGlobalA - ticks[nextTickToCross].feeGrowthOutside0;
-            nextTickToCross = ticks[nextTickToCross].nextTick;
+            ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside1;
+            ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside0;
+            request.nextTickToCross = ticks[request.nextTickToCross].nextTick;
         }
-        return (currentLiquidity, nextTickToCross);
+        return (request.currentLiquidity, request.nextTickToCross);
     }
 
     function insert(
@@ -385,95 +399,90 @@ library Ticks {
             uint256,
             uint256,
             uint256,
+            uint256,
+            uint256,
             bool
         )
     {
-        // bool exactIn = true;
-        uint256 limitFee = 0;
+        TickCache memory cache;
         if (!params.exactIn) {
-            /**
-            if OA < LOL
-                IA = ZO ? OA/P^2 : OA*P^2
-                OA = 0
-                UPDATE TICK
-            else
-                IA = ZO ? LOL/P^2 : LOL*P^2
-                OA -= LOL
-                UPDATE TICK
-             */
-            uint256 limitOrderAmountIn;
+            // uint256 limitOrderAmountIn;
             if (params.amountOut <= limitOrderLiquidity) {
-                limitOrderAmountIn = params.zeroForOne
+                cache.limitOrderAmountIn = params.zeroForOne
                     ? FullMath.mulDiv(FullMath.mulDiv(params.amountOut, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
                     : FullMath.mulDiv(FullMath.mulDiv(params.amountOut, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity -= params.amountOut;
-                    limitOrderTicks[params.tick].token0Claimable += limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
                 } else {
                     limitOrderTicks[params.tick].token0Liquidity -= params.amountOut;
-                    limitOrderTicks[params.tick].token1Claimable += limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
                 }
+                params.limitOrderAmountOut += params.amountOut;
                 params.amountOut = 0;
                 params.cross = false;
             } else {
-                limitOrderAmountIn = params.zeroForOne
+                cache.limitOrderAmountIn = params.zeroForOne
                     ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
                     : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity = 0;
-                    limitOrderTicks[params.tick].token0Claimable += limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
                 } else {
                     limitOrderTicks[params.tick].token0Liquidity = 0;
-                    limitOrderTicks[params.tick].token1Claimable += limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
                 }
                 params.amountOut = params.amountOut - limitOrderLiquidity;
+                params.limitOrderAmountOut += limitOrderLiquidity;
             }
-            limitFee = FullMath.mulDivRoundingUp(limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
-            params.amountIn = limitOrderAmountIn + limitFee;
+            cache.limitFee = FullMath.mulDivRoundingUp(cache.limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
+            params.limitOrderAmountIn += cache.limitOrderAmountIn;
+            params.amountIn = cache.limitOrderAmountIn + cache.limitFee;
         } else {
-            uint256 amountIn = params.amountIn;
-            params.amountIn = FullMath.mulDiv(uint256(amountIn), 1e6 - params.limitOrderFee, 1e6);
-            uint256 limitOrderAmountOut = params.zeroForOne
-                ? FullMath.mulDiv(FullMath.mulDiv(params.amountIn, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
-                : FullMath.mulDiv(FullMath.mulDiv(params.amountIn, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
-            uint256 limitOrderAmountIn = (limitOrderLiquidity < limitOrderAmountOut)
-                ? (
-                    params.zeroForOne
-                        ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
-                        : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
-                )
-                : 0;
-            if (limitOrderLiquidity >= limitOrderAmountOut) {
+            cache.amountIn = params.amountIn;
+            cache.amountInRemaining = FullMath.mulDiv(uint256(cache.amountIn), 1e6 - params.limitOrderFee, 1e6);
+            cache.limitOrderAmountOut = params.zeroForOne
+                ? FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
+                : FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
+            if (limitOrderLiquidity >= cache.limitOrderAmountOut) {
+                params.amountIn = cache.amountInRemaining;
                 if (params.zeroForOne) {
-                    limitOrderTicks[params.tick].token1Liquidity -= limitOrderAmountOut;
+                    limitOrderTicks[params.tick].token1Liquidity -= cache.limitOrderAmountOut;
                     limitOrderTicks[params.tick].token0Claimable += params.amountIn;
                 } else {
-                    limitOrderTicks[params.tick].token0Liquidity -= limitOrderAmountOut;
+                    limitOrderTicks[params.tick].token0Liquidity -= cache.limitOrderAmountOut;
                     limitOrderTicks[params.tick].token1Claimable += params.amountIn;
                 }
-                limitFee = amountIn - params.amountIn;
+                params.limitOrderAmountIn += params.amountIn;
+                cache.limitFee = cache.amountIn - params.amountIn;
                 params.amountIn = 0;
-                params.amountOut = limitOrderAmountOut;
+                params.amountOut = cache.limitOrderAmountOut;
                 params.cross = false;
+                params.limitOrderAmountOut += params.amountOut;
             } else {
-                params.amountIn -= limitOrderAmountIn;
-                limitFee = FullMath.mulDivRoundingUp(limitOrderAmountIn, params.limitOrderFee, 1e6);
-                if (limitFee > params.amountIn) {
-                    limitFee = params.amountIn;
+                cache.limitOrderAmountIn = params.zeroForOne
+                    ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
+                    : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
+                params.amountIn -= cache.limitOrderAmountIn;
+                params.limitOrderAmountIn += cache.limitOrderAmountIn;
+                cache.limitFee = FullMath.mulDivRoundingUp(cache.limitOrderAmountIn, params.limitOrderFee, 1e6);
+                if (cache.limitFee > params.amountIn) {
+                    cache.limitFee = params.amountIn;
                     params.amountIn = 0;
                 } else {
-                    params.amountIn -= limitFee;
+                    params.amountIn -= cache.limitFee;
                 }
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity = 0;
-                    limitOrderTicks[params.tick].token0Claimable += limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
                 } else {
                     limitOrderTicks[params.tick].token0Liquidity = 0;
-                    limitOrderTicks[params.tick].token1Claimable += limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
                 }
+                params.limitOrderAmountOut += limitOrderLiquidity;
                 params.amountOut = limitOrderLiquidity;
             }
         }
-        return (limitFee, params.amountIn, params.amountOut, params.cross);
+        return (cache.limitFee, params.amountIn, params.amountOut, params.limitOrderAmountOut, params.limitOrderAmountIn, params.cross);
     }
 }

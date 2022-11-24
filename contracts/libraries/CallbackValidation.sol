@@ -17,6 +17,9 @@ library CallbackValidation {
         address tokenB
     ) internal view returns (IConcentratedLiquidityPool pool) {
         //return verifyCallback(factory, tokenA, tokenB);
+        if (tokenA > tokenB) {
+            (tokenA, tokenB) = (tokenB, tokenA);
+        }
         pool = IConcentratedLiquidityPool(PoolHelper.computeAddress(factory, tokenA, tokenB));
         require(msg.sender == address(pool), "Invalid Callback");
     }
