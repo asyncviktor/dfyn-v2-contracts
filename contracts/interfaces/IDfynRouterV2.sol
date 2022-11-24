@@ -34,39 +34,39 @@ interface IDfynRouterV2 {
     /// @return amountOut The amount of the received token
     function exactInput(ExactInputParams calldata params) external payable returns (uint256 amountOut);
 
-    // struct ExactOutputSingleParams {
-    //     bool unWrapVault;
-    //     address tokenIn;
-    //     address tokenOut;
-    //     address recipient;
-    //     uint256 deadline;
-    //     uint256 amountOut;
-    //     uint256 amountInMaximum;
-    // }
+    struct ExactOutputSingleParams {
+        bool unWrapVault;
+        address tokenIn;
+        address tokenOut;
+        address recipient;
+        uint256 deadline;
+        uint256 amountOut;
+        uint256 amountInMaximum;
+    }
 
-    // /// @notice Swaps as little as possible of one token for `amountOut` of another token
-    // /// @param params The parameters necessary for the swap, encoded as `ExactOutputSingleParams` in calldata
-    // /// @return amountIn The amount of the input token
-    // function exactOutputSingle(ExactOutputSingleParams calldata params) external payable returns (uint256 amountIn);
+    /// @notice Swaps as little as possible of one token for `amountOut` of another token
+    /// @param params The parameters necessary for the swap, encoded as `ExactOutputSingleParams` in calldata
+    /// @return amountIn The amount of the input token
+    function exactOutputSingle(ExactOutputSingleParams calldata params) external payable returns (uint256 amountIn);
 
-    // struct ExactOutputParams {
-    //     bool unWrapVault;
-    //     bytes path;
-    //     address recipient;
-    //     uint256 deadline;
-    //     uint256 amountOut;
-    //     uint256 amountInMaximum;
-    // }
+    struct ExactOutputParams {
+        bool unWrapVault;
+        bytes path;
+        address recipient;
+        uint256 deadline;
+        uint256 amountOut;
+        uint256 amountInMaximum;
+    }
 
-    // /// @notice Swaps as little as possible of one token for `amountOut` of another along the specified path (reversed)
-    // /// @param params The parameters necessary for the multi-hop swap, encoded as `ExactOutputParams` in calldata
-    // /// @return amountIn The amount of the input token
-    // function exactOutput(ExactOutputParams calldata params) external payable returns (uint256 amountIn);
+    /// @notice Swaps as little as possible of one token for `amountOut` of another along the specified path (reversed)
+    /// @param params The parameters necessary for the multi-hop swap, encoded as `ExactOutputParams` in calldata
+    /// @return amountIn The amount of the input token
+    function exactOutput(ExactOutputParams calldata params) external payable returns (uint256 amountIn);
 
     function swapCallBack(
         bool isExactInput,
+        bool unwrapVault,
         uint256 amountIn,
-        uint256 amountOut,
         bytes calldata data
     ) external;
 }

@@ -98,8 +98,8 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
     /// @inheritdoc IDfynRouterV2
     function swapCallBack(
         bool isExactInput,
+        bool unWrapVault,
         uint256 amountIn,
-        uint256 amountOut,
         bytes calldata _data
     ) external override {
         SwapCallbackData memory data = abi.decode(_data, (SwapCallbackData));
@@ -107,17 +107,17 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         CallbackValidation.verifyCallback(poolDeployer, tokenIn, tokenOut);
 
         if (isExactInput) {
-            pay(tokenIn, data.payer, msg.sender, amountIn);
+            vault.transfer(tokenIn, data.payer, msg.sender, amountIn);
         } else {
             // either initiate the next swap or pay
-            // if (data.path.hasMultiplePools()) {
-            //     data.path = data.path.skipToken();
-            //     exactOutputInternal(amountToPay, msg.sender, 0, data);
-            // } else {
-            //     amountInCached = amountToPay;
-            //     tokenIn = tokenOut; // swap in/out because exact output swaps are reversed
-            //     pay(tokenIn, data.payer, msg.sender, amountToPay);
-            // }
+            if (data.path.hasMultiplePools()) {
+                data.path = data.path.skipToken();
+                exactOutputInternal(amountIn, msg.sender, unWrapVault, data);
+            } else {
+                amountInCached = amountIn;
+                tokenIn = tokenOut; // swap in/out because exact output swaps are reversed
+                pay(tokenIn, data.payer, msg.sender, amountIn);
+            }
         }
     }
 
@@ -135,12 +135,10 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
 
         bool zeroForOne = tokenIn < tokenOut;
 
-        (uint256 amount0, ) = getPool(tokenIn, tokenOut).swap(
+        (amountOut, ) = getPool(tokenIn, tokenOut).swap(
             abi.encode(zeroForOne, recipient, unWrapVault, amountIn.toInt256()),
             abi.encode(data)
         );
-
-        return amount0;
     }
 
     /// @inheritdoc IDfynRouterV2
@@ -197,72 +195,66 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         require(amountOut >= params.amountOutMinimum, "Too little received");
     }
 
-    // /// @dev Performs a single exact output swap
-    // function exactOutputInternal(
-    //     uint256 amountOut,
-    //     address recipient,
-    //     uint160 sqrtPriceLimitX96,
-    //     SwapCallbackData memory data
-    // ) private returns (uint256 amountIn) {
-    //     // allow swapping to the router address with address 0
-    //     if (recipient == address(0)) recipient = address(this);
+    /// @dev Performs a single exact output swap
+    function exactOutputInternal(
+        uint256 amountOut,
+        address recipient,
+        bool unWrapVault,
+        SwapCallbackData memory data
+    ) private returns (uint256 amountIn) {
+        // allow swapping to the router address with address 0
+        if (recipient == address(0)) recipient = address(this);
 
-    //     (address tokenOut, address tokenIn, uint24 fee) = data.path.decodeFirstPool();
+        (address tokenOut, address tokenIn) = data.path.decodeFirstPool();
 
-    //     bool zeroForOne = tokenIn < tokenOut;
+        bool zeroForOne = tokenIn < tokenOut;
 
-    //     (int256 amount0Delta, int256 amount1Delta) = getPool(tokenIn, tokenOut, fee).swap(
-    //         recipient,
-    //         zeroForOne,
-    //         -amountOut.toInt256(),
-    //         sqrtPriceLimitX96 == 0 ? (zeroForOne ? TickMath.MIN_SQRT_RATIO + 1 : TickMath.MAX_SQRT_RATIO - 1) : sqrtPriceLimitX96,
-    //         abi.encode(data)
-    //     );
+        (, amountIn) = getPool(tokenIn, tokenOut).swap(
+            abi.encode(zeroForOne, recipient, unWrapVault, -amountOut.toInt256()),
+            abi.encode(data)
+        );
+    }
 
-    //     uint256 amountOutReceived;
-    //     (amountIn, amountOutReceived) = zeroForOne
-    //         ? (uint256(amount0Delta), uint256(-amount1Delta))
-    //         : (uint256(amount1Delta), uint256(-amount0Delta));
-    //     // it's technically possible to not receive the full output amount,
-    //     // so if no price limit has been specified, require this possibility away
-    //     if (sqrtPriceLimitX96 == 0) require(amountOutReceived == amountOut);
-    // }
+    /// @inheritdoc IDfynRouterV2
+    function exactOutputSingle(ExactOutputSingleParams calldata params)
+        external
+        payable
+        override
+        checkDeadline(params.deadline)
+        returns (uint256 amountIn)
+    {
+        // avoid an SLOAD by using the swap return data
+        amountIn = exactOutputInternal(
+            params.amountOut,
+            params.recipient,
+            params.unWrapVault,
+            SwapCallbackData({path: abi.encodePacked(params.tokenOut, params.tokenIn), payer: msg.sender})
+        );
 
-    // /// @inheritdoc IDfynRouterV2
-    // function exactOutputSingle(ExactOutputSingleParams calldata params)
-    //     external
-    //     payable
-    //     override
-    //     checkDeadline(params.deadline)
-    //     returns (uint256 amountIn)
-    // {
-    //     // avoid an SLOAD by using the swap return data
-    //     amountIn = exactOutputInternal(
-    //         params.amountOut,
-    //         params.recipient,
-    //         params.sqrtPriceLimitX96,
-    //         SwapCallbackData({path: abi.encodePacked(params.tokenOut, params.fee, params.tokenIn), payer: msg.sender})
-    //     );
+        require(amountIn <= params.amountInMaximum, "Too much requested");
+        // has to be reset even though we don't use it in the single hop case
+        amountInCached = DEFAULT_AMOUNT_IN_CACHED;
+    }
 
-    //     require(amountIn <= params.amountInMaximum, "Too much requested");
-    //     // has to be reset even though we don't use it in the single hop case
-    //     amountInCached = DEFAULT_AMOUNT_IN_CACHED;
-    // }
+    /// @inheritdoc IDfynRouterV2
+    function exactOutput(ExactOutputParams calldata params)
+        external
+        payable
+        override
+        checkDeadline(params.deadline)
+        returns (uint256 amountIn)
+    {
+        // it's okay that the payer is fixed to msg.sender here, as they're only paying for the "final" exact output
+        // swap, which happens first, and subsequent swaps are paid for within nested callback frames
+        exactOutputInternal(
+            params.amountOut,
+            params.recipient,
+            params.unWrapVault,
+            SwapCallbackData({path: params.path, payer: msg.sender})
+        );
 
-    // /// @inheritdoc IDfynRouterV2
-    // function exactOutput(ExactOutputParams calldata params)
-    //     external
-    //     payable
-    //     override
-    //     checkDeadline(params.deadline)
-    //     returns (uint256 amountIn)
-    // {
-    //     // it's okay that the payer is fixed to msg.sender here, as they're only paying for the "final" exact output
-    //     // swap, which happens first, and subsequent swaps are paid for within nested callback frames
-    //     exactOutputInternal(params.amountOut, params.recipient, 0, SwapCallbackData({path: params.path, payer: msg.sender}));
-
-    //     amountIn = amountInCached;
-    //     require(amountIn <= params.amountInMaximum, "Too much requested");
-    //     amountInCached = DEFAULT_AMOUNT_IN_CACHED;
-    // }
+        amountIn = amountInCached;
+        require(amountIn <= params.amountInMaximum, "Too much requested");
+        amountInCached = DEFAULT_AMOUNT_IN_CACHED;
+    }
 }

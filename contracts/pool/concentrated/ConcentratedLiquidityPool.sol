@@ -424,7 +424,15 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         (amountOut, amountIn) = cache.exactIn ? (cache.totalAmount, uint256(quantity)) : (uint256(quantity), cache.totalAmount);
 
-        IDfynCallBack(msg.sender).swapCallBack(cache.exactIn, amountIn, amountOut, path);
+        if (zeroForOne) {
+            _transfer(token1, amountOut, recipient, unwrapVault);
+            emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
+        } else {
+            _transfer(token0, amountOut, recipient, unwrapVault);
+            emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
+        }
+
+        IDfynCallBack(msg.sender).swapCallBack(cache.exactIn, unwrapVault, amountIn, path);
 
         require(
             amountIn ==
@@ -435,13 +443,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         _updateFees(zeroForOne, cache.feeGrowthGlobalA, uint128(cache.protocolFee));
         _updateReserves(zeroForOne, uint128(amountIn), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
         // adding limitOrder liquidity with normal liquidity
-        if (zeroForOne) {
-            _transfer(token1, amountOut, recipient, unwrapVault);
-            emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
-        } else {
-            _transfer(token0, amountOut, recipient, unwrapVault);
-            emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
-        }
     }
 
     // --------------------------LimitOrder Functions----------------------------------- //
