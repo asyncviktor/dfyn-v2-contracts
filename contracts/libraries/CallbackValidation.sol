@@ -4,10 +4,10 @@ pragma solidity >=0.5.0;
 import "../interfaces/IConcentratedLiquidityPool.sol";
 import "./PoolHelper.sol";
 
-/// @notice Provides validation for callbacks from Uniswap V3 Pools
+/// @notice Provides validation for callbacks from Dfyn V2 Pools
 library CallbackValidation {
-    /// @notice Returns the address of a valid Uniswap V3 Pool
-    /// @param factory The contract address of the Uniswap V3 factory
+    /// @notice Returns the address of a valid Dfyn V2 Pool
+    /// @param factory The contract address of the Dfyn V2 factory
     /// @param tokenA The contract address of either token0 or token1
     /// @param tokenB The contract address of the other token
     /// @return pool The V3 pool contract address

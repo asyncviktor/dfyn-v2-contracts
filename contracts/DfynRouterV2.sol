@@ -21,7 +21,6 @@ import {IMasterDeployer} from "./interfaces/IMasterDeployer.sol";
 import {IWETH9} from "./interfaces/IWETH9.sol";
 
 /// @title Dfyn V2 Swap Router
-/// @notice Router for stateless execution of swaps against Uniswap V3
 contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation {
     using PathLib for bytes;
     using SafeCast for uint256;
@@ -59,29 +58,6 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         IVaultMinimal(_vault).registerProtocol();
     }
 
-    /// @param token The token to pay
-    /// @param payer The entity that must pay
-    /// @param recipient The entity that will receive payment
-    /// @param value The amount to pay
-    function pay(
-        address token,
-        address payer,
-        address recipient,
-        uint256 value
-    ) internal {
-        if (token == wETH && address(this).balance >= value) {
-            // pay with wETH
-            IWETH9(wETH).deposit{value: value}(); // wrap only what is needed to pay
-            IWETH9(wETH).transfer(recipient, value);
-        } else if (payer == address(this)) {
-            // pay with tokens already in the contract (for the exact input multihop case)
-            TransferHelper.safeTransfer(token, recipient, value);
-        } else {
-            // pull payment
-            TransferHelper.safeTransferFrom(token, payer, recipient, value);
-        }
-    }
-
     /// @dev Returns the pool for the given token pair and fee. The pool contract may or may not exist.
     function getPool(address tokenA, address tokenB) private view returns (IPool) {
         if (tokenA > tokenB) {
@@ -116,7 +92,7 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
             } else {
                 amountInCached = amountIn;
                 tokenIn = tokenOut; // swap in/out because exact output swaps are reversed
-                pay(tokenIn, data.payer, msg.sender, amountIn);
+                vault.transfer(tokenIn, data.payer, msg.sender, amountIn);
             }
         }
     }
