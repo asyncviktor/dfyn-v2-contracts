@@ -56,4 +56,28 @@ contract ConcentratedLiquidityPoolHelper {
         }
         return (lowerOld, upperOld);
     }
+
+    function getLowerOldAndUpperOldLimit(IConcentratedLiquidityPool pool, int24 limitTick) external view returns (int24, int24) {
+        (int24 lowerOld, int24 upperOld) = (TickMath.MIN_TICK, limitTick);
+        int24 current = TickMath.MIN_TICK;
+
+        IConcentratedLiquidityPool.Tick memory tick;
+
+        while (current != TickMath.MAX_TICK) {
+            tick = pool.ticks(current);
+            if (current > limitTick) {
+                lowerOld = tick.previousTick;
+                upperOld = current;
+                return (lowerOld, upperOld);
+            }
+            if (current == limitTick) {
+                lowerOld = tick.previousTick;
+                upperOld = tick.nextTick;
+                return (lowerOld, upperOld);
+            }
+
+            current = tick.nextTick;
+        }
+        return (lowerOld, upperOld);
+    }
 }
