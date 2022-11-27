@@ -317,7 +317,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             currentPrice: uint256(price),
             currentLiquidity: uint256(liquidity),
             amountIn: quantity > 0 ? uint256(quantity) : 0,
-            amountOut: quantity > 0 ? 0 : uint256(quantity),
+            amountOut: quantity > 0 ? 0 : uint256(-quantity),
             totalAmount: 0,
             exactIn: quantity > 0,
             nextTickToCross: zeroForOne ? nearestTick : ticks[nearestTick].nextTick,
@@ -422,7 +422,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             liquidity = uint128(cache.currentLiquidity);
         }
 
-        (amountOut, amountIn) = cache.exactIn ? (cache.totalAmount, uint256(quantity)) : (uint256(quantity), cache.totalAmount);
+        (amountOut, amountIn) = cache.exactIn ? (cache.totalAmount, uint256(quantity)) : (uint256(-quantity), cache.totalAmount);
 
         if (zeroForOne) {
             _transfer(token1, amountOut, recipient, unwrapVault);

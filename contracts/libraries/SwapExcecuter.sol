@@ -100,10 +100,8 @@ library SwapExcecuter {
                     swapExecute.fee = swapExecute.exactOut
                         ? FullMath.mulDivRoundingUp(cache.amountIn, swapFee, 1e6 - swapFee)
                         : FullMath.mulDiv(swapExecute.maxDx, swapFee, 1e6);
-                    if (!swapExecute.exactOut && swapExecute.fee >= cache.amountIn)
-                        (swapExecute.fee, cache.amountIn, cross) = (cache.amountIn, 0, false);
-                    else if (!swapExecute.exactOut && swapExecute.fee < cache.amountIn) cache.amountIn -= swapExecute.fee;
-                    // console.logUint(cache.input);
+                    if (swapExecute.fee > cache.amountIn) swapExecute.fee = cache.amountIn;
+                    cache.amountIn = swapExecute.exactOut ? cache.amountIn + swapExecute.fee : cache.amountIn - swapExecute.fee;
                 }
             }
         } else {
@@ -154,9 +152,8 @@ library SwapExcecuter {
                         ? FullMath.mulDivRoundingUp(cache.amountIn, swapFee, 1e6 - swapFee)
                         : FullMath.mulDiv(swapExecute.maxDy, swapFee, 1e6);
 
-                    if (!swapExecute.exactOut && swapExecute.fee >= cache.amountIn)
-                        (swapExecute.fee, cache.amountIn, cross) = (cache.amountIn, 0, false);
-                    else if (!swapExecute.exactOut && swapExecute.fee < cache.amountIn) cache.amountIn -= swapExecute.fee;
+                    if (swapExecute.fee > cache.amountIn) swapExecute.fee = cache.amountIn;
+                    cache.amountIn = swapExecute.exactOut ? cache.amountIn + swapExecute.fee : cache.amountIn - swapExecute.fee;
                 }
             }
         }
