@@ -268,3 +268,11 @@ task("getpoolinit").setAction(async function (taskArguments: TaskArguments, hre)
   const inicode = await pooldeployer.poolInitCode();
   console.log(inicode);
 });
+
+task("deployconcentratedhelper").setAction(async function (taskArguments: TaskArguments, hre) {
+  console.log("----------------------Deploying helper:----------------------");
+  const poolHelperContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolHelper");
+  const poolhelper = await poolHelperContract.deploy();
+  await poolhelper.deployed();
+  console.log("Deployed at", poolhelper.address);
+});

@@ -546,6 +546,16 @@ describe("Limit Order", function () {
           amountIn,
           zeroForOne
         );
+
+        await dfyn.limitOrderManager.createLimitOrder(
+          pool.address,
+          ValidTick,
+          lowerOld,
+          upperOld,
+          limitOrdernative,
+          amountIn,
+          zeroForOne
+        );
         nearestTick = await pool.nearestTick();
         const tokenId = await dfyn.limitOrderManager.limitOrderId();
         const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
@@ -2183,6 +2193,119 @@ describe("Limit Order", function () {
         await expect(Dfyn.Instance.masterDeployer.setDfynFee(100001, true)).to.be.revertedWith(
           customError("InvalidDfynFee")
         );
+      }
+    });
+
+    it("Should Create LimitOrder twice", async () => {
+      for (const pool of dfyn.concentratedPools) {
+        helper.reset();
+
+        const tickSpacing = (await pool.getImmutables())._tickSpacing;
+        const tickAtPrice = await getTickAtCurrentPrice(pool);
+        const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
+        const nearestEvenValidTick =
+          (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick - tickSpacing;
+
+        let lower = nearestEvenValidTick - 2 * tickSpacing;
+        let upper = nearestEvenValidTick + 3 * tickSpacing;
+        let mid = lower + upper;
+
+        let addLiquidityParams = {
+          pool: pool,
+          amount0Desired: getBigNumber(1000),
+          amount1Desired: getBigNumber(1000),
+          native: false,
+          lowerOld: helper.insert(lower),
+          lower,
+          upperOld: helper.insert(upper),
+          upper,
+          positionOwner: dfyn.concentratedPoolManager.address,
+          recipient: defaultAddress,
+        };
+
+        await addLiquidityViaManager(addLiquidityParams);
+        const tickAtPrice1 = await getTickAtCurrentPrice(pool);
+
+        let nearestTick = await pool.nearestTick();
+
+        //LimitOrder Params
+        // let tick = mid;
+        let limitOrdernative = false;
+        let amountIn = getBigNumber(10);
+        let zeroForOne = false;
+        let tickCount = await pool.tickCount();
+        let ValidTick = lower;
+
+        const validTicksData = await dfyn.concentratedPoolHelper.getTickState(pool.address, tickCount);
+        const validTicks: any = [];
+        validTicksData.map((tickData: any) => {
+          validTicks.push(tickData.index);
+        });
+        const TickExists = validTicks.includes(ValidTick);
+        if (!TickExists) {
+          validTicks.push(ValidTick);
+        }
+        //Including current ticks
+        //Sorting in ascending Order
+        validTicks.sort(function (a, b) {
+          return a - b;
+        });
+        let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
+        let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
+        let tickdata = await pool.ticks(lowerOld);
+        //Add Limit Order Liquidity
+        await dfyn.limitOrderManager.createLimitOrder(
+          pool.address,
+          ValidTick,
+          lowerOld,
+          upperOld,
+          limitOrdernative,
+          amountIn,
+          zeroForOne
+        );
+
+        const res = await dfyn.limitOrderManager.createLimitOrder(
+          pool.address,
+          ValidTick,
+          lowerOld,
+          upperOld,
+          limitOrdernative,
+          amountIn,
+          zeroForOne
+        );
+
+        // console.log(res, upperOld, lowerOld, ValidTick);
+
+        // nearestTick = await pool.nearestTick();
+        // const tokenId = await dfyn.limitOrderManager.limitOrderId();
+        // const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
+        // const currentPrice = (await pool.getPriceAndNearestTicks())._price;
+        // const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(lower);
+        // let maxDx = await getDx(await pool.liquidity(), lowerPrice, currentPrice, false);
+        // maxDx = maxDx.add(limitOrderdata.amountOut);
+        // let swapTx = await swapViaRouter({
+        //   pool: pool,
+        //   unwrapVault: true,
+        //   zeroForOne: true,
+        //   inAmount: maxDx,
+        //   recipient: defaultAddress,
+        // });
+
+        // const limitOrderTickData = await pool.limitOrderTicks(ValidTick);
+
+        // const claimableAmount = limitOrderTickData.token0Claimable;
+        // // claim limitOrder
+        // let unwrapClaim = false;
+        // let claimParams = {
+        //   pool,
+        //   tokenId,
+        //   amountToClaim: claimableAmount,
+        //   unwrapClaim,
+        //   recipient: defaultAddress,
+        // };
+        // await ClaimLimitOrderViaManager(claimParams);
+        // const limitOrderData = await dfyn.limitOrderManager.limitOrders(tokenId);
+        // expect(limitOrderData.claimedAmount).to.be.eq(limitOrderData.amountOut, "Didnt Claim Expected Amount");
       }
     });
   });

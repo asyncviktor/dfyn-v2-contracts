@@ -52,9 +52,10 @@ task("createlimitorder")
     const desiredTick = await tickMath.getTickAtSqrtRatio(desiredSqrtPrice.toString());
 
     const poolHelperContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolHelper");
-    const poolHelper = await poolHelperContract.attach(contractDetail.concentratedLiquidityPoolHelper);
+    const poolHelper = await poolHelperContract.attach("0xaE93445B8d6f4cD92654a2B27CB800661Bc4A3EA");
 
     let validTick = await findLowerValidTick(desiredTick, tickSpacing);
+
     //// find old ticks
     const tickCount = await pool.tickCount();
     const validTicksData = await poolHelper.getTickState(pool.address, tickCount);
@@ -73,9 +74,11 @@ task("createlimitorder")
       return a - b;
     });
     console.log("valiticks", validTicks);
-    let lowerOld = findUpperAndLower(validTicks, validTick).lower;
-    let upperOld = findUpperAndLower(validTicks, validTick).upper;
-
+    // let lowerOld = findUpperAndLower(validTicks, validTick).lower;
+    // let upperOld = findUpperAndLower(validTicks, validTick).upper;
+    let oldTickData = await poolHelper.getLowerOldAndUpperOldLimit(pool.address, 0);
+    let lowerOld = oldTickData[0];
+    let upperOld = oldTickData[1];
     const limitOrdermanger = contractDetail.limitOrderManager;
     const limitOrderManagerContract = await hre.ethers.getContractFactory("LimitOrderManager");
     const limitOrderManger = await limitOrderManagerContract.attach(limitOrdermanger);
@@ -88,7 +91,7 @@ task("createlimitorder")
     console.log("amountIn", amountIn);
     console.log("zeroForOne", zeroForOne);
 
-    await limitOrderManger.createLimitOrder(poolAddress, validTick, lowerOld, upperOld, native, amountIn, zeroForOne);
+    // await limitOrderManger.createLimitOrder(poolAddress, 0, lowerOld, upperOld, native, amountIn, zeroForOne);
   });
 
 task("cancellimitorder")

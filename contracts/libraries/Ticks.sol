@@ -261,7 +261,7 @@ library Ticks {
                     (oldUpper.liquidity != 0 || upperOld == TickMath.MAX_TICK) &&
                     (lowerOld < tick) &&
                     (tick < oldLower.nextTick) &&
-                    (oldUpper.nextTick > tick) &&
+                    (oldUpper.previousTick < tick) &&
                     (upperOld > tick),
                 "LUO"
             );
