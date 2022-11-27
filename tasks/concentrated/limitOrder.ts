@@ -55,7 +55,7 @@ task("createlimitorder")
     const poolHelper = await poolHelperContract.attach(contractDetail.concentratedLiquidityPoolHelper);
 
     let validTick = await findLowerValidTick(desiredTick, tickSpacing);
-    //     // find old ticks
+    //// find old ticks
     const tickCount = await pool.tickCount();
     const validTicksData = await poolHelper.getTickState(pool.address, tickCount);
 

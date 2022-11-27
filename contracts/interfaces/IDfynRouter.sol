@@ -10,7 +10,7 @@ interface IDfynRouter {
     }
 
     struct Data {
-        bool zeroForOne;
+        address tokenIn;
         address recipient;
         bool unwrapVault;
         uint256 amountIn;

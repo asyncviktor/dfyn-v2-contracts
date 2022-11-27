@@ -54,11 +54,12 @@ task("deploypool")
     const price = 10;
     const desiredUpperPricefraction = new Fraction(price);
 
-    const sqrtPrice = encodeSqrtRatioX96(desiredUpperPricefraction.numerator, desiredUpperPricefraction.denominator);
-
+    let sqrtPrice = encodeSqrtRatioX96(desiredUpperPricefraction.numerator, desiredUpperPricefraction.denominator);
+    const sqrtPriceString = sqrtPrice.toString();
+    console.log(sqrtPriceString.toString());
     const deployData = await hre.ethers.utils.defaultAbiCoder.encode(
       ["address", "address", "uint160", "uint24"],
-      [tokenA, tokenB, sqrtPrice, tickSpacing]
+      [tokenA, tokenB, sqrtPriceString, tickSpacing]
     );
     const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
     const masterDeployerInst = await masterDeployerContract.attach(masterDeployerAddress);

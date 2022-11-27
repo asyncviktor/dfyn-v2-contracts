@@ -51,8 +51,8 @@ task("swap")
     console.log(a._price.toString(), a._nearestTick.toString(), b.toString());
 
     const encodData = await hre.ethers.utils.defaultAbiCoder.encode(
-      ["bool", "address", "bool", "uint256"],
-      [zeroForOne == "true" ? true : false, recepient, unWrapVault == "true" ? true : false, amountIn]
+      ["address", "address", "bool", "uint256"],
+      [tokenIn, recepient, unWrapVault == "true" ? true : false, amountIn]
     );
     // console.log(encodData);
 
