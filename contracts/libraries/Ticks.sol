@@ -466,12 +466,7 @@ library Ticks {
                 params.amountIn -= cache.limitOrderAmountIn;
                 params.limitOrderAmountIn += cache.limitOrderAmountIn;
                 cache.limitFee = FullMath.mulDivRoundingUp(cache.limitOrderAmountIn, params.limitOrderFee, 1e6);
-                if (cache.limitFee > params.amountIn) {
-                    cache.limitFee = params.amountIn;
-                    params.amountIn = 0;
-                } else {
-                    params.amountIn -= cache.limitFee;
-                }
+                params.amountIn -= cache.limitFee;
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity = 0;
                     limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;

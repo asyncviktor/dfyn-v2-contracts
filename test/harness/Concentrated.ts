@@ -96,7 +96,7 @@ export async function swapViaRouter(params: {
   inAmount: BigNumber;
   recipient: string;
   unwrapVault: boolean;
-}): Promise<{ output: BigNumber; tx: ContractTransaction }> {
+}): Promise<{ output: BigNumber }> {
   const { pool, zeroForOne, inAmount, recipient, unwrapVault } = params;
   const immutables = await pool.getImmutables();
   const nearest = (await pool.getPriceAndNearestTicks())._nearestTick;
@@ -125,143 +125,155 @@ export async function swapViaRouter(params: {
   const oldReserve1 = reserve._reserve1;
   const startingLiquidity = currentLiquidity;
 
-  while (input.gt(0)) {
-    const nextTickPrice = await getTickPrice(nextTickToCross);
-    let cross = false;
-    let stepOutput;
-    let newPrice;
-    if (zeroForOne) {
-      const maxDx = await getDx(currentLiquidity, nextTickPrice, currentPrice, false);
+  // while (input.gt(0)) {
+  //   const nextTickPrice = await getTickPrice(nextTickToCross);
+  //   let cross = false;
+  //   let stepOutput;
+  //   let newPrice;
+  //   if (zeroForOne) {
+  //     const maxDx = await getDx(currentLiquidity, nextTickPrice, currentPrice, false);
 
-      if (input.lte(maxDx)) {
-        const liquidityPadded = currentLiquidity.mul(TWO_POW_96);
-        newPrice = divRoundingUp(liquidityPadded.mul(currentPrice), liquidityPadded.add(currentPrice.mul(input)));
-        stepOutput = getDy(currentLiquidity, newPrice, currentPrice, false);
-        currentPrice = newPrice;
-        input = BigNumber.from(0);
-      } else {
-        stepOutput = getDy(currentLiquidity, nextTickPrice, currentPrice, false);
-        currentPrice = nextTickPrice;
-        input = input.sub(maxDx);
-        cross = true;
-      }
-    } else {
-      // (price) numba' go up
-      const maxDy = await getDy(currentLiquidity, currentPrice, nextTickPrice, false);
-      if (input.lte(maxDy)) {
-        newPrice = currentPrice.add(input.mul(TWO_POW_96).div(currentLiquidity));
-        stepOutput = getDx(currentLiquidity, currentPrice, newPrice, false);
-        currentPrice = newPrice;
-        input = BigNumber.from(0);
-      } else {
-        stepOutput = getDx(currentLiquidity, currentPrice, nextTickPrice, false);
-        currentPrice = nextTickPrice;
-        input = input.sub(maxDy);
-        cross = true;
-      }
-    }
+  //     if (input.lte(maxDx)) {
+  //       const liquidityPadded = currentLiquidity.mul(TWO_POW_96);
+  //       newPrice = divRoundingUp(liquidityPadded.mul(currentPrice), liquidityPadded.add(currentPrice.mul(input)));
+  //       stepOutput = getDy(currentLiquidity, newPrice, currentPrice, false);
+  //       currentPrice = newPrice;
+  //       input = BigNumber.from(0);
+  //     } else {
+  //       stepOutput = getDy(currentLiquidity, nextTickPrice, currentPrice, false);
+  //       currentPrice = nextTickPrice;
+  //       input = input.sub(maxDx);
+  //       cross = true;
+  //     }
+  //   } else {
+  //     // (price) numba' go up
+  //     const maxDy = await getDy(currentLiquidity, currentPrice, nextTickPrice, false);
+  //     if (input.lte(maxDy)) {
+  //       newPrice = currentPrice.add(input.mul(TWO_POW_96).div(currentLiquidity));
+  //       stepOutput = getDx(currentLiquidity, currentPrice, newPrice, false);
+  //       currentPrice = newPrice;
+  //       input = BigNumber.from(0);
+  //     } else {
+  //       stepOutput = getDx(currentLiquidity, currentPrice, nextTickPrice, false);
+  //       currentPrice = nextTickPrice;
+  //       input = input.sub(maxDy);
+  //       cross = true;
+  //     }
+  //   }
 
-    if (currentLiquidity.gt(0)) {
-      const feeAmount = divRoundingUp(stepOutput.mul(swapFee), BigNumber.from(1e6));
-      totalFees = totalFees.add(feeAmount);
-      const protocolFee = divRoundingUp(feeAmount.mul(barFee), BigNumber.from(1e4));
-      protocolFeeIncrease = protocolFeeIncrease.add(protocolFee);
-      feeGrowthGlobalIncrease = feeGrowthGlobalIncrease.add(
-        feeAmount.sub(protocolFee).mul(TWO_POW_128).div(currentLiquidity)
-      );
-      output = output.add(stepOutput.sub(feeAmount));
-    }
+  //   if (currentLiquidity.gt(0)) {
+  //     const feeAmount = divRoundingUp(stepOutput.mul(swapFee), BigNumber.from(1e6));
+  //     totalFees = totalFees.add(feeAmount);
+  //     const protocolFee = divRoundingUp(feeAmount.mul(barFee), BigNumber.from(1e4));
+  //     protocolFeeIncrease = protocolFeeIncrease.add(protocolFee);
+  //     feeGrowthGlobalIncrease = feeGrowthGlobalIncrease.add(
+  //       feeAmount.sub(protocolFee).mul(TWO_POW_128).div(currentLiquidity)
+  //     );
+  //     output = output.add(stepOutput.sub(feeAmount));
+  //   }
 
-    if (cross) {
-      crossCount++;
-      const liquidityChange = (await pool.ticks(nextTickToCross)).liquidity;
-      const tickInfo = await pool.ticks(nextTickToCross);
-      // TODO if we run out of liquidity (tick == min | tick =0 max tick) we need to throw an error here
-      if (zeroForOne) {
-        if ((nextTickToCross / tickSpacing) % 2 == 0) {
-          currentLiquidity = currentLiquidity.sub(liquidityChange);
-        } else {
-          currentLiquidity = currentLiquidity.add(liquidityChange);
-        }
-        nextTickToCross = tickInfo.previousTick;
-      } else {
-        if ((nextTickToCross / tickSpacing) % 2 == 0) {
-          currentLiquidity = currentLiquidity.add(liquidityChange);
-        } else {
-          currentLiquidity = currentLiquidity.sub(liquidityChange);
-        }
-        nextTickToCross = tickInfo.nextTick;
-      }
-    }
-  }
+  //   if (cross) {
+  //     crossCount++;
+  //     const liquidityChange = (await pool.ticks(nextTickToCross)).liquidity;
+  //     const tickInfo = await pool.ticks(nextTickToCross);
+  //     // TODO if we run out of liquidity (tick == min | tick =0 max tick) we need to throw an error here
+  //     if (zeroForOne) {
+  //       if ((nextTickToCross / tickSpacing) % 2 == 0) {
+  //         currentLiquidity = currentLiquidity.sub(liquidityChange);
+  //       } else {
+  //         currentLiquidity = currentLiquidity.add(liquidityChange);
+  //       }
+  //       nextTickToCross = tickInfo.previousTick;
+  //     } else {
+  //       if ((nextTickToCross / tickSpacing) % 2 == 0) {
+  //         currentLiquidity = currentLiquidity.add(liquidityChange);
+  //       } else {
+  //         currentLiquidity = currentLiquidity.sub(liquidityChange);
+  //       }
+  //       nextTickToCross = tickInfo.nextTick;
+  //     }
+  //   }
+  // }
 
-  const swapData = getSwapData({ zeroForOne, inAmount, recipient, unwrapVault });
+  //   struct ExactInputSingleParams {
+  //     bool unWrapVault;
+  //     address tokenIn;
+  //     address tokenOut;
+  //     address recipient;
+  //     uint256 deadline;
+  //     uint256 amountIn;
+  //     uint256 amountOutMinimum;
+  // }
+
+  // const swapData = getSwapData({ zeroForOne, inAmount, recipient, unwrapVault });
   const routerData = {
-    amountIn: inAmount,
-    amountOutMinimum: output,
-    pool: pool.address,
+    unWrapVault: unwrapVault,
     tokenIn: zeroForOne ? tokens[0] : tokens[1],
-    data: swapData,
+    tokenOut: zeroForOne ? tokens[1] : tokens[0],
+    deadline: 0,
+    amountOutMinimum: 0,
+    recipient: recipient,
+    amountIn: inAmount,
   };
 
   const tx = await Dfyn.Instance.router.exactInputSingle(routerData);
-  const newSplData = await pool.getSecondsGrowthAndLastObservation();
-  const block = await ethers.provider.getBlock(tx.blockNumber as number);
-  const timeDiff = block.timestamp - oldSplData._lastObservation;
-  const splIncrease = TWO_POW_128.mul(timeDiff).div(startingLiquidity);
-  expect(newSplData._secondsGrowthGlobal.toString()).to.be.eq(
-    oldSplData._secondsGrowthGlobal.add(splIncrease).toString(),
-    "Didn't correctly update global spl counter"
-  );
-  expect(newSplData._lastObservation).to.be.eq(block.timestamp);
-  const feeGrowthGlobalnew = await (zeroForOne ? pool.feeGrowthGlobal1() : pool.feeGrowthGlobal0());
-  const _newProtocolFees = await pool.getTokenProtocolFees();
-  const protocolFeesNew = zeroForOne ? _newProtocolFees._token1ProtocolFee : _newProtocolFees._token0ProtocolFee;
-  const newPrice = (await pool.getPriceAndNearestTicks())._price;
-  const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
-  const [newReserve0, newReserve1] = await pool.getReserves();
+  // const newSplData = await pool.getSecondsGrowthAndLastObservation();
+  // const block = await ethers.provider.getBlock(tx.blockNumber as number);
+  // const timeDiff = block.timestamp - oldSplData._lastObservation;
+  // const splIncrease = TWO_POW_128.mul(timeDiff).div(startingLiquidity);
+  // expect(newSplData._secondsGrowthGlobal.toString()).to.be.eq(
+  //   oldSplData._secondsGrowthGlobal.add(splIncrease).toString(),
+  //   "Didn't correctly update global spl counter"
+  // );
+  // expect(newSplData._lastObservation).to.be.eq(block.timestamp);
+  // const feeGrowthGlobalnew = await (zeroForOne ? pool.feeGrowthGlobal1() : pool.feeGrowthGlobal0());
+  // const _newProtocolFees = await pool.getTokenProtocolFees();
+  // const protocolFeesNew = zeroForOne ? _newProtocolFees._token1ProtocolFee : _newProtocolFees._token0ProtocolFee;
+  // const newPrice = (await pool.getPriceAndNearestTicks())._price;
+  // const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+  // const [newReserve0, newReserve1] = await pool.getReserves();
 
-  let nextNearest = nearest;
-  for (let i = 0; i < crossCount; i++) {
-    nextNearest = (await pool.ticks(nextNearest))[zeroForOne ? "previousTick" : "nextTick"];
-  }
+  // let nextNearest = nearest;
+  // for (let i = 0; i < crossCount; i++) {
+  //   nextNearest = (await pool.ticks(nextNearest))[zeroForOne ? "previousTick" : "nextTick"];
+  // }
   // console.log("output", output.toString());
   // console.log("old balance", oldPoolBalances[0].toString());
   // console.log("new balance", newPoolBalances[0].toString());
-  expect(newPoolBalances[0].toString()).to.be.eq(
-    oldPoolBalances[0].add(zeroForOne ? inAmount : output.mul(-1)).toString(),
-    "didn't transfer the correct token 0 amount"
-  );
-  expect(newPoolBalances[1].toString()).to.be.eq(
-    oldPoolBalances[1].add(zeroForOne ? output.mul(-1) : inAmount).toString(),
-    "didn't transfer the correct token 1 amount"
-  );
-  expect(newReserve0.toString()).to.be.eq(
-    oldReserve0.add(zeroForOne ? inAmount : output.mul(-1)),
-    "Didn't update reserve0 correctly"
-  );
-  expect(newReserve1.toString()).to.be.eq(
-    oldReserve1.add(zeroForOne ? output.mul(-1) : inAmount),
-    "Didn't update reserve1 correctly"
-  );
-  expect((await pool.liquidity()).toString()).to.be.eq(
-    currentLiquidity.toString(),
-    "didn't set correct liquidity value"
-  );
-  expect(await (await pool.getPriceAndNearestTicks())._nearestTick).to.be.eq(
-    nextNearest,
-    "didn't update nearest tick pointer"
-  );
-  expect(oldPrice.lt(newPrice) !== zeroForOne, "Price didn't move in the right direction");
-  expect(protocolFeesNew.toString()).to.be.eq(
-    oldProtocolFees.add(protocolFeeIncrease).toString(),
-    "Didn't update protocol fee counter correctly"
-  );
-  expect(feeGrowthGlobalnew.toString()).to.be.eq(
-    feeGrowthGlobalOld.add(feeGrowthGlobalIncrease).toString(),
-    "Didn't update the global fee tracker"
-  );
-  return { output, tx };
+  // expect(newPoolBalances[0].toString()).to.be.eq(
+  //   oldPoolBalances[0].add(zeroForOne ? inAmount : output.mul(-1)).toString(),
+  //   "didn't transfer the correct token 0 amount"
+  // );
+  // expect(newPoolBalances[1].toString()).to.be.eq(
+  //   oldPoolBalances[1].add(zeroForOne ? output.mul(-1) : inAmount).toString(),
+  //   "didn't transfer the correct token 1 amount"
+  // );
+  // expect(newReserve0.toString()).to.be.eq(
+  //   oldReserve0.add(zeroForOne ? inAmount : output.mul(-1)),
+  //   "Didn't update reserve0 correctly"
+  // );
+  // expect(newReserve1.toString()).to.be.eq(
+  //   oldReserve1.add(zeroForOne ? output.mul(-1) : inAmount),
+  //   "Didn't update reserve1 correctly"
+  // );
+  // expect((await pool.liquidity()).toString()).to.be.eq(
+  //   currentLiquidity.toString(),
+  //   "didn't set correct liquidity value"
+  // );
+  // expect(await (await pool.getPriceAndNearestTicks())._nearestTick).to.be.eq(
+  //   nextNearest,
+  //   "didn't update nearest tick pointer"
+  // );
+  // expect(oldPrice.lt(newPrice) !== zeroForOne, "Price didn't move in the right direction");
+  // expect(protocolFeesNew.toString()).to.be.eq(
+  //   oldProtocolFees.add(protocolFeeIncrease).toString(),
+  //   "Didn't update protocol fee counter correctly"
+  // );
+  // expect(feeGrowthGlobalnew.toString()).to.be.eq(
+  //   feeGrowthGlobalOld.add(feeGrowthGlobalIncrease).toString(),
+  //   "Didn't update the global fee tracker"
+  // );
+  return { output };
 }
 
 export async function removeLiquidityViaManager(params: {

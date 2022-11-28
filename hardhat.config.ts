@@ -304,9 +304,9 @@ const config: HardhatUserConfig = {
     sources: "contracts",
     tests: "test",
   },
-  preprocess: {
-    eachLine: removeConsoleLog((bre) => bre.network.name !== "hardhat" && bre.network.name !== "localhost"),
-  },
+  // preprocess: {
+  //   // eachLine: removeConsoleLog((bre) => bre.network.name !== "hardhat" && bre.network.name !== "localhost"),
+  // },
   solidity: {
     compilers: [
       {

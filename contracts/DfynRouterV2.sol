@@ -5,6 +5,8 @@ pragma abicoder v2;
 import "./libraries/TickMath.sol";
 import "./interfaces/IPool.sol";
 
+import "./interfaces/IPoolDeployer.sol";
+
 import "./interfaces/IDfynRouterV2.sol";
 import "./abstract/Multicall.sol";
 import "./abstract/RouterValidation.sol";
@@ -122,8 +124,10 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         external
         payable
         override
-        checkDeadline(params.deadline)
-        returns (uint256 amountOut)
+        returns (
+            // checkDeadline(params.deadline)
+            uint256 amountOut
+        )
     {
         amountOut = exactInputInternal(
             params.amountIn,

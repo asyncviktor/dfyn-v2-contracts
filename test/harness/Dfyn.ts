@@ -15,7 +15,7 @@ import {
   MasterDeployer,
   TickMathMock,
   ERC20Mock,
-  DfynRouter,
+  DfynRouterV2,
   DfynMathMock,
   DyDxMathMock,
   PoolHelper,
@@ -37,7 +37,7 @@ export class Dfyn {
   public tokenMap: [{ string: ERC20Mock }] = {} as [{ string: ERC20Mock }];
   public vault!: Vault;
   public masterDeployer!: MasterDeployer;
-  public router!: DfynRouter;
+  public router!: DfynRouterV2;
   public concentratedPoolManager!: ConcentratedLiquidityPoolManager;
   public limitOrderManager!: LimitOrderManager;
   public concentratedPoolDeployer!: ConcentratedPoolDeployer;
@@ -63,7 +63,7 @@ export class Dfyn {
       ERC20,
       Vault,
       Deployer,
-      DfynRouter,
+      // DfynRouterV2,
       ConcentratedPoolManager,
       LimitOrderManager,
       ConcentratedPoolHelper,
@@ -79,7 +79,7 @@ export class Dfyn {
         "ERC20Mock",
         "Vault",
         "MasterDeployer",
-        "DfynRouter",
+        // "DfynRouterV2",
         "ConcentratedLiquidityPoolManager",
         "LimitOrderManager",
         "ConcentratedLiquidityPoolHelper",
@@ -107,6 +107,10 @@ export class Dfyn {
       libraries: clpLibs2,
     });
 
+    const DfynRouterV2 = await ethers.getContractFactory("DfynRouterV2", {
+      libraries: clpLibs2,
+    });
+
     const swapExcecuter = await SwapExcecuter.deploy();
     const validators = await Validators.deploy();
     const clpLibs = {};
@@ -124,11 +128,11 @@ export class Dfyn {
 
     await this.deployTokens(ERC20);
     await this.deployBento(Vault);
-    await this.deployDfynPeriphery(Deployer, DfynRouter);
+    await this.deployDfynPeriphery(Deployer, ConcentratedPoolDeployer, DfynRouterV2);
     await this.deployConcentratedPeriphery(
       ConcentratedPoolManager,
       LimitOrderManager,
-      ConcentratedPoolDeployer,
+      // ConcentratedPoolDeployer,
       ConcentratedPoolFactory,
       ConcentratedPoolHelper,
       TickMath,
@@ -209,7 +213,7 @@ export class Dfyn {
         let sortedTokens = sortTokens([this.extraToken, token1]);
         await this.masterDeployer.deployPool(
           this.concentratedPoolFactory.address,
-          data(sortedTokens[0].address, sortedTokens[1].address, prices[0], tickSpacings[k])
+          data(sortedTokens[0].address, sortedTokens[1].address, prices[j], tickSpacings[k])
         );
       }
     }
@@ -244,7 +248,11 @@ export class Dfyn {
     this.vault = (await Vault.deploy(this.tokens[0].address)) as Vault;
   }
 
-  private async deployDfynPeriphery(Deployer: ContractFactory, DfynRouter: ContractFactory) {
+  private async deployDfynPeriphery(
+    Deployer: ContractFactory,
+    ConcentratedPoolDeployer: ContractFactory,
+    DfynRouter: ContractFactory
+  ) {
     this.masterDeployer = (await Deployer.deploy(
       randBetween(1, 9999),
       // 0,
@@ -253,17 +261,20 @@ export class Dfyn {
       randBetween(1, 9999)
       // 0
     )) as MasterDeployer;
+    this.masterDeployer.setDfynFee(5, false);
+    this.concentratedPoolDeployer = (await ConcentratedPoolDeployer.deploy()) as ConcentratedPoolDeployer;
     this.router = (await DfynRouter.deploy(
       this.vault.address,
       this.masterDeployer.address,
+      this.concentratedPoolDeployer.address,
       this.tokens[0].address
-    )) as DfynRouter;
+    )) as DfynRouterV2;
   }
 
   private async deployConcentratedPeriphery(
     ConcentratedPoolManager: ContractFactory,
     LimitOrderManager: ContractFactory,
-    ConcentratedPoolDeployer: ContractFactory,
+    // ConcentratedPoolDeployer: ContractFactory,
     ConcentratedPoolFactory: ContractFactory,
     ConcentratedPoolHelper: ContractFactory,
     TickMath: ContractFactory,
@@ -279,7 +290,7 @@ export class Dfyn {
       this.masterDeployer.address,
       this.tokens[0].address
     )) as LimitOrderManager;
-    this.concentratedPoolDeployer = (await ConcentratedPoolDeployer.deploy()) as ConcentratedPoolDeployer;
+    // this.concentratedPoolDeployer = (await ConcentratedPoolDeployer.deploy()) as ConcentratedPoolDeployer;
     this.concentratedPoolFactory = (await ConcentratedPoolFactory.deploy(
       this.masterDeployer.address,
       this.limitOrderManager.address,

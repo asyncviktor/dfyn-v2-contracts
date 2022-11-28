@@ -7,8 +7,22 @@ import "./DyDxMath.sol";
 
 import "./Ticks.sol";
 import "./FeeHandler.sol";
+import "hardhat/console.sol";
 
 library SwapExcecuter {
+    // 	address constant CONSOLE_ADDRESS = address(0x000000000000000000636F6e736F6c652e6c6f67);
+
+    // function _sendLogPayload(bytes memory payload) private view {
+    // 	uint256 payloadLength = payload.length;
+    // 	address consoleAddress = CONSOLE_ADDRESS;
+    // 	assembly {
+    // 		let payloadStart := add(payload, 32)
+    // 		let r := staticcall(gas(), consoleAddress, payloadStart, payloadLength, 0, 0)
+    // 	}
+    // }
+    // function logUintt(uint p0) internal view {
+    // 	_sendLogPayload(abi.encodeWithSignature("log(uint)", p0));
+    // }
     function _executeConcentrateLiquidity(
         IConcentratedLiquidityPool.SwapCache memory cache,
         bool zeroForOne,
@@ -17,7 +31,7 @@ library SwapExcecuter {
         uint24 swapFee
     )
         external
-        pure
+        view
         returns (
             uint256,
             uint256,
@@ -44,7 +58,18 @@ library SwapExcecuter {
                     ? DyDxMath.getDx(cache.currentLiquidity, cache.currentPrice, nextTickPrice, false)
                     : DyDxMath.getDx(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false);
 
+                swapExecute.fee = FullMath.mulDiv(swapExecute.amountIn, swapFee, 1e6);
+                // console.logUint(swapExecute.fee);
+
+                if (swapExecute.fee >= swapExecute.amountIn) {
+                    swapExecute.fee = cache.amountIn;
+                    cache.amountIn = 0;
+                    cross = false;
+                    return (cache.amountIn, cache.currentPrice, cross, cache.amountOut, swapExecute.fee);
+                }
+
                 cache.amountIn = swapExecute.exactOut ? cache.amountIn : FullMath.mulDiv(cache.amountIn, 1e6 - swapFee, 1e6);
+                // uint jojo = ;
                 if (
                     (cache.amountIn <= swapExecute.maxDx && !swapExecute.exactOut) ||
                     (cache.amountOut <= swapExecute.maxDx && swapExecute.exactOut)
@@ -102,6 +127,7 @@ library SwapExcecuter {
                         : FullMath.mulDiv(swapExecute.maxDx, swapFee, 1e6);
                     if (swapExecute.fee > cache.amountIn) swapExecute.fee = cache.amountIn;
                     cache.amountIn = swapExecute.exactOut ? cache.amountIn + swapExecute.fee : cache.amountIn - swapExecute.fee;
+                    return (cache.amountIn, cache.currentPrice, cross, cache.amountOut, swapExecute.fee);
                 }
             }
         } else {
@@ -112,6 +138,17 @@ library SwapExcecuter {
                     ? DyDxMath.getDy(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false)
                     : DyDxMath.getDy(cache.currentLiquidity, cache.currentPrice, nextTickPrice, false);
                 swapExecute.amountIn = cache.amountIn;
+
+                swapExecute.fee = FullMath.mulDiv(swapExecute.amountIn, swapFee, 1e6);
+                console.logUint(swapExecute.fee);
+
+                if (swapExecute.fee >= swapExecute.amountIn) {
+                    swapExecute.fee = cache.amountIn;
+                    cache.amountIn = 0;
+                    cross = false;
+                    return (cache.amountIn, cache.currentPrice, cross, cache.amountOut, swapExecute.fee);
+                }
+
                 cache.amountIn = swapExecute.exactOut ? cache.amountIn : FullMath.mulDiv(cache.amountIn, 1e6 - swapFee, 1e6);
 
                 if (
@@ -154,11 +191,10 @@ library SwapExcecuter {
 
                     if (swapExecute.fee > cache.amountIn) swapExecute.fee = cache.amountIn;
                     cache.amountIn = swapExecute.exactOut ? cache.amountIn + swapExecute.fee : cache.amountIn - swapExecute.fee;
+                    return (cache.amountIn, cache.currentPrice, cross, cache.amountOut, swapExecute.fee);
                 }
             }
         }
-
-        return (cache.amountIn, cache.currentPrice, cross, cache.amountOut, swapExecute.fee);
     }
 
     struct ExecuteLimitResponse {

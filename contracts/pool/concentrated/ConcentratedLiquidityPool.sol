@@ -305,6 +305,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function swap(bytes memory data, bytes memory path) public lock returns (uint256 amountOut, uint256 amountIn) {
         // TODO:[amountOut] change uint256(inAmount) to int256(tradeAmount)
 
+        console.log("hello");
         (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(data, (bool, address, bool, int256));
 
         // bool exactIn = quantity > 0;
@@ -326,10 +327,10 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             limitOrderReserve: zeroForOne ? limitOrderReserve0 : limitOrderReserve1
         });
         _updateSecondsPerLiquidity(cache.currentLiquidity);
-
         // TODO:[amountOut] create exactIn var depending on direction of remaining amount
         // TODO:[amountOut] update to cache.remainingAmount and check while entry
-        while ((cache.exactIn ? cache.amountIn != 0 : cache.amountOut != 0)) {
+        while (cache.amountIn != 0) {
+            // console.log(cache.amountIn);
             SwapCacheLocal memory swapLocal = SwapCacheLocal({
                 nextTickPrice: uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross)),
                 cross: false,
@@ -337,6 +338,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 amountIn: 0,
                 amountOut: 0
             });
+            // console.logInt(cache.nextTickToCross);
+
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
 
             // TODO:[amountOut] this should return amount out and amount in
