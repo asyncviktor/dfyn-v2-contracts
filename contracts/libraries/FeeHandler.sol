@@ -23,7 +23,11 @@ library FeeHandler {
         // Updating `request.feeAmount` based on the protocolFee.
         request.feeAmount -= feeDelta;
 
-        request.feeGrowthGlobal += FullMath.mulDiv(request.feeAmount, 0x100000000000000000000000000000000, request.currentLiquidity);
+        request.feeGrowthGlobal += FullMath.mulDivRoundingUp(
+            request.feeAmount,
+            0x100000000000000000000000000000000,
+            request.currentLiquidity
+        );
 
         return (request.protocolFee, request.feeGrowthGlobal);
     }

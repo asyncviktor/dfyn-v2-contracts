@@ -329,8 +329,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         _updateSecondsPerLiquidity(cache.currentLiquidity);
         // TODO:[amountOut] create exactIn var depending on direction of remaining amount
         // TODO:[amountOut] update to cache.remainingAmount and check while entry
-        while (cache.amountIn != 0) {
-            // console.log(cache.amountIn);
+        while ((cache.exactIn ? cache.amountIn != 0 : cache.amountOut != 0)) {
             SwapCacheLocal memory swapLocal = SwapCacheLocal({
                 nextTickPrice: uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross)),
                 cross: false,
@@ -338,6 +337,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 amountIn: 0,
                 amountOut: 0
             });
+            // console.logUint(cache.amountIn);
+            // console.logUint(cache.amountOut);
             // console.logInt(cache.nextTickToCross);
 
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
@@ -345,7 +346,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             // TODO:[amountOut] this should return amount out and amount in
             (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn, swapLocal.fee) = SwapExcecuter
                 ._executeConcentrateLiquidity(cache, zeroForOne, swapLocal.nextTickPrice, swapLocal.cross, swapFee);
-
+            // console.logUint(cache.amountIn);
+            // console.logUint(cache.amountOut);
             // reset amountIn and amountOut and update totalAmount
             cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
             (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
@@ -354,6 +356,11 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             // cache.feeGrowthGlobalA is the feeGrowthGlobal counter for the output token.
             // It increases each swap step.
             // TODO:[amountOut] see how the fee growth will be impacted by amount out
+            // console.logUint(swapLocal.fee);
+            // console.logUint(dfynFee);
+            // console.logUint(cache.feeGrowthGlobalB);
+            // console.logUint(cache.feeGrowthGlobalA);
+            // console.logUint(cache.currentLiquidity);
 
             if (swapLocal.fee != 0)
                 (cache.protocolFee, cache.feeGrowthGlobalB) = FeeHandler.handleFees(
@@ -366,6 +373,9 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                     })
                 );
 
+            // console.log(swapLocal.cross);
+            // console.logUint(cache.feeGrowthGlobalB);
+            // console.logUint(cache.feeGrowthGlobalA);
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
             if (swapLocal.cross) {
                 {
@@ -399,7 +409,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                     cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
                     (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
                 }
-
                 if (swapLocal.cross)
                     (cache.currentLiquidity, cache.nextTickToCross) = Ticks.cross(
                         ticks,
@@ -443,7 +452,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                     ((zeroForOne ? reserve0 : reserve1) + (zeroForOne ? limitOrderReserve0 : limitOrderReserve1)),
             "TM"
         );
-        _updateFees(zeroForOne, cache.feeGrowthGlobalA, uint128(cache.protocolFee));
+        _updateFees(zeroForOne, cache.feeGrowthGlobalB, uint128(cache.protocolFee));
         _updateReserves(zeroForOne, uint128(amountIn), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
         // adding limitOrder liquidity with normal liquidity
     }
@@ -663,11 +672,11 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         uint128 protocolFee
     ) internal {
         if (zeroForOne) {
-            feeGrowthGlobal1 = feeGrowthGlobal;
-            token1ProtocolFee += protocolFee;
-        } else {
             feeGrowthGlobal0 = feeGrowthGlobal;
             token0ProtocolFee += protocolFee;
+        } else {
+            feeGrowthGlobal1 = feeGrowthGlobal;
+            token1ProtocolFee += protocolFee;
         }
     }
 

@@ -6,6 +6,7 @@ import "./TickMath.sol";
 import "./FullMath.sol";
 import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/ILimitOrder.sol";
+import "hardhat/console.sol";
 
 /// @notice Tick management library for ranged liquidity.
 library Ticks {
@@ -49,6 +50,10 @@ library Ticks {
                     request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
                 }
             }
+            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside0);
+            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside1);
+            // console.logUint(request.feeGrowthGlobalB);
+            // console.logUint(request.feeGrowthGlobalA);
             ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside0;
             ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside1;
             request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
@@ -61,6 +66,11 @@ library Ticks {
                     request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
                 }
             }
+            // console.log("else");
+            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside0);
+            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside1);
+            // console.logUint(request.feeGrowthGlobalB);
+            // console.logUint(request.feeGrowthGlobalA);
             ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside1;
             ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside0;
             request.nextTickToCross = ticks[request.nextTickToCross].nextTick;

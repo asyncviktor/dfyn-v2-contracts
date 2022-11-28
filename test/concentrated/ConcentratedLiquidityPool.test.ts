@@ -43,7 +43,7 @@ describe("Concentrated Liquidity Product Pool", function () {
   });
 
   describe("Valid actions", async () => {
-    it.skip("Should mint liquidity (in / out of range, native / from vault, reusing ticks / new ticks)", async () => {
+    it("Should mint liquidity (in / out of range, native / from vault, reusing ticks / new ticks)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -101,7 +101,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.skip("should add liquidity", async () => {
+    it("should add liquidity", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -131,7 +131,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.skip("should add liquidity again and mint new NFT", async () => {
+    it("should add liquidity again and mint new NFT", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -178,7 +178,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.skip("should increase liquidity", async () => {
+    it("should increase liquidity", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -293,7 +293,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.skip("Should add liquidity and swap (with crossing ticks)", async () => {
+    it("Should add liquidity and swap (with crossing ticks)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
@@ -340,6 +340,7 @@ describe("Concentrated Liquidity Product Pool", function () {
           inAmount: maxDy.mul(2),
           recipient: defaultAddress,
         });
+        console.log("----------------------------------");
         swapTx = await swapViaRouter({
           pool: pool,
           unwrapVault: false,
@@ -558,7 +559,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.skip("Should distribute fees correctly after crossing ticks", async () => {
+    it("Should distribute fees correctly after crossing ticks", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -617,8 +618,8 @@ describe("Concentrated Liquidity Product Pool", function () {
         const feeGrowthGlobal0 = await pool.feeGrowthGlobal0();
         const feeGrowthGlobal1 = await pool.feeGrowthGlobal1();
 
-        expect(feeGrowthGlobal0.eq(feeGrowthGlobal0_init)).to.be.eq(true, "accreddited fees for the wrong token");
-        expect(feeGrowthGlobal1.gt(feeGrowthGlobal1_init)).to.be.eq(true, "didn't take fees");
+        expect(feeGrowthGlobal0.gt(feeGrowthGlobal0_init)).to.be.eq(true, "accreddited fees for the wrong token");
+        expect(feeGrowthGlobal1.eq(feeGrowthGlobal1_init)).to.be.eq(true, "didn't take fees");
         expect(positionNewFeeGrowth.feeGrowthInside0.toString()).to.be.eq(
           feeGrowthGlobal0.toString(),
           "Fee growth 0 wasn't accredited to the positions"
@@ -656,20 +657,20 @@ describe("Concentrated Liquidity Product Pool", function () {
         const feeGrowthGlobal0_end = await pool.feeGrowthGlobal0();
         const feeGrowthGlobal1_end = await pool.feeGrowthGlobal1();
 
-        expect(feeGrowthGlobal0_end.gt(feeGrowthGlobal0)).to.be.eq(true, "accredited fees for the wrong token");
-        expect(feeGrowthGlobal1_end.eq(feeGrowthGlobal1)).to.be.eq(true, "didn't take fees");
-        expect(positionNewFeeGrowth_end.feeGrowthInside0.gt(positionNewFeeGrowth.feeGrowthInside0)).to.be.eq(
+        expect(feeGrowthGlobal0_end.eq(feeGrowthGlobal0)).to.be.eq(true, "accredited fees for the wrong token");
+        expect(feeGrowthGlobal1_end.gt(feeGrowthGlobal1)).to.be.eq(true, "didn't take fees");
+        expect(positionNewFeeGrowth_end.feeGrowthInside0.eq(positionNewFeeGrowth.feeGrowthInside0)).to.be.eq(
           true,
           "didn't account for token1 fees"
         );
-        expect(positionNewFeeGrowth_end.feeGrowthInside1.toString()).to.be.eq(
-          positionNewFeeGrowth.feeGrowthInside1.toString(),
+        expect(positionNewFeeGrowth_end.feeGrowthInside1.gt(positionNewFeeGrowth.feeGrowthInside1)).to.be.eq(
+          true,
           "position fee growth 1 isn't persistent"
         );
       }
     });
 
-    it.skip("Should collect protocolFee", async () => {
+    it("Should collect protocolFee", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -741,7 +742,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.skip("Should burn the position and receive tokens back", async () => {
+    it("Should burn the position and receive tokens back", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -786,7 +787,7 @@ describe("Concentrated Liquidity Product Pool", function () {
   });
 
   describe("Invalid actions", async () => {
-    it.skip("Should fail to mint with incorrect parameters for INVALID_TICK (LOWER), LOWER_EVEN, INVALID_TICK (UPPER), UPPER_ODD, WRONG_ORDER, LOWER_RANGE, UPPER_RANGE", async () => {
+    it("Should fail to mint with incorrect parameters for INVALID_TICK (LOWER), LOWER_EVEN, INVALID_TICK (UPPER), UPPER_ODD, WRONG_ORDER, LOWER_RANGE, UPPER_RANGE", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
@@ -872,7 +873,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.skip("should not increase liquidity if fees not collected", async () => {
+    it("should not increase liquidity if fees not collected", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -932,7 +933,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.skip("should not increase liquidity if token id is wrong", async () => {
+    it("should not increase liquidity if token id is wrong", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 

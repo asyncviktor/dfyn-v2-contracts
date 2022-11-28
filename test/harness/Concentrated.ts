@@ -215,8 +215,17 @@ export async function swapViaRouter(params: {
     recipient: recipient,
     amountIn: inAmount,
   };
-
+  const t = await Dfyn.Instance.router.callStatic.exactInputSingle(routerData);
+  let b = await Dfyn.Instance.getTokenBalance(tokens, recipient, true);
+  console.log(b[0].toString(), b[1].toString());
+  b = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+  console.log(b[0].toString(), b[1].toString());
   const tx = await Dfyn.Instance.router.exactInputSingle(routerData);
+  b = await Dfyn.Instance.getTokenBalance(tokens, recipient, true);
+  console.log(b[0].toString(), b[1].toString());
+  b = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+  console.log(b[0].toString(), b[1].toString());
+
   // const newSplData = await pool.getSecondsGrowthAndLastObservation();
   // const block = await ethers.provider.getBlock(tx.blockNumber as number);
   // const timeDiff = block.timestamp - oldSplData._lastObservation;
@@ -273,7 +282,7 @@ export async function swapViaRouter(params: {
   //   feeGrowthGlobalOld.add(feeGrowthGlobalIncrease).toString(),
   //   "Didn't update the global fee tracker"
   // );
-  return { output };
+  return { output: t };
 }
 
 export async function removeLiquidityViaManager(params: {
