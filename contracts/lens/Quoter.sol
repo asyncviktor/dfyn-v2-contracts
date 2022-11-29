@@ -28,7 +28,7 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
     //   using PoolTicksCounter for IConcentratedLiquidityPool;
 
     constructor(address _factory, address _WETH9) PeripheryImmutableState(_factory, _WETH9) {
-        console.log("Calling constructor");
+        // console.log("Calling constructor");
     }
 
     struct Response {
