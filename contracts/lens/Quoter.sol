@@ -142,8 +142,8 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
 
         uint256 i = 0;
         while (true) {
-            (address tokenIn, address tokenOut) = path.decodeFirstPool();
-            console.log("Token addresses in Quoter", tokenIn, tokenOut);
+            (address tokenIn, address tokenOut, ) = path.decodeFirstPool();
+            // console.log("Token addresses in Quoter", tokenIn, tokenOut);
             // the outputs of prior swaps become the inputs to subsequent ones
             Response memory response = quoteExactInputSingle(
                 tokenIn,

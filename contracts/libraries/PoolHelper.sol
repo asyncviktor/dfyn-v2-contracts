@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-pragma solidity >=0.5.0;
+pragma solidity >=0.8.0;
 
 library PoolHelper {
     bytes32 public constant POOL_INIT_CODE_HASH = 0x37b92ae39dbd52ce13f7d0e7fbf0cf32db780c5f3ee251726fab96e1c8ff34aa;
