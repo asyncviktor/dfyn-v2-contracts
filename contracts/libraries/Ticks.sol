@@ -415,15 +415,15 @@ library Ticks {
         )
     {
         TickCache memory cache;
-        console.log("LIMIT LOG 1");
-        console.logUint(cache.limitFee);
-        console.logUint(params.amountIn);
-        console.logUint(params.amountOut);
-        console.logUint(params.limitOrderAmountOut);
-        console.logUint(params.limitOrderAmountIn);
-        console.logUint(limitOrderLiquidity);
-        console.logUint(params.sqrtpriceX96);
-        console.log(params.cross);
+        // console.log("LIMIT LOG 1");
+        // console.logUint(cache.limitFee);
+        // console.logUint(params.amountIn);
+        // console.logUint(params.amountOut);
+        // console.logUint(params.limitOrderAmountOut);
+        // console.logUint(params.limitOrderAmountIn);
+        // console.logUint(limitOrderLiquidity);
+        // console.logUint(params.sqrtpriceX96);
+        // console.log(params.cross);
         if (!params.exactIn) {
             // uint256 limitOrderAmountIn;
             if (params.amountOut <= limitOrderLiquidity) {
@@ -454,21 +454,21 @@ library Ticks {
                 params.amountOut = params.amountOut - limitOrderLiquidity;
                 params.limitOrderAmountOut += limitOrderLiquidity;
             }
-            cache.limitFee = FullMath.mulDivRoundingUp(cache.limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
+            cache.limitFee = FullMath.mulDiv(cache.limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
             params.limitOrderAmountIn += cache.limitOrderAmountIn;
             params.amountIn = cache.limitOrderAmountIn + cache.limitFee;
         } else {
             cache.amountIn = params.amountIn;
-            cache.amountInRemaining = FullMath.mulDiv(cache.amountIn, 1e6 - params.limitOrderFee, 1e6);
-            console.log("LIMIT 1");
-            console.logUint(cache.amountInRemaining);
-            console.logUint(limitOrderLiquidity);
+            cache.amountInRemaining = FullMath.mulDivRoundingUp(cache.amountIn, 1e6 - params.limitOrderFee, 1e6);
+            // console.log("LIMIT 1");
+            // console.logUint(cache.amountInRemaining);
+            // console.logUint(limitOrderLiquidity);
             cache.limitOrderAmountOut = params.zeroForOne
                 ? FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
                 : FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
             if (limitOrderLiquidity >= cache.limitOrderAmountOut) {
-                console.log("LIMIT 2");
-                console.logUint(cache.limitOrderAmountOut);
+                // console.log("LIMIT 2");
+                // console.logUint(cache.limitOrderAmountOut);
                 params.amountIn = cache.amountInRemaining;
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity -= cache.limitOrderAmountOut;
@@ -485,18 +485,10 @@ library Ticks {
                 params.limitOrderAmountOut += params.amountOut;
             } else {
                 cache.limitOrderAmountIn = params.zeroForOne
-                    ? FullMath.mulDivRoundingUp(
-                        FullMath.mulDiv(limitOrderLiquidity, 2**96, params.sqrtpriceX96),
-                        2**96,
-                        params.sqrtpriceX96
-                    )
-                    : FullMath.mulDivRoundingUp(
-                        FullMath.mulDiv(limitOrderLiquidity, params.sqrtpriceX96, 2**96),
-                        params.sqrtpriceX96,
-                        2**96
-                    );
+                    ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
+                    : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
                 params.amountIn -= cache.limitOrderAmountIn;
-                cache.limitFee = FullMath.mulDivRoundingUp(cache.limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
+                cache.limitFee = FullMath.mulDiv(cache.limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
                 params.amountIn -= cache.limitFee;
                 params.limitOrderAmountIn += cache.limitOrderAmountIn;
                 if (params.zeroForOne) {
@@ -510,13 +502,13 @@ library Ticks {
                 params.amountOut = limitOrderLiquidity;
             }
         }
-        console.log("LIMIT LOG");
-        console.logUint(cache.limitFee);
-        console.logUint(params.amountIn);
-        console.logUint(params.amountOut);
-        console.logUint(params.limitOrderAmountOut);
-        console.logUint(params.limitOrderAmountIn);
-        console.log(params.cross);
+        // console.log("LIMIT LOG");
+        // console.logUint(cache.limitFee);
+        // console.logUint(params.amountIn);
+        // console.logUint(params.amountOut);
+        // console.logUint(params.limitOrderAmountOut);
+        // console.logUint(params.limitOrderAmountIn);
+        // console.log(params.cross);
         return (cache.limitFee, params.amountIn, params.amountOut, params.limitOrderAmountOut, params.limitOrderAmountIn, params.cross);
     }
 }

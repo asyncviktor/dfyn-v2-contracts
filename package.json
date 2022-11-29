@@ -47,7 +47,7 @@
     "moonbase:export": "hardhat --network moonbase export --export exports/moonbase.json",
     "arbitrum:deploy": "hardhat --network arbitrum deploy",
     "arbitrum:export": "hardhat --network arbitrum export --export exports/arbitrum.json",
-    "test": "hardhat test  test/abstract/*.test.ts test/library/*.test.ts test/concentrated/*.test.ts  test/limitOrder/*.test.ts",
+    "test": "hardhat test  test/abstract/*.test.ts test/library/*.test.ts test/concentrated/*.test.ts  ",
     "mytest": "hardhat test   test/limitOrder/singleTest.test.ts",
     "testOnly": "hardhat test",
     "limitordertest": "hardhat test test/limitOrder/limitOrder.test.ts",

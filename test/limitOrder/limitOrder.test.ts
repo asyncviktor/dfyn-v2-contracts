@@ -52,7 +52,7 @@ describe("Limit Order", function () {
     _snapshotId = await ethers.provider.send("evm_snapshot", []);
   });
 
-  describe.skip("Valid actions", async () => {
+  describe("Valid actions", async () => {
     it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
@@ -1435,7 +1435,7 @@ describe("Limit Order", function () {
   });
 
   describe("Invalid actions", async () => {
-    it.skip("Should Create LimitOrder And Cancel After Partial Liquidation", async () => {
+    it("Should Create LimitOrder And Cancel After Partial Liquidation", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
@@ -1522,7 +1522,7 @@ describe("Limit Order", function () {
         await expect(dfyn.limitOrderManager.cancelLimitOrder(tokenId, false)).to.be.revertedWith("E3");
       }
     });
-    it.skip("Should Create LimitOrder And Cancel After Partial Liquidation-ZeroForOne-false", async () => {
+    it("Should Create LimitOrder And Cancel After Partial Liquidation-ZeroForOne-false", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -1603,7 +1603,7 @@ describe("Limit Order", function () {
         await expect(dfyn.limitOrderManager.cancelLimitOrder(tokenId, false)).to.be.revertedWith("E3");
       }
     });
-    it.skip("Should Create LimitOrder And Cancel After Full Liquidation but before claim", async () => {
+    it("Should Create LimitOrder And Cancel After Full Liquidation but before claim", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
@@ -1681,7 +1681,7 @@ describe("Limit Order", function () {
         await expect(dfyn.limitOrderManager.cancelLimitOrder(tokenId, false)).to.be.revertedWith("E3");
       }
     });
-    it.skip("Should Create LimitOrder And Cancel After Full Liquidation but before claim-ZeroForOne-false", async () => {
+    it("Should Create LimitOrder And Cancel After Full Liquidation but before claim-ZeroForOne-false", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -1768,7 +1768,7 @@ describe("Limit Order", function () {
         await expect(dfyn.limitOrderManager.cancelLimitOrder(tokenId, false)).to.be.revertedWith("E3");
       }
     });
-    it.skip("Should Create LimitOrder And Cancel After Full Liquidation and claiming", async () => {
+    it("Should Create LimitOrder And Cancel After Full Liquidation and claiming", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
@@ -1933,25 +1933,23 @@ describe("Limit Order", function () {
         const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
         const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(lower);
         let maxDx = await getDx(await pool.liquidity(), lowerPrice, currentPrice, false);
-        console.log("maxdx", maxDx.toString());
+        // console.log("maxdx", maxDx.toString());
         const fee = await pool.getImmutables();
-        console.log("fee", fee._swapFee.toString());
-        console.log("fee", (await pool.dfynFee()).toString());
-        console.log("fee", (await pool.limitOrderFee()).toString());
+        const feeLimit = await pool.limitOrderFee();
 
         maxDx = BigNumber.from("1000000")
           .mul(maxDx)
-          .div(BigNumber.from(BigNumber.from("1000000").sub(BigNumber.from("10"))));
-        console.log(maxDx.toString());
+          .div(BigNumber.from(BigNumber.from("1000000").sub(fee._swapFee)));
+        // console.log(maxDx.toString());
         const amtOut = BigNumber.from("1000000")
           .mul(limitOrderdata.amountOut)
-          .div(BigNumber.from(BigNumber.from("1000000").sub(BigNumber.from("10"))));
-        console.log("=================", amtOut.toString());
+          .div(BigNumber.from(BigNumber.from("1000000").sub(feeLimit)));
+        // console.log("=================", amtOut.toString());
         // console.log(maxDx.toString());
         maxDx = maxDx.add(amtOut);
         // maxDx = maxDx.add(limitOrderdata.amountOut);
-        console.log("test", maxDx.toString());
-        console.log(limitOrderdata.amountOut.toString());
+        // console.log("test", maxDx.toString());
+        // console.log(limitOrderdata.amountOut.toString());
         let swapTx = await swapViaRouter({
           pool: pool,
           unwrapVault: true,
@@ -1973,14 +1971,14 @@ describe("Limit Order", function () {
         };
         await ClaimLimitOrderViaManager(claimParams);
         const limitOrderData = await dfyn.limitOrderManager.limitOrders(tokenId);
-        console.log("expected amount out");
+        // console.log("expected amount out");
         expect(limitOrderData.claimedAmount).to.be.eq(limitOrderData.amountOut, "Didnt Claim Expected Amount");
         // await expect(dfyn.limitOrderManager.cancelLimitOrder(tokenId, false)).to.be.revertedWith(
         //   "ERC721: owner query for nonexistent token"
         // );
       }
     });
-    it.skip("Should Create LimitOrder And Claim More After Full Liquidation-ZeroForOne", async () => {
+    it("Should Create LimitOrder And Claim More After Full Liquidation-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -2081,7 +2079,7 @@ describe("Limit Order", function () {
         ).to.be.revertedWith("Amount Exceeds Claimable Amount");
       }
     });
-    it.skip("Should Create LimitOrder And Claim More (Full Liquidation)-ZeroForOne-False", async () => {
+    it("Should Create LimitOrder And Claim More (Full Liquidation)-ZeroForOne-False", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -2183,7 +2181,7 @@ describe("Limit Order", function () {
         ).to.be.revertedWith("Amount Exceeds Claimable Amount");
       }
     });
-    it.skip("Should not Update Fees More than limit", async () => {
+    it("Should not Update Fees More than limit", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         await expect(Dfyn.Instance.masterDeployer.setDfynFee(100001, true)).to.be.revertedWith(
