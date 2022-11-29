@@ -305,7 +305,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function swap(bytes memory data, bytes memory path) public lock returns (uint256 amountOut, uint256 amountIn) {
         // TODO:[amountOut] change uint256(inAmount) to int256(tradeAmount)
 
-        console.log("hello");
         (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(data, (bool, address, bool, int256));
 
         // bool exactIn = quantity > 0;

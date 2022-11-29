@@ -263,6 +263,7 @@ export class Dfyn {
     )) as MasterDeployer;
     this.masterDeployer.setDfynFee(5, false);
     this.concentratedPoolDeployer = (await ConcentratedPoolDeployer.deploy()) as ConcentratedPoolDeployer;
+    console.log("POOL INIT CODE HASH", await this.concentratedPoolDeployer.poolInitCode());
     this.router = (await DfynRouter.deploy(
       this.vault.address,
       this.masterDeployer.address,
