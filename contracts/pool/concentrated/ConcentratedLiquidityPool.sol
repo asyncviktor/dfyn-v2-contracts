@@ -131,8 +131,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         vault = IVaultMinimal(masterDeployer.vault());
         dfynFeeTo = masterDeployer.dfynFeeTo();
         MAX_TICK_LIQUIDITY = Ticks.getMaxLiquidity(tickSpacing);
-        ticks[TickMath.MIN_TICK] = Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
-        ticks[TickMath.MAX_TICK] = Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
+        ticks[TickMath.MIN_TICK] = Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0, true);
+        ticks[TickMath.MAX_TICK] = Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0, true);
         nearestTick = TickMath.MIN_TICK;
         unlocked = 1;
         lastObservation = uint32(block.timestamp);

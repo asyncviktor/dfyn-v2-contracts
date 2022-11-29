@@ -119,10 +119,11 @@ library Ticks {
                         data.amount,
                         feeGrowthGlobal0,
                         feeGrowthGlobal1,
-                        secondsGrowthGlobal
+                        secondsGrowthGlobal,
+                        true
                     );
                 } else {
-                    ticks[lower] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, oldNextTick, data.amount, 0, 0, 0);
+                    ticks[lower] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, oldNextTick, data.amount, 0, 0, 0, true);
                 }
 
                 old.nextTick = lower;
@@ -156,10 +157,11 @@ library Ticks {
                     data.amount,
                     feeGrowthGlobal0,
                     feeGrowthGlobal1,
-                    secondsGrowthGlobal
+                    secondsGrowthGlobal,
+                    true
                 );
             } else {
-                ticks[upper] = IConcentratedLiquidityPoolStruct.Tick(upperOld, oldNextTick, data.amount, 0, 0, 0);
+                ticks[upper] = IConcentratedLiquidityPoolStruct.Tick(upperOld, oldNextTick, data.amount, 0, 0, 0, true);
             }
             old.nextTick = upper;
             ticks[oldNextTick].previousTick = upper;
@@ -259,11 +261,11 @@ library Ticks {
         int24 upperOld = params.upperOld;
         bool zeroForOne = params.zeroForOne;
         uint256 amountIn = params.amountIn;
-        uint128 currentNormalLiquidity = ticks[tick].liquidity;
+        bool isActiveTick = ticks[tick].isActive;
         uint256 token0limitOrderLiquidity = limitOrderTicks[tick].token0Liquidity;
         uint256 token1limitOrderLiquidity = limitOrderTicks[tick].token1Liquidity;
         if (
-            currentNormalLiquidity != 0 ||
+            isActiveTick ||
             token0limitOrderLiquidity != 0 ||
             token1limitOrderLiquidity != 0 ||
             tick == TickMath.MAX_TICK ||
@@ -281,8 +283,8 @@ library Ticks {
             IConcentratedLiquidityPoolStruct.Tick storage oldUpper = ticks[upperOld];
 
             require(
-                (oldLower.liquidity != 0 || lowerOld == TickMath.MIN_TICK) &&
-                    (oldUpper.liquidity != 0 || upperOld == TickMath.MAX_TICK) &&
+                (oldLower.isActive || lowerOld == TickMath.MIN_TICK) &&
+                    (oldUpper.isActive || upperOld == TickMath.MAX_TICK) &&
                     (lowerOld < tick) &&
                     (tick < oldLower.nextTick) &&
                     (oldUpper.nextTick > tick) &&
@@ -296,7 +298,7 @@ library Ticks {
                 token1limitOrderLiquidity = amountIn;
             }
 
-            ticks[tick] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, upperOld, 0, 0, 0, 0);
+            ticks[tick] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, upperOld, 0, 0, 0, 0, true);
             oldLower.nextTick = tick;
             ticks[upperOld].previousTick = tick;
 
