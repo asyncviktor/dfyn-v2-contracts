@@ -200,8 +200,10 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         external
         payable
         override
-        checkDeadline(params.deadline)
-        returns (uint256 amountIn)
+        returns (
+            // checkDeadline(params.deadline)
+            uint256 amountIn
+        )
     {
         // avoid an SLOAD by using the swap return data
         amountIn = exactOutputInternal(
