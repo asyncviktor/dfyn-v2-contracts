@@ -50,10 +50,6 @@ library Ticks {
                     request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
                 }
             }
-            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside0);
-            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside1);
-            // console.logUint(request.feeGrowthGlobalB);
-            // console.logUint(request.feeGrowthGlobalA);
             ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside0;
             ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside1;
             request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
@@ -66,11 +62,6 @@ library Ticks {
                     request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
                 }
             }
-            // console.log("else");
-            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside0);
-            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside1);
-            // console.logUint(request.feeGrowthGlobalB);
-            // console.logUint(request.feeGrowthGlobalA);
             ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside1;
             ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside0;
             request.nextTickToCross = ticks[request.nextTickToCross].nextTick;
@@ -417,15 +408,6 @@ library Ticks {
         )
     {
         TickCache memory cache;
-        // console.log("LIMIT LOG 1");
-        // console.logUint(cache.limitFee);
-        // console.logUint(params.amountIn);
-        // console.logUint(params.amountOut);
-        // console.logUint(params.limitOrderAmountOut);
-        // console.logUint(params.limitOrderAmountIn);
-        // console.logUint(limitOrderLiquidity);
-        // console.logUint(params.sqrtpriceX96);
-        // console.log(params.cross);
         if (!params.exactIn) {
             // uint256 limitOrderAmountIn;
             if (params.amountOut <= limitOrderLiquidity) {
@@ -453,6 +435,7 @@ library Ticks {
                     limitOrderTicks[params.tick].token0Liquidity = 0;
                     limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
                 }
+
                 params.amountOut = params.amountOut - limitOrderLiquidity;
                 params.limitOrderAmountOut += limitOrderLiquidity;
             }
@@ -462,15 +445,10 @@ library Ticks {
         } else {
             cache.amountIn = params.amountIn;
             cache.amountInRemaining = FullMath.mulDivRoundingUp(cache.amountIn, 1e6 - params.limitOrderFee, 1e6);
-            // console.log("LIMIT 1");
-            // console.logUint(cache.amountInRemaining);
-            // console.logUint(limitOrderLiquidity);
             cache.limitOrderAmountOut = params.zeroForOne
                 ? FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
                 : FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
             if (limitOrderLiquidity >= cache.limitOrderAmountOut) {
-                // console.log("LIMIT 2");
-                // console.logUint(cache.limitOrderAmountOut);
                 params.amountIn = cache.amountInRemaining;
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity -= cache.limitOrderAmountOut;
@@ -504,13 +482,6 @@ library Ticks {
                 params.amountOut = limitOrderLiquidity;
             }
         }
-        // console.log("LIMIT LOG");
-        // console.logUint(cache.limitFee);
-        // console.logUint(params.amountIn);
-        // console.logUint(params.amountOut);
-        // console.logUint(params.limitOrderAmountOut);
-        // console.logUint(params.limitOrderAmountIn);
-        // console.log(params.cross);
         return (cache.limitFee, params.amountIn, params.amountOut, params.limitOrderAmountOut, params.limitOrderAmountIn, params.cross);
     }
 }

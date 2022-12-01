@@ -27,9 +27,7 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
 
     //   using PoolTicksCounter for IConcentratedLiquidityPool;
 
-    constructor(address _factory, address _WETH9) PeripheryImmutableState(_factory, _WETH9) {
-        // console.log("Calling constructor");
-    }
+    constructor(address _factory, address _WETH9) PeripheryImmutableState(_factory, _WETH9) {}
 
     struct Response {
         uint256 amountOut;
@@ -117,7 +115,6 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         bytes memory path
     ) public returns (Response memory response) {
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
-        // console.log("Pool address in Quoter: ", address(pool));
         // IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(params.pool);
         // params.zeroForOne = tokenIn < tokenOut;
         uint256 gasBefore = gasleft();
@@ -148,7 +145,6 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         while (true) {
             {
                 (address tokenIn, address tokenOut) = path.decodeFirstPool();
-                // console.log("Token addresses in Quoter", tokenIn, tokenOut);
                 // the outputs of prior swaps become the inputs to subsequent ones
                 Response memory response = quoteExactInputSingle(tokenIn, tokenOut, data, path);
                 sqrtPriceX96AfterList[i] = response.sqrtPriceX96After;

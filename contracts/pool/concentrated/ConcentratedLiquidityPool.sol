@@ -304,7 +304,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     /// @dev Swaps one token for another. The router must prefund this contract and ensure there isn't too much slippage.
     function swap(bytes memory data, bytes memory path) public lock returns (uint256 amountOut, uint256 amountIn) {
         // TODO:[amountOut] change uint256(inAmount) to int256(tradeAmount)
-        // console.log("hello");
         (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(data, (bool, address, bool, int256));
 
         // bool exactIn = quantity > 0;
@@ -336,17 +335,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 amountIn: 0,
                 amountOut: 0
             });
-            // console.logUint(cache.amountIn);
-            // console.logUint(cache.amountOut);
-            // console.logInt(cache.nextTickToCross);
 
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
 
             // TODO:[amountOut] this should return amount out and amount in
             (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn, swapLocal.fee) = SwapExcecuter
                 ._executeConcentrateLiquidity(cache, zeroForOne, swapLocal.nextTickPrice, swapLocal.cross, swapFee);
-            // console.logUint(cache.amountIn);
-            // console.logUint(cache.amountOut);
             // reset amountIn and amountOut and update totalAmount
             cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
             (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
@@ -355,11 +349,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             // cache.feeGrowthGlobalA is the feeGrowthGlobal counter for the output token.
             // It increases each swap step.
             // TODO:[amountOut] see how the fee growth will be impacted by amount out
-            // console.logUint(swapLocal.fee);
-            // console.logUint(dfynFee);
-            // console.logUint(cache.feeGrowthGlobalB);
-            // console.logUint(cache.feeGrowthGlobalA);
-            // console.logUint(cache.currentLiquidity);
 
             if (swapLocal.fee != 0)
                 (cache.protocolFee, cache.feeGrowthGlobalB) = FeeHandler.handleFees(
@@ -372,9 +361,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                     })
                 );
 
-            // console.log(swapLocal.cross);
-            // console.logUint(cache.feeGrowthGlobalB);
-            // console.logUint(cache.feeGrowthGlobalA);
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
             if (swapLocal.cross) {
                 {
@@ -434,7 +420,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         }
 
         (amountOut, amountIn) = cache.exactIn ? (cache.totalAmount, uint256(quantity)) : (uint256(-quantity), cache.totalAmount);
-
         if (zeroForOne) {
             _transfer(token1, amountOut, recipient, unwrapVault);
             emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);

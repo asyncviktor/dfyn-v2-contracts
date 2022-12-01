@@ -22,6 +22,8 @@ import {IVaultMinimal} from "./interfaces/IVaultMinimal.sol";
 import {IMasterDeployer} from "./interfaces/IMasterDeployer.sol";
 import {IWETH9} from "./interfaces/IWETH9.sol";
 
+import "hardhat/console.sol";
+
 /// @title Dfyn V2 Swap Router
 contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation {
     using PathLib for bytes;
@@ -83,7 +85,6 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         SwapCallbackData memory data = abi.decode(_data, (SwapCallbackData));
         (address tokenIn, address tokenOut) = data.path.decodeFirstPool();
         CallbackValidation.verifyCallback(poolDeployer, tokenIn, tokenOut);
-
         if (isExactInput) {
             vault.transfer(tokenIn, data.payer, msg.sender, amountIn);
         } else {
@@ -186,9 +187,7 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         if (recipient == address(0)) recipient = address(this);
 
         (address tokenOut, address tokenIn) = data.path.decodeFirstPool();
-
         bool zeroForOne = tokenIn < tokenOut;
-
         (, amountIn) = getPool(tokenIn, tokenOut).swap(
             abi.encode(zeroForOne, recipient, unWrapVault, -amountOut.toInt256()),
             abi.encode(data)
@@ -212,7 +211,6 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
             params.unWrapVault,
             SwapCallbackData({path: abi.encodePacked(params.tokenOut, params.tokenIn), payer: msg.sender})
         );
-
         require(amountIn <= params.amountInMaximum, "Too much requested");
         // has to be reset even though we don't use it in the single hop case
         amountInCached = DEFAULT_AMOUNT_IN_CACHED;
