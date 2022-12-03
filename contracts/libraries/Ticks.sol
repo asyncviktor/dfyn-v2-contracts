@@ -73,12 +73,7 @@ library Ticks {
         {
             // Stack overflow.
             uint128 currentLowerLiquidity = ticks[lower].liquidity;
-            if (
-                currentLowerLiquidity != 0 ||
-                lower == TickMath.MIN_TICK ||
-                limitOrderTicks[lower].token0Liquidity != 0 ||
-                limitOrderTicks[lower].token1Liquidity != 0
-            ) {
+            if (currentLowerLiquidity != 0 || lower == TickMath.MIN_TICK || limitOrderTicks[lower].isActive) {
                 // We are adding liquidity to an existing tick.
                 ticks[lower].liquidity = currentLowerLiquidity + data.amount;
             } else {
@@ -86,7 +81,12 @@ library Ticks {
                 IConcentratedLiquidityPoolStruct.Tick storage old = ticks[lowerOld];
                 int24 oldNextTick = old.nextTick;
 
-                require((old.liquidity != 0 || lowerOld == TickMath.MIN_TICK) && lowerOld < lower && lower < oldNextTick, "LOWER_ORDER");
+                require(
+                    (old.liquidity != 0 || lowerOld == TickMath.MIN_TICK || limitOrderTicks[lowerOld].isActive) &&
+                        lowerOld < lower &&
+                        lower < oldNextTick,
+                    "LOWER_ORDER"
+                );
 
                 if (lower <= data.nearestTick) {
                     ticks[lower] = IConcentratedLiquidityPoolStruct.Tick(
@@ -110,12 +110,7 @@ library Ticks {
         }
 
         uint128 currentUpperLiquidity = ticks[upper].liquidity;
-        if (
-            currentUpperLiquidity != 0 ||
-            upper == TickMath.MAX_TICK ||
-            limitOrderTicks[upper].token0Liquidity != 0 ||
-            limitOrderTicks[upper].token1Liquidity != 0
-        ) {
+        if (currentUpperLiquidity != 0 || upper == TickMath.MAX_TICK || limitOrderTicks[upper].isActive) {
             // We are adding liquidity to an existing tick.
             ticks[upper].liquidity = currentUpperLiquidity + data.amount;
         } else {
@@ -123,7 +118,12 @@ library Ticks {
             IConcentratedLiquidityPoolStruct.Tick storage old = ticks[upperOld];
             int24 oldNextTick = old.nextTick;
 
-            require(old.liquidity != 0 && oldNextTick > upper && upperOld < upper, "UPPER_ORDER");
+            require(
+                (old.liquidity != 0 || lowerOld == TickMath.MIN_TICK || limitOrderTicks[upperOld].isActive) &&
+                    oldNextTick > upper &&
+                    upperOld < upper,
+                "UPPER_ORDER"
+            );
 
             if (upper <= data.nearestTick) {
                 ticks[upper] = IConcentratedLiquidityPoolStruct.Tick(
@@ -170,12 +170,7 @@ library Ticks {
     ) public returns (int24, uint256) {
         IConcentratedLiquidityPoolStruct.Tick storage current = ticks[lower];
 
-        if (
-            lower != TickMath.MIN_TICK &&
-            current.liquidity == amount &&
-            limitOrderTicks[lower].token0Liquidity == 0 &&
-            limitOrderTicks[lower].token1Liquidity == 0
-        ) {
+        if (lower != TickMath.MIN_TICK && current.liquidity == amount && !limitOrderTicks[lower].isActive) {
             // Delete lower tick.
             IConcentratedLiquidityPoolStruct.Tick storage previous = ticks[current.previousTick];
             IConcentratedLiquidityPoolStruct.Tick storage next = ticks[current.nextTick];
@@ -197,12 +192,7 @@ library Ticks {
 
         current = ticks[upper];
 
-        if (
-            upper != TickMath.MAX_TICK &&
-            current.liquidity == amount &&
-            limitOrderTicks[upper].token0Liquidity == 0 &&
-            limitOrderTicks[upper].token1Liquidity == 0
-        ) {
+        if (upper != TickMath.MAX_TICK && current.liquidity == amount && !limitOrderTicks[upper].isActive) {
             // Delete upper tick.
             IConcentratedLiquidityPoolStruct.Tick storage previous = ticks[current.previousTick];
             IConcentratedLiquidityPoolStruct.Tick storage next = ticks[current.nextTick];
@@ -235,16 +225,10 @@ library Ticks {
         int24 upperOld = params.upperOld;
         bool zeroForOne = params.zeroForOne;
         uint256 amountIn = params.amountIn;
-        uint128 currentNormalLiquidity = ticks[tick].liquidity;
         uint256 token0limitOrderLiquidity = limitOrderTicks[tick].token0Liquidity;
         uint256 token1limitOrderLiquidity = limitOrderTicks[tick].token1Liquidity;
-        if (
-            currentNormalLiquidity != 0 ||
-            token0limitOrderLiquidity != 0 ||
-            token1limitOrderLiquidity != 0 ||
-            tick == TickMath.MAX_TICK ||
-            tick == TickMath.MIN_TICK
-        ) {
+        uint128 currentNormalLiquidity = ticks[params.tick].liquidity;
+        if (currentNormalLiquidity != 0 || limitOrderTicks[tick].isActive || tick == TickMath.MAX_TICK || tick == TickMath.MIN_TICK) {
             if (zeroForOne) {
                 token0limitOrderLiquidity += amountIn;
             } else {
@@ -257,8 +241,8 @@ library Ticks {
             IConcentratedLiquidityPoolStruct.Tick storage oldUpper = ticks[upperOld];
 
             require(
-                (oldLower.liquidity != 0 || lowerOld == TickMath.MIN_TICK) &&
-                    (oldUpper.liquidity != 0 || upperOld == TickMath.MAX_TICK) &&
+                (oldLower.liquidity != 0 || limitOrderTicks[lowerOld].isActive) &&
+                    (oldUpper.liquidity != 0 || limitOrderTicks[upperOld].isActive) &&
                     (lowerOld < tick) &&
                     (tick < oldLower.nextTick) &&
                     (oldUpper.previousTick < tick) &&
@@ -291,6 +275,9 @@ library Ticks {
         } else {
             limitOrderTicks[tick].token1Liquidity = token1limitOrderLiquidity;
         }
+
+        limitOrderTicks[tick].isActive = true;
+
         return (params.tickCount, params.nearestTick);
     }
 
@@ -330,6 +317,7 @@ library Ticks {
             unchecked {
                 tickCount--;
             }
+            limitOrderTicks[tick].isActive = false;
         }
         return (nearestTick, tickCount);
     }
@@ -371,6 +359,7 @@ library Ticks {
             unchecked {
                 tickCount--;
             }
+            limitOrderTicks[tick].isActive = false;
         }
         return (nearestTick, tickCount);
     }

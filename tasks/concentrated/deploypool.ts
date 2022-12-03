@@ -48,10 +48,10 @@ task("deploypool")
     let masterDeployerAddress = contractDetail.masterDeployer;
     let factoryAddress = contractDetail.factory;
     console.log("Deploying Pool");
-    const tickSpacing = 60;
+    const tickSpacing = 10;
     // const TWO_POW_96 = BigNumber.from(2).pow(96);
     // const price = TWO_POW_96.mul(10);
-    const price = 10;
+    const price = 1;
     const desiredUpperPricefraction = new Fraction(price);
 
     let sqrtPrice = encodeSqrtRatioX96(desiredUpperPricefraction.numerator, desiredUpperPricefraction.denominator);

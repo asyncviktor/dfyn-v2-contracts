@@ -246,11 +246,11 @@ export class Dfyn {
 
   private async deployDfynPeriphery(Deployer: ContractFactory, DfynRouter: ContractFactory) {
     this.masterDeployer = (await Deployer.deploy(
-      randBetween(1, 9999),
+      100,
       // 0,
       this.accounts[1].address,
       this.vault.address,
-      randBetween(1, 9999)
+      100
       // 0
     )) as MasterDeployer;
     this.router = (await DfynRouter.deploy(

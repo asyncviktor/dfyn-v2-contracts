@@ -9,6 +9,7 @@ interface ILimitOrderStruct {
         uint256 token1Liquidity;
         uint256 token0Claimable;
         uint256 token1Claimable;
+        bool isActive;
     }
 
     struct CreateLImitOrderParams {
