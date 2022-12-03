@@ -50,6 +50,10 @@ library Ticks {
                     request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
                 }
             }
+            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside0);
+            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside1);
+            // console.logUint(request.feeGrowthGlobalB);
+            // console.logUint(request.feeGrowthGlobalA);
             ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside0;
             ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside1;
             request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
@@ -62,6 +66,11 @@ library Ticks {
                     request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
                 }
             }
+            // console.log("else");
+            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside0);
+            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside1);
+            // console.logUint(request.feeGrowthGlobalB);
+            // console.logUint(request.feeGrowthGlobalA);
             ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside1;
             ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside0;
             request.nextTickToCross = ticks[request.nextTickToCross].nextTick;
@@ -88,12 +97,7 @@ library Ticks {
         {
             // Stack overflow.
             uint128 currentLowerLiquidity = ticks[lower].liquidity;
-            if (
-                currentLowerLiquidity != 0 ||
-                lower == TickMath.MIN_TICK ||
-                limitOrderTicks[lower].token0Liquidity != 0 ||
-                limitOrderTicks[lower].token1Liquidity != 0
-            ) {
+            if (currentLowerLiquidity != 0 || lower == TickMath.MIN_TICK || limitOrderTicks[lower].isActive) {
                 // We are adding liquidity to an existing tick.
                 ticks[lower].liquidity = currentLowerLiquidity + data.amount;
             } else {
@@ -101,7 +105,12 @@ library Ticks {
                 IConcentratedLiquidityPoolStruct.Tick storage old = ticks[lowerOld];
                 int24 oldNextTick = old.nextTick;
 
-                require((old.liquidity != 0 || lowerOld == TickMath.MIN_TICK) && lowerOld < lower && lower < oldNextTick, "LOWER_ORDER");
+                require(
+                    (old.liquidity != 0 || lowerOld == TickMath.MIN_TICK || limitOrderTicks[lowerOld].isActive) &&
+                        lowerOld < lower &&
+                        lower < oldNextTick,
+                    "LOWER_ORDER"
+                );
 
                 if (lower <= data.nearestTick) {
                     ticks[lower] = IConcentratedLiquidityPoolStruct.Tick(
@@ -110,11 +119,10 @@ library Ticks {
                         data.amount,
                         feeGrowthGlobal0,
                         feeGrowthGlobal1,
-                        secondsGrowthGlobal,
-                        true
+                        secondsGrowthGlobal
                     );
                 } else {
-                    ticks[lower] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, oldNextTick, data.amount, 0, 0, 0, true);
+                    ticks[lower] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, oldNextTick, data.amount, 0, 0, 0);
                 }
 
                 old.nextTick = lower;
@@ -126,12 +134,7 @@ library Ticks {
         }
 
         uint128 currentUpperLiquidity = ticks[upper].liquidity;
-        if (
-            currentUpperLiquidity != 0 ||
-            upper == TickMath.MAX_TICK ||
-            limitOrderTicks[upper].token0Liquidity != 0 ||
-            limitOrderTicks[upper].token1Liquidity != 0
-        ) {
+        if (currentUpperLiquidity != 0 || upper == TickMath.MAX_TICK || limitOrderTicks[upper].isActive) {
             // We are adding liquidity to an existing tick.
             ticks[upper].liquidity = currentUpperLiquidity + data.amount;
         } else {
@@ -139,7 +142,12 @@ library Ticks {
             IConcentratedLiquidityPoolStruct.Tick storage old = ticks[upperOld];
             int24 oldNextTick = old.nextTick;
 
-            require(old.liquidity != 0 && oldNextTick > upper && upperOld < upper, "UPPER_ORDER");
+            require(
+                (old.liquidity != 0 || limitOrderTicks[upperOld].isActive || upperOld == TickMath.MAX_TICK) &&
+                    oldNextTick > upper &&
+                    upperOld < upper,
+                "UPPER_ORDER"
+            );
 
             if (upper <= data.nearestTick) {
                 ticks[upper] = IConcentratedLiquidityPoolStruct.Tick(
@@ -148,11 +156,10 @@ library Ticks {
                     data.amount,
                     feeGrowthGlobal0,
                     feeGrowthGlobal1,
-                    secondsGrowthGlobal,
-                    true
+                    secondsGrowthGlobal
                 );
             } else {
-                ticks[upper] = IConcentratedLiquidityPoolStruct.Tick(upperOld, oldNextTick, data.amount, 0, 0, 0, true);
+                ticks[upper] = IConcentratedLiquidityPoolStruct.Tick(upperOld, oldNextTick, data.amount, 0, 0, 0);
             }
             old.nextTick = upper;
             ticks[oldNextTick].previousTick = upper;
@@ -187,12 +194,7 @@ library Ticks {
     ) public returns (int24, uint256) {
         IConcentratedLiquidityPoolStruct.Tick storage current = ticks[lower];
 
-        if (
-            lower != TickMath.MIN_TICK &&
-            current.liquidity == amount &&
-            limitOrderTicks[lower].token0Liquidity == 0 &&
-            limitOrderTicks[lower].token1Liquidity == 0
-        ) {
+        if (lower != TickMath.MIN_TICK && current.liquidity == amount && !limitOrderTicks[lower].isActive) {
             // Delete lower tick.
             IConcentratedLiquidityPoolStruct.Tick storage previous = ticks[current.previousTick];
             IConcentratedLiquidityPoolStruct.Tick storage next = ticks[current.nextTick];
@@ -214,12 +216,7 @@ library Ticks {
 
         current = ticks[upper];
 
-        if (
-            upper != TickMath.MAX_TICK &&
-            current.liquidity == amount &&
-            limitOrderTicks[upper].token0Liquidity == 0 &&
-            limitOrderTicks[upper].token1Liquidity == 0
-        ) {
+        if (upper != TickMath.MAX_TICK && current.liquidity == amount && !limitOrderTicks[upper].isActive) {
             // Delete upper tick.
             IConcentratedLiquidityPoolStruct.Tick storage previous = ticks[current.previousTick];
             IConcentratedLiquidityPoolStruct.Tick storage next = ticks[current.nextTick];
@@ -252,16 +249,10 @@ library Ticks {
         int24 upperOld = params.upperOld;
         bool zeroForOne = params.zeroForOne;
         uint256 amountIn = params.amountIn;
-        bool isActiveTick = ticks[tick].isActive;
+        uint128 currentNormalLiquidity = ticks[tick].liquidity;
         uint256 token0limitOrderLiquidity = limitOrderTicks[tick].token0Liquidity;
         uint256 token1limitOrderLiquidity = limitOrderTicks[tick].token1Liquidity;
-        if (
-            isActiveTick ||
-            token0limitOrderLiquidity != 0 ||
-            token1limitOrderLiquidity != 0 ||
-            tick == TickMath.MAX_TICK ||
-            tick == TickMath.MIN_TICK
-        ) {
+        if (currentNormalLiquidity != 0 || limitOrderTicks[tick].isActive || tick == TickMath.MAX_TICK || tick == TickMath.MIN_TICK) {
             if (zeroForOne) {
                 token0limitOrderLiquidity += amountIn;
             } else {
@@ -274,11 +265,11 @@ library Ticks {
             IConcentratedLiquidityPoolStruct.Tick storage oldUpper = ticks[upperOld];
 
             require(
-                (oldLower.isActive || lowerOld == TickMath.MIN_TICK) &&
-                    (oldUpper.isActive || upperOld == TickMath.MAX_TICK) &&
+                (oldLower.liquidity != 0 || lowerOld == TickMath.MIN_TICK || limitOrderTicks[lowerOld].isActive) &&
+                    (oldUpper.liquidity != 0 || upperOld == TickMath.MAX_TICK || limitOrderTicks[upperOld].isActive) &&
                     (lowerOld < tick) &&
                     (tick < oldLower.nextTick) &&
-                    (oldUpper.nextTick > tick) &&
+                    (oldUpper.previousTick < tick) &&
                     (upperOld > tick),
                 "LUO"
             );
@@ -289,7 +280,7 @@ library Ticks {
                 token1limitOrderLiquidity = amountIn;
             }
 
-            ticks[tick] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, upperOld, 0, 0, 0, 0, true);
+            ticks[tick] = IConcentratedLiquidityPoolStruct.Tick(lowerOld, upperOld, 0, 0, 0, 0);
             oldLower.nextTick = tick;
             ticks[upperOld].previousTick = tick;
 
@@ -302,12 +293,14 @@ library Ticks {
                 params.tickCount++;
             }
         }
-
         if (zeroForOne) {
             limitOrderTicks[tick].token0Liquidity = token0limitOrderLiquidity;
         } else {
             limitOrderTicks[tick].token1Liquidity = token1limitOrderLiquidity;
         }
+
+        limitOrderTicks[tick].isActive = true;
+
         return (params.tickCount, params.nearestTick);
     }
 
@@ -347,6 +340,7 @@ library Ticks {
             unchecked {
                 tickCount--;
             }
+            limitOrderTicks[tick].isActive = false;
         }
         return (nearestTick, tickCount);
     }
@@ -388,6 +382,7 @@ library Ticks {
             unchecked {
                 tickCount--;
             }
+            limitOrderTicks[tick].isActive = false;
         }
         return (nearestTick, tickCount);
     }
@@ -408,6 +403,15 @@ library Ticks {
         )
     {
         TickCache memory cache;
+        // console.log("LIMIT LOG 1");
+        // console.logUint(cache.limitFee);
+        // console.logUint(params.amountIn);
+        // console.logUint(params.amountOut);
+        // console.logUint(params.limitOrderAmountOut);
+        // console.logUint(params.limitOrderAmountIn);
+        // console.logUint(limitOrderLiquidity);
+        // console.logUint(params.sqrtpriceX96);
+        // console.log(params.cross);
         if (!params.exactIn) {
             // uint256 limitOrderAmountIn;
             if (params.amountOut <= limitOrderLiquidity) {
@@ -435,7 +439,6 @@ library Ticks {
                     limitOrderTicks[params.tick].token0Liquidity = 0;
                     limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
                 }
-
                 params.amountOut = params.amountOut - limitOrderLiquidity;
                 params.limitOrderAmountOut += limitOrderLiquidity;
             }
@@ -445,10 +448,15 @@ library Ticks {
         } else {
             cache.amountIn = params.amountIn;
             cache.amountInRemaining = FullMath.mulDivRoundingUp(cache.amountIn, 1e6 - params.limitOrderFee, 1e6);
+            // console.log("LIMIT 1");
+            // console.logUint(cache.amountInRemaining);
+            // console.logUint(limitOrderLiquidity);
             cache.limitOrderAmountOut = params.zeroForOne
                 ? FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
                 : FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
             if (limitOrderLiquidity >= cache.limitOrderAmountOut) {
+                // console.log("LIMIT 2");
+                // console.logUint(cache.limitOrderAmountOut);
                 params.amountIn = cache.amountInRemaining;
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity -= cache.limitOrderAmountOut;
@@ -482,6 +490,13 @@ library Ticks {
                 params.amountOut = limitOrderLiquidity;
             }
         }
+        // console.log("LIMIT LOG");
+        // console.logUint(cache.limitFee);
+        // console.logUint(params.amountIn);
+        // console.logUint(params.amountOut);
+        // console.logUint(params.limitOrderAmountOut);
+        // console.logUint(params.limitOrderAmountIn);
+        // console.log(params.cross);
         return (cache.limitFee, params.amountIn, params.amountOut, params.limitOrderAmountOut, params.limitOrderAmountIn, params.cross);
     }
 }

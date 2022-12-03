@@ -17,7 +17,6 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 feeGrowthOutside0; // Per unit of liquidity.
         uint256 feeGrowthOutside1;
         uint160 secondsGrowthOutside;
-        bool isActive;
     }
     struct InsertTickParams {
         uint128 amount;
