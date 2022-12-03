@@ -119,7 +119,7 @@ library Ticks {
             int24 oldNextTick = old.nextTick;
 
             require(
-                (old.liquidity != 0 || lowerOld == TickMath.MIN_TICK || limitOrderTicks[upperOld].isActive) &&
+                (old.liquidity != 0 || upperOld == TickMath.MAX_TICK || limitOrderTicks[upperOld].isActive) &&
                     oldNextTick > upper &&
                     upperOld < upper,
                 "UPPER_ORDER"
@@ -268,6 +268,7 @@ library Ticks {
             unchecked {
                 params.tickCount++;
             }
+            limitOrderTicks[tick].isActive = true;
         }
 
         if (zeroForOne) {
@@ -275,8 +276,6 @@ library Ticks {
         } else {
             limitOrderTicks[tick].token1Liquidity = token1limitOrderLiquidity;
         }
-
-        limitOrderTicks[tick].isActive = true;
 
         return (params.tickCount, params.nearestTick);
     }
