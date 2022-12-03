@@ -18,24 +18,24 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
   // console.log("Deployed at", weth.address);
 
   const wethAddress = "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270";
-  const vaultAddress = "0x2Eb670EF318C7D0C62157f7Be88B53F450112ED1";
-  const masterDeployerAddress = "0x84D326F72173692477968d6cFE2b5A2396a5cc0F";
-  const dydxaddress = "0x14EABC74B45D56792Cb03a8da3FdE9A0260487cD";
-  const tickAddress = "0x19307cdcCb285e9BBba66ef5361C5Fc4472e6Be9";
-  const swapExcecuterAddress = "0xB9F62CfA86Bca8833699721093159d79Bfa785b4";
-  const validatorsAddress = "0x9DeC3AcB14BbC7575C6Bc56E31D246d5B9a0B3eD";
-  const poolDeployerAddress = "0x05A9441b71Be07DF7C72b4a1FC1EC873a17EBC95";
-  const poolInitCodeHash = "0xdc1a4ce71a041183d797dddcce8fa6fe81dc597a561ecd4613d0c9979b38a12c";
-  const concentratedPoolManagerAddress = "0x1d63DfF8fb220EF79eDCBEd97561ae77b739B610";
-  const limitorderManagerAddress = "0x1deee2C017FF092D85aca2D8c6e463458DC6c47d";
-  const factoryAddress = "0x774c57196Ccb41e77357c2c21299FD84e43231bD";
-  const routerAddress = "0xefb63d8C1FAE56cf155035D99BE9b2Ee4cBFA58b";
-  const tickMathAddress = "0xA0e6953604B9d2cFd10DAD7ee385611f53cc4634";
-  const concentratedPoolhelperAddress = "0xD643E3f16d84C4C6286B9f3B838130119D20e677";
-  const dydxMathMockAddress = "0x509289B9e8f09ac6A13C234d415806FE49D59d80";
-  const dfynMathMockAddress = "0xc0e83F05eb9946EDDaDC27C19C7D96F4102b7873";
-  const poolHelperAddress = "0xDF69Db89FF92b591b666BafA1b28dfCf8BE23780";
-  const quoterAddress = "0x0822965bd8D672A4daF3f2de3D65705DAb6cD4aC";
+  const vaultAddress = "0x0C4a5023cB9EC8Ce068e0034E25f2386d8FbAF09";
+  const masterDeployerAddress = "0x8b4e43a9922ca57b06Ab3A1Ee222163Cdd504cc1";
+  const dydxaddress = "0x266614154401f8f17C7accF1DA81A120c5961880";
+  const tickAddress = "0xaA343B0c7c7E3d90Dc1bCd8e082027b0cf4aB078";
+  const swapExcecuterAddress = "0xd2607a413E9d39F17772AF1F350b3B5539DcBE5e";
+  const validatorsAddress = "0x1DaD26686C68Ce3357D6ef18b65AfA08E5bB2C83";
+  const poolDeployerAddress = "0xd3fD03f36F1e490290DEd8f93A098c7C9921AFC7";
+  const poolInitCodeHash = "0xb1467d61353f1381ce595794734cf69d5ab5cb73d48acc00e8d720d62280c232";
+  const concentratedPoolManagerAddress = "0xD675b2152Ea39F0144F09068F9eaD56beF811992";
+  const limitorderManagerAddress = "0x22a608d58f359D25dC8d8d6e3bf4c99ef0B0Ca23";
+  const factoryAddress = "0x76e8Ce7D482F29Efd66E4aC1994A13B2Aa398812";
+  const routerAddress = "0xCC5F277e855D79b47DD35862f137CE20842aBAC0";
+  const tickMathAddress = "0x55695B6363b9FF43395AEfb622186922a0327B08";
+  const concentratedPoolhelperAddress = "0x9363EB7842C8B71050b857C7B66c9B9F8de51367";
+  const dydxMathMockAddress = "0xd33014715DB9761591327028afeFd21099e4b415";
+  const dfynMathMockAddress = "0xA005091A33CafB9702D2870175Ea647046205c86";
+  const poolHelperAddress = "0xD836685EC6a285cEd791359123B40087368984fE";
+  const quoterAddress = "0xAa7B9CacE43D3Acd28d0124B2D515BCB5802d985";
 
   // console.log("----------------------Deploying vault----------------------");
   const vaultContract = await hre.ethers.getContractFactory("Vault");
@@ -44,7 +44,7 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
   // console.log("vault deployed at", vault.address);
 
   // console.log("----------------------Deploying MasterDeployer--------------");
-  // const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
+  const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
   // const barFee = 100;
   // const limitOrderFee = 100;
   // const vaultAdress = vaultAddress;
@@ -159,25 +159,25 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
   // console.log(" DfynMathMock deployed at ", dfynMathMock.address);
 
   contractDetails[chainId] = {
-    weth: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
-    vault: "0x2Eb670EF318C7D0C62157f7Be88B53F450112ED1",
-    masterDeployer: "0x84D326F72173692477968d6cFE2b5A2396a5cc0F",
-    dydx: "0x14EABC74B45D56792Cb03a8da3FdE9A0260487cD",
-    ticks: "0x19307cdcCb285e9BBba66ef5361C5Fc4472e6Be9",
-    swapExcecuter: "0xB9F62CfA86Bca8833699721093159d79Bfa785b4",
-    validators: "0x9DeC3AcB14BbC7575C6Bc56E31D246d5B9a0B3eD",
-    poolDeployer: "0x05A9441b71Be07DF7C72b4a1FC1EC873a17EBC95",
-    concentratedpoolmanager: "0x1d63DfF8fb220EF79eDCBEd97561ae77b739B610",
-    limitOrderManager: "0x1deee2C017FF092D85aca2D8c6e463458DC6c47d",
-    factory: "0x774c57196Ccb41e77357c2c21299FD84e43231bD",
-    router: "0xefb63d8C1FAE56cf155035D99BE9b2Ee4cBFA58b",
-    tickMath: "0xA0e6953604B9d2cFd10DAD7ee385611f53cc4634",
-    concentratedLiquidityPoolHelper: "0xD643E3f16d84C4C6286B9f3B838130119D20e677",
-    dydxMath: "0x509289B9e8f09ac6A13C234d415806FE49D59d80",
-    dfynMathMock: "0xc0e83F05eb9946EDDaDC27C19C7D96F4102b7873",
-    poolHelper: "0xDF69Db89FF92b591b666BafA1b28dfCf8BE23780",
-    quoter: "0x0822965bd8D672A4daF3f2de3D65705DAb6cD4aC",
-    poolInit: "0xdc1a4ce71a041183d797dddcce8fa6fe81dc597a561ecd4613d0c9979b38a12c",
+    weth: wethAddress,
+    vault: vaultAddress,
+    masterDeployer: masterDeployerAddress,
+    dydx: dydxaddress,
+    ticks: tickAddress,
+    swapExcecuter: swapExcecuterAddress,
+    validators: validatorsAddress,
+    poolDeployer: poolDeployerAddress,
+    concentratedpoolmanager: concentratedPoolManagerAddress,
+    limitOrderManager: limitorderManagerAddress,
+    factory: factoryAddress,
+    router: routerAddress,
+    tickMath: tickMathAddress,
+    concentratedLiquidityPoolHelper: concentratedPoolhelperAddress,
+    dydxMath: dydxMathMockAddress,
+    dfynMathMock: dfynMathMockAddress,
+    poolHelper: poolHelperAddress,
+    quoter: quoterAddress,
+    poolInit: poolInitCodeHash,
   };
   console.log(contractDetails);
   try {
@@ -218,7 +218,7 @@ task("deployquoter").setAction(async function (taskArguments: TaskArguments, hre
     },
   });
 
-  const factory = "0x05A9441b71Be07DF7C72b4a1FC1EC873a17EBC95";
+  const factory = "0xd3fD03f36F1e490290DEd8f93A098c7C9921AFC7";
   const weth = "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270";
   const quoter = await quoterContract.deploy(factory, weth);
   await quoter.deployed();
