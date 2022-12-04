@@ -50,7 +50,7 @@ describe("Concentrated Liquidity Product Pool", function () {
   });
 
   describe("Valid actions", async () => {
-    it.skip("Should add liquid.skipy and swap (without crossing)", async () => {
+    it("Should add liquid.skipy and swap (without crossing)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -139,7 +139,7 @@ describe("Concentrated Liquidity Product Pool", function () {
         //console.log(amountIn.toString())
       }
     });
-    it.skip("Should add liquidity and swap (crossing && zeroForOne)", async () => {
+    it("Should add liquidity and swap (crossing && zeroForOne)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -260,7 +260,7 @@ describe("Concentrated Liquidity Product Pool", function () {
         //console.log(amountIn.toString())
       }
     });
-    it.skip("Should add liquidity and swap (crossing && !zeroForOne)", async () => {
+    it("Should add liquidity and swap (crossing && !zeroForOne)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 

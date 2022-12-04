@@ -10,19 +10,6 @@ import "./FeeHandler.sol";
 import "hardhat/console.sol";
 
 library SwapExcecuter {
-    // 	address constant CONSOLE_ADDRESS = address(0x000000000000000000636F6e736F6c652e6c6f67);
-
-    // function _sendLogPayload(bytes memory payload) private view {
-    // 	uint256 payloadLength = payload.length;
-    // 	address consoleAddress = CONSOLE_ADDRESS;
-    // 	assembly {
-    // 		let payloadStart := add(payload, 32)
-    // 		let r := staticcall(gas(), consoleAddress, payloadStart, payloadLength, 0, 0)
-    // 	}
-    // }
-    // function logUintt(uint p0) internal view {
-    // 	_sendLogPayload(abi.encodeWithSignature("log(uint)", p0));
-    // }
     function _executeConcentrateLiquidity(
         IConcentratedLiquidityPool.SwapCache memory cache,
         bool zeroForOne,
@@ -31,7 +18,7 @@ library SwapExcecuter {
         uint24 swapFee
     )
         external
-        view
+        pure
         returns (
             uint256,
             uint256,
@@ -57,9 +44,11 @@ library SwapExcecuter {
                 swapExecute.maxDx = swapExecute.exactOut
                     ? DyDxMath.getDx(cache.currentLiquidity, cache.currentPrice, nextTickPrice, false)
                     : DyDxMath.getDx(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false);
-                // console.log("SWAP");
-                // console.logUint(swapExecute.maxDx);
                 cache.amountIn = swapExecute.exactOut ? cache.amountIn : FullMath.mulDiv(cache.amountIn, 1e6 - swapFee, 1e6);
+                if (
+                    (cache.amountIn == swapExecute.maxDx && !swapExecute.exactOut) ||
+                    (cache.amountOut == swapExecute.maxDx && swapExecute.exactOut)
+                ) swapExecute.newPrice = nextTickPrice;
                 if (
                     (cache.amountIn <= swapExecute.maxDx && !swapExecute.exactOut) ||
                     (cache.amountOut <= swapExecute.maxDx && swapExecute.exactOut)
@@ -71,31 +60,34 @@ library SwapExcecuter {
                     // where Δ(1/√𝑃) is 1/√𝑃[old] - 1/√𝑃[new] and we solve for √𝑃[new].
                     // In case of an overflow we can use: √𝑃[new] = L / (L / √𝑃 + Δx).
                     // This is derived by dividing the original fraction by √𝑃 on both sides.
-                    swapExecute.newPrice = uint256(
-                        FullMath.mulDivRoundingUp(
-                            liquidityPadded,
-                            cache.currentPrice,
-                            swapExecute.exactOut
-                                ? liquidityPadded - cache.currentPrice * cache.amountOut
-                                : liquidityPadded + cache.currentPrice * cache.amountIn
-                        )
-                    );
-
-                    if (!(nextTickPrice <= swapExecute.newPrice && swapExecute.newPrice < cache.currentPrice && !swapExecute.exactOut)) {
-                        // Overflow. We use a modified version of the formula.
-                        swapExecute.newPrice = uint160(
-                            UnsafeMath.divRoundingUp(liquidityPadded, liquidityPadded / cache.currentPrice + cache.amountIn)
+                    if (swapExecute.newPrice != nextTickPrice) {
+                        swapExecute.newPrice = uint256(
+                            FullMath.mulDiv(
+                                liquidityPadded,
+                                cache.currentPrice,
+                                swapExecute.exactOut
+                                    ? liquidityPadded - cache.currentPrice * cache.amountOut
+                                    : liquidityPadded + cache.currentPrice * cache.amountIn
+                            )
                         );
+
+                        if (
+                            !(nextTickPrice <= swapExecute.newPrice && swapExecute.newPrice < cache.currentPrice) && !swapExecute.exactOut
+                        ) {
+                            // Overflow. We use a modified version of the formula.
+                            swapExecute.newPrice = uint160(
+                                UnsafeMath.divRoundingUp(liquidityPadded, liquidityPadded / cache.currentPrice + cache.amountIn)
+                            );
+                        }
                     }
                     // Based on the price difference calculate the output of th swap: Δy = Δ√P · L.
-
                     cache.amountOut = swapExecute.exactOut
                         ? 0
                         : DyDxMath.getDy(cache.currentLiquidity, swapExecute.newPrice, cache.currentPrice, false);
-                    cache.currentPrice = swapExecute.newPrice;
                     cache.amountIn = swapExecute.exactOut
                         ? DyDxMath.getDy(cache.currentLiquidity, cache.currentPrice, swapExecute.newPrice, false)
                         : 0;
+                    cache.currentPrice = swapExecute.newPrice;
 
                     swapExecute.fee = swapExecute.exactOut
                         ? FullMath.mulDiv(cache.amountIn, swapFee, 1e6 - swapFee)
@@ -104,13 +96,14 @@ library SwapExcecuter {
                     cache.amountIn = swapExecute.exactOut ? cache.amountIn + swapExecute.fee : cache.amountIn;
                 } else {
                     // Execute swap step and cross the tick.
+
                     cache.amountOut = swapExecute.exactOut
                         ? cache.amountOut - swapExecute.maxDx
                         : DyDxMath.getDy(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false);
-                    cache.currentPrice = nextTickPrice;
                     cache.amountIn = swapExecute.exactOut
                         ? DyDxMath.getDy(cache.currentLiquidity, cache.currentPrice, nextTickPrice, false)
                         : swapExecute.amountIn - swapExecute.maxDx;
+                    cache.currentPrice = nextTickPrice;
                     cross = true;
                     swapExecute.fee = swapExecute.exactOut
                         ? FullMath.mulDiv(cache.amountIn, swapFee, 1e6 - swapFee)
@@ -131,23 +124,28 @@ library SwapExcecuter {
                 cache.amountIn = swapExecute.exactOut ? cache.amountIn : FullMath.mulDivRoundingDown(cache.amountIn, 1e6 - swapFee, 1e6);
 
                 if (
+                    (cache.amountIn == swapExecute.maxDy && !swapExecute.exactOut) ||
+                    (cache.amountOut == swapExecute.maxDy && swapExecute.exactOut)
+                ) swapExecute.newPrice = nextTickPrice;
+                if (
                     (cache.amountIn <= swapExecute.maxDy && !swapExecute.exactOut) ||
                     (cache.amountOut <= swapExecute.maxDy && swapExecute.exactOut)
                 ) {
                     // We can swap within the current range.
                     // Calculate new price after swap: ΔP = Δy/L.
-                    swapExecute.newPrice = swapExecute.exactOut
-                        ? cache.currentPrice - FullMath.mulDiv(cache.amountIn, 0x1000000000000000000000000, cache.currentLiquidity)
-                        : cache.currentPrice + FullMath.mulDiv(cache.amountIn, 0x1000000000000000000000000, cache.currentLiquidity);
+                    if (swapExecute.newPrice != nextTickPrice)
+                        swapExecute.newPrice = swapExecute.exactOut
+                            ? cache.currentPrice - FullMath.mulDiv(cache.amountOut, 0x1000000000000000000000000, cache.currentLiquidity)
+                            : cache.currentPrice + FullMath.mulDiv(cache.amountIn, 0x1000000000000000000000000, cache.currentLiquidity);
                     // Calculate output of swap
                     // - Δx = Δ(1/√P) · L.
                     cache.amountOut = swapExecute.exactOut
                         ? 0
                         : DyDxMath.getDx(cache.currentLiquidity, cache.currentPrice, swapExecute.newPrice, false);
-                    cache.currentPrice = swapExecute.newPrice;
                     cache.amountIn = swapExecute.exactOut
                         ? DyDxMath.getDx(cache.currentLiquidity, swapExecute.newPrice, cache.currentPrice, false)
                         : 0;
+                    cache.currentPrice = swapExecute.newPrice;
 
                     swapExecute.fee = swapExecute.exactOut
                         ? FullMath.mulDiv(cache.amountIn, swapFee, 1e6 - swapFee)
@@ -159,11 +157,11 @@ library SwapExcecuter {
                     cache.amountOut = swapExecute.exactOut
                         ? cache.amountOut - swapExecute.maxDy
                         : DyDxMath.getDx(cache.currentLiquidity, cache.currentPrice, nextTickPrice, false);
-                    cache.currentPrice = nextTickPrice;
                     cross = true;
                     cache.amountIn = swapExecute.exactOut
                         ? DyDxMath.getDx(cache.currentLiquidity, nextTickPrice, cache.currentPrice, false)
                         : swapExecute.amountIn - swapExecute.maxDy;
+                    cache.currentPrice = nextTickPrice;
                     swapExecute.fee = swapExecute.exactOut
                         ? FullMath.mulDiv(cache.amountIn, swapFee, 1e6 - swapFee)
                         : FullMath.mulDiv(swapExecute.maxDy, swapFee, 1e6 - swapFee);
@@ -173,10 +171,6 @@ library SwapExcecuter {
                 }
             }
         }
-        // console.logUint(cache.amountOut);
-        // console.logUint(cache.currentPrice);
-        // console.logUint(cache.amountIn);
-        // console.logUint(swapExecute.fee);
         return (cache.amountOut, cache.currentPrice, cross, cache.amountIn, swapExecute.fee);
     }
 
