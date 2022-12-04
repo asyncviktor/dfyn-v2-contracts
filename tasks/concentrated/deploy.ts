@@ -35,7 +35,7 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
   const dydxMathMockAddress = "0xd33014715DB9761591327028afeFd21099e4b415";
   const dfynMathMockAddress = "0xA005091A33CafB9702D2870175Ea647046205c86";
   const poolHelperAddress = "0xD836685EC6a285cEd791359123B40087368984fE";
-  const quoterAddress = "0xAa7B9CacE43D3Acd28d0124B2D515BCB5802d985";
+  const quoterAddress = "0xE10982bFB9820A6bb60d96cd8E0fd09140123fa2";
 
   // console.log("----------------------Deploying vault----------------------");
   const vaultContract = await hre.ethers.getContractFactory("Vault");
@@ -128,15 +128,15 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
   // const tickMath = await tickMathContract.deploy();
   // await tickMath.deployed();
   // console.log("tickMath deployed at ", tickMath.address);
-  // const vault=await vaultContract.attach(vaultAddress)
+  const vault = await vaultContract.attach(vaultAddress);
   // console.log("----------------------Whitelisting Manager Contract On Vault-------------------------------");
   // await vault.whitelistMasterContract(concentratedPoolManagerAddress, true);
 
   // console.log("----------------------Whitelisting LimitOrder Manager Contract On Vault-------------------------------");
   // await vault.whitelistMasterContract(limitorderManagerAddress, true);
 
-  // console.log("----------------------Whitelisting Router Contract On Vault-------------------------------");
-  // await vault.whitelistMasterContract(routerAddress, true);
+  console.log("----------------------Whitelisting Router Contract On Vault-------------------------------");
+  await vault.whitelistMasterContract("0xca862A6E6d05Fc17D2d34F0196601654A5a1fFA4", true);
 
   // console.log("----------------------Deploying Concentrated Pool Helper-------------------------------");
   // const ConcentratedLiquidityPoolHelperContract = await hre.ethers.getContractFactory(
@@ -158,33 +158,33 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
   // await dfynMathMock.deployed();
   // console.log(" DfynMathMock deployed at ", dfynMathMock.address);
 
-  contractDetails[chainId] = {
-    weth: wethAddress,
-    vault: vaultAddress,
-    masterDeployer: masterDeployerAddress,
-    dydx: dydxaddress,
-    ticks: tickAddress,
-    swapExcecuter: swapExcecuterAddress,
-    validators: validatorsAddress,
-    poolDeployer: poolDeployerAddress,
-    concentratedpoolmanager: concentratedPoolManagerAddress,
-    limitOrderManager: limitorderManagerAddress,
-    factory: factoryAddress,
-    router: routerAddress,
-    tickMath: tickMathAddress,
-    concentratedLiquidityPoolHelper: concentratedPoolhelperAddress,
-    dydxMath: dydxMathMockAddress,
-    dfynMathMock: dfynMathMockAddress,
-    poolHelper: poolHelperAddress,
-    quoter: quoterAddress,
-    poolInit: poolInitCodeHash,
-  };
-  console.log(contractDetails);
-  try {
-    fs.writeFileSync("contractdetail.json", JSON.stringify(contractDetails));
-  } catch (err) {
-    console.log("error", err);
-  }
+  // contractDetails[chainId] = {
+  //   weth: wethAddress,
+  //   vault: vaultAddress,
+  //   masterDeployer: masterDeployerAddress,
+  //   dydx: dydxaddress,
+  //   ticks: tickAddress,
+  //   swapExcecuter: swapExcecuterAddress,
+  //   validators: validatorsAddress,
+  //   poolDeployer: poolDeployerAddress,
+  //   concentratedpoolmanager: concentratedPoolManagerAddress,
+  //   limitOrderManager: limitorderManagerAddress,
+  //   factory: factoryAddress,
+  //   router: routerAddress,
+  //   tickMath: tickMathAddress,
+  //   concentratedLiquidityPoolHelper: concentratedPoolhelperAddress,
+  //   dydxMath: dydxMathMockAddress,
+  //   dfynMathMock: dfynMathMockAddress,
+  //   poolHelper: poolHelperAddress,
+  //   quoter: quoterAddress,
+  //   poolInit: poolInitCodeHash,
+  // };
+  // console.log(contractDetails);
+  // try {
+  //   fs.writeFileSync("contractdetail.json", JSON.stringify(contractDetails));
+  // } catch (err) {
+  //   console.log("error", err);
+  // }
 });
 
 task("deploytoken").setAction(async function (taskArguments: TaskArguments, hre) {
@@ -214,10 +214,9 @@ task("deployquoter").setAction(async function (taskArguments: TaskArguments, hre
   console.log("----------------------Deploying quoter:----------------------");
   const quoterContract = await hre.ethers.getContractFactory("QuoterV2", {
     libraries: {
-      PoolHelper: "0xDF69Db89FF92b591b666BafA1b28dfCf8BE23780",
+      PoolHelper: "0x7Ddb8f8ed71bc6FD558389B5E18a0A21a29acd4B",
     },
   });
-
   const factory = "0xd3fD03f36F1e490290DEd8f93A098c7C9921AFC7";
   const weth = "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270";
   const quoter = await quoterContract.deploy(factory, weth);
