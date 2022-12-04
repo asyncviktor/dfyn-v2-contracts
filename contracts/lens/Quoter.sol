@@ -6,7 +6,7 @@ import "../libraries/PoolHelper.sol";
 import "../base/PeripheryImmutableState.sol";
 import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/IDfynV2CallBack.sol";
-import "../libraries/Path.sol";
+import "../libraries/PathLib.sol";
 import "../libraries/SafeCast.sol";
 //import "../interfaces/IQuoterV2.sol";
 import "../libraries/CallbackValidation.sol";
@@ -142,7 +142,7 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
 
         uint256 i = 0;
         while (true) {
-            (address tokenIn, address tokenOut, ) = path.decodeFirstPool();
+            (address tokenIn, address tokenOut) = path.decodeFirstPool();
             // console.log("Token addresses in Quoter", tokenIn, tokenOut);
             // the outputs of prior swaps become the inputs to subsequent ones
             Response memory response = quoteExactInputSingle(
