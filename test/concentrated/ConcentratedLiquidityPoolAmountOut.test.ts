@@ -50,7 +50,7 @@ describe("Concentrated Liquidity Product Pool", function () {
   });
 
   describe("Valid actions", async () => {
-    it("Should add liquid.skipy and swap (without crossing)", async () => {
+    it("Should add liquidity and swap (without crossing)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
@@ -530,7 +530,10 @@ describe("Concentrated Liquidity Product Pool", function () {
         // uint256 deadline;
         // uint256 amountOut;
         // uint256 amountInMaximum;
-        let amountInExpected = maxDxNew.add(maxDxNew.mul(10).div(1000000 - 10));
+        let immutable = await pool.getImmutables();
+        const fee = immutable._swapFee;
+        let amountInExpected = maxDxNew.add(maxDxNew.mul(fee).div(BigNumber.from(1000000).sub(fee)));
+        // console.log({ amountInExpected: amountInExpected.toString() })
         let amountInExp = limitOrderdata.amountOut.add(limitOrderdata.amountOut.mul(10).div(1000000 - 10));
         let amountInExpected2 = maxDxNew2.add(maxDxNew2.mul(10).div(1000000 - 10)).add(amountInExpected);
         //console.log("EXPECTED IN", amountInExpected.add(amountInExp).toString())
@@ -550,13 +553,17 @@ describe("Concentrated Liquidity Product Pool", function () {
         //console.log(tokenbalance1.map(x => x.toString()));
         const amountIn = await Dfyn.Instance.router.callStatic.exactOutputSingle(params);
         const tokenbalance2 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
+        const limitFee = await pool.limitOrderFee();
         //console.log(tokenbalance2.map(x => x.toString()));
         let partial = getBigNumber(10)
           .mul(BigNumber.from(2).pow(96))
           .div(limitPrice)
           .mul(BigNumber.from(2).pow(96))
           .div(limitPrice);
-        partial = partial.add(partial.mul(10).div(1000000 - 10));
+        // console.log({ partial: partial.toString() })
+        // console.log({ limitPrice: limitPrice.toString() })
+        partial = partial.add(partial.mul(limitFee).div(BigNumber.from(1000000).sub(limitFee)));
+        // console.log({ partial: partial.toString() })
         expect(amountInExpected.add(partial)).to.be.eq(amountIn);
         // expect(amountInExpected.add(amountInExp)).to.be.eq(amountIn)
         //console.log("EXPECTED IN", amountInExpected.add(amountInExp).toString())
@@ -567,7 +574,8 @@ describe("Concentrated Liquidity Product Pool", function () {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
 
-        let tickSpacing = (await pool.getImmutables())._tickSpacing;
+        let immutable = await pool.getImmutables();
+        let tickSpacing = immutable._tickSpacing;
         let tickAtPrice = await getTickAtCurrentPrice(pool);
         let nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
         let nearestEvenValidTick =
@@ -709,8 +717,10 @@ describe("Concentrated Liquidity Product Pool", function () {
         // address recipient;
         // uint256 deadline;
         // uint256 amountOut;
+        const fee = immutable._swapFee;
         // uint256 amountInMaximum;
-        let amountInExpected = maxDyNew.add(maxDyNew.mul(10).div(1000000 - 10));
+        let amountInExpected = maxDyNew.add(maxDyNew.mul(fee).div(BigNumber.from(1000000).sub(fee)));
+        // console.log(amountInExpected.toString())
         // let amountInExpected2 = maxDxNew2.add(maxDxNew2.mul(10).div(1000000 - 10)).add(amountInExpected)
         //console.log(amountInExpected.toString())
         const tokenbalance1 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
@@ -730,14 +740,15 @@ describe("Concentrated Liquidity Product Pool", function () {
         const amountIn = await Dfyn.Instance.router.callStatic.exactOutputSingle(params);
         const tokenbalance2 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
         //console.log(tokenbalance2.map(x => x.toString()));
-
         let amountInExp = limitOrderdata.amountOut.add(limitOrderdata.amountOut.mul(10).div(1000000 - 10));
+        // console.log(fee.toString())
+        const limitFee = await pool.limitOrderFee();
         let partial = getBigNumber(10)
           .mul(limitPrice)
           .div(BigNumber.from(2).pow(96))
           .mul(limitPrice)
           .div(BigNumber.from(2).pow(96));
-        partial = partial.add(partial.mul(10).div(1000000 - 10));
+        partial = partial.add(partial.mul(limitFee).div(BigNumber.from(1000000).sub(limitFee)));
         expect(amountInExpected.add(partial)).to.be.eq(amountIn);
 
         //console.log(amountIn.toString())

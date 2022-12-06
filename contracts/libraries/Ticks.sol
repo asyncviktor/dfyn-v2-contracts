@@ -312,8 +312,7 @@ library Ticks {
         } else {
             limitOrderTicks[tick].token1Liquidity = token1limitOrderLiquidity;
         }
-
-        limitOrderTicks[tick].isActive = true;
+        if (!limitOrderTicks[tick].isActive) limitOrderTicks[tick].isActive = true;
 
         return (params.tickCount, params.nearestTick);
     }

@@ -54,6 +54,14 @@ interface IPool {
     /// @return finalAmountIn The amount of input tokens that are required from the user if the trade is executed.
     function getAmountIn(bytes calldata data) external view returns (uint256 finalAmountIn);
 
+    function reserve0() external view returns (uint128);
+
+    function reserve1() external view returns (uint128);
+
+    function limitOrderReserve0() external view returns (uint256);
+
+    function limitOrderReserve1() external view returns (uint256);
+
     /// @dev This event must be emitted on all swaps.
     event Swap(address indexed recipient, address indexed tokenIn, address indexed tokenOut, uint256 amountIn, uint256 amountOut);
 
