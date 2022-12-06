@@ -5,6 +5,7 @@ import "@boringcrypto/boring-solidity/contracts/libraries/BoringERC20.sol";
 import "@boringcrypto/boring-solidity/contracts/libraries/BoringRebase.sol";
 import "@boringcrypto/boring-solidity/contracts/BoringBatchable.sol";
 
+import "../interfaces/IFlashLoan.sol";
 import "../interfaces/IWETH.sol";
 import "./MasterContractManager.sol";
 import "../libraries/BoringMath.sol";
@@ -20,15 +21,17 @@ contract Vault is BoringBatchable, MasterContractManager {
     // ************** //
 
     event LogDeposit(IERC20 indexed token, address indexed from, address indexed to, uint256 amount, uint256 share);
+    event WhitelistFee(address indexed whitelistAddress, bool approved);
     event LogWithdraw(IERC20 indexed token, address indexed from, address indexed to, uint256 amount, uint256 share);
     event LogTransfer(IERC20 indexed token, address indexed from, address indexed to, uint256 share);
-
+    event LogFlashLoan(address indexed borrower, IERC20 indexed token, uint256 amount, uint256 feeAmount, address indexed receiver);
     IERC20 private immutable wethToken;
 
     IERC20 private constant USE_ETHEREUM = IERC20(address(0));
 
     uint256 private constant MINIMUM_SHARE_BALANCE = 1000; // To prevent the ratio going off
-
+    uint256 private constant FLASH_LOAN_FEE = 50; // 0.05%
+    uint256 private constant FLASH_LOAN_FEE_PRECISION = 1e5;
     // ***************** //
     // *** VARIABLES *** //
     // ***************** //
@@ -38,6 +41,8 @@ contract Vault is BoringBatchable, MasterContractManager {
 
     // Rebase from amount to share
     mapping(IERC20 => Rebase) public totals;
+    // Whitelist for no flashloan fee
+    mapping(address => bool) public whitelist;
 
     // ******************* //
     // *** CONSTRUCTOR *** //
@@ -269,6 +274,37 @@ contract Vault is BoringBatchable, MasterContractManager {
             emit LogTransfer(token, from, to, shares[i]);
         }
         balanceOf[token][from] = balanceOf[token][from].sub(totalAmount);
+    }
+
+    /// @notice Flashloan ability.
+    /// @param borrower The address of the contract that implements and conforms to `IFlashBorrower` and handles the flashloan.
+    /// @param receiver Address of the token receiver.
+    /// @param token The address of the token to receive.
+    /// @param amount of the tokens to receive.
+    /// @param data The calldata to pass to the `borrower` contract.
+    // F5 - Checks-Effects-Interactions pattern followed? (SWC-107)
+    // F5: Not possible to follow this here, reentrancy has been reviewed
+    // F6 - Check for front-running possibilities, such as the approve function (SWC-114)
+    // F6: Slight grieving possible by withdrawing an amount before someone tries to flashloan close to the full amount.
+    function flashLoan(
+        IFlashBorrower borrower,
+        address receiver,
+        IERC20 token,
+        uint256 amount,
+        bytes calldata data
+    ) public {
+        uint256 fee = whitelist[address(borrower)] ? 0 : amount.mul(FLASH_LOAN_FEE) / FLASH_LOAN_FEE_PRECISION;
+        token.safeTransfer(receiver, amount);
+
+        borrower.onFlashLoan(msg.sender, token, amount, fee, data);
+
+        require(_tokenBalanceOf(token) >= totals[token].addElastic(fee.to128()), "Vault: Wrong amount");
+        emit LogFlashLoan(address(borrower), token, amount, fee, receiver);
+    }
+
+    function whitelistFee(address whitelistAddress, bool approved) external onlyOwner {
+        whitelist[whitelistAddress] = approved;
+        emit WhitelistFee(whitelistAddress, approved);
     }
 
     // Contract should be able to receive ETH deposits to support deposit & skim
