@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 
 import "./TickMath.sol";
 import "./FullMath.sol";
-import "../interfaces/IConcentratedLiquidityPool.sol";
+// import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/ILimitOrder.sol";
 import "hardhat/console.sol";
 
@@ -80,7 +80,7 @@ library Ticks {
 
     function insert(
         mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         uint256 feeGrowthGlobal0,
         uint256 feeGrowthGlobal1,
         uint160 secondsGrowthGlobal,
@@ -100,6 +100,13 @@ library Ticks {
             if (currentLowerLiquidity != 0 || lower == TickMath.MIN_TICK || limitOrderTicks[lower].isActive) {
                 // We are adding liquidity to an existing tick.
                 ticks[lower].liquidity = currentLowerLiquidity + data.amount;
+                if (currentLowerLiquidity == 0 || lower != TickMath.MIN_TICK) {
+                    if (lower <= data.nearestTick) {
+                        ticks[lower].feeGrowthOutside0 = feeGrowthGlobal0;
+                        ticks[lower].feeGrowthOutside1 = feeGrowthGlobal1;
+                        ticks[lower].secondsGrowthOutside = secondsGrowthGlobal;
+                    }
+                }
             } else {
                 // We are inserting a new tick.
                 IConcentratedLiquidityPoolStruct.Tick storage old = ticks[lowerOld];
@@ -137,6 +144,13 @@ library Ticks {
         if (currentUpperLiquidity != 0 || upper == TickMath.MAX_TICK || limitOrderTicks[upper].isActive) {
             // We are adding liquidity to an existing tick.
             ticks[upper].liquidity = currentUpperLiquidity + data.amount;
+            if (currentUpperLiquidity == 0 || upper != TickMath.MAX_TICK) {
+                if (upper <= data.nearestTick) {
+                    ticks[upper].feeGrowthOutside0 = feeGrowthGlobal0;
+                    ticks[upper].feeGrowthOutside1 = feeGrowthGlobal1;
+                    ticks[upper].secondsGrowthOutside = secondsGrowthGlobal;
+                }
+            }
         } else {
             // Inserting a new tick.
             IConcentratedLiquidityPoolStruct.Tick storage old = ticks[upperOld];
@@ -185,7 +199,7 @@ library Ticks {
 
     function remove(
         mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         int24 lower,
         int24 upper,
         uint128 amount,
@@ -241,7 +255,7 @@ library Ticks {
 
     function insertLimitOrderTick(
         mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         ILimitOrderStruct.CreateLImitOrderParams memory params
     ) public returns (uint256, int24) {
         int24 tick = params.tick;
@@ -306,7 +320,7 @@ library Ticks {
 
     function claimLimitOrderTick(
         mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         int24 tick,
         bool zeroForOne,
         uint256 amount,
@@ -347,7 +361,7 @@ library Ticks {
 
     function cancelLimitOrderTick(
         mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         int24 tick,
         bool zeroForOne,
         uint256 amount,
@@ -388,7 +402,7 @@ library Ticks {
     }
 
     function excecuteLimitOrder(
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         ILimitOrderStruct.ExecuteLimitOrderParams memory params,
         uint256 limitOrderLiquidity
     )

@@ -4,13 +4,13 @@ pragma solidity >=0.8.0;
 import "./IConcentratedLiquidityPool.sol";
 
 interface ILimitOrderStruct {
-    struct LimitOrderTickData {
-        uint256 token0Liquidity;
-        uint256 token1Liquidity;
-        uint256 token0Claimable;
-        uint256 token1Claimable;
-        bool isActive;
-    }
+    // struct LimitOrderTickData {
+    //     uint256 token0Liquidity;
+    //     uint256 token1Liquidity;
+    //     uint256 token0Claimable;
+    //     uint256 token1Claimable;
+    //     bool isActive;
+    // }
 
     struct CreateLImitOrderParams {
         int24 tick;
@@ -57,7 +57,7 @@ interface ILimitOrderStruct {
 }
 
 interface ILimitOrder {
-    function limitOrderTicks(int24 _tick) external view returns (ILimitOrderStruct.LimitOrderTickData memory);
+    function limitOrderTicks(int24 _tick) external view returns (IConcentratedLiquidityPoolStruct.LimitOrderTickData memory);
 
     function updateLimitOrderFee(uint24 _barFee) external;
 

@@ -3,11 +3,10 @@
 pragma solidity >=0.8.0;
 
 import "./LimitOrderToken.sol";
-import "../../interfaces/IConcentratedLiquidityPool.sol";
 import "../../interfaces/IMasterDeployer.sol";
-import "../../interfaces/IConcentratedLiquidityPoolManager.sol";
 import "../../interfaces/ILimitOrder.sol";
 import "../../interfaces/IVaultMinimal.sol";
+import "../../libraries/Ticks.sol";
 
 contract LimitOrderManager is ILimitOrderStruct {
     LimitOrderToken public limitOrderToken;
@@ -54,15 +53,20 @@ contract LimitOrderManager is ILimitOrderStruct {
         require(amountIn != 0, "Amount:Zero");
         cachedPool = address(pool);
         cachedMsgSender = msg.sender;
-        pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne);
+
+        (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks();
         uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick);
+
+        pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne);
         uint256 amountOut;
         if (zeroForOne) {
+            require(sqrtpriceX96 > currentPoolPrice, "ISO");
             // amountOut = (amountIn * price) / 10**12;
             // amountOut = FullMath.mulDiv(amountIn, price, 10**12);
             amountOut = FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96);
             amountOut = FullMath.mulDiv(amountOut, sqrtpriceX96, 2**96);
         } else {
+            require(sqrtpriceX96 < currentPoolPrice, "IBO");
             // amountOut = (amountIn * 10**12) / price;
             amountOut = FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96);
             amountOut = FullMath.mulDiv(amountOut, 2**96, sqrtpriceX96);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 pragma solidity >=0.8.0;
-import "../interfaces/IConcentratedLiquidityPool.sol";
+// import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/ILimitOrder.sol";
 import "./DyDxMath.sol";
 
@@ -186,7 +186,7 @@ library SwapExcecuter {
 
     function _executeLimitOrder(
         ILimitOrderStruct.ExecuteLimitOrderParams memory data,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks
     ) external returns (ExecuteLimitResponse memory response) {
         uint256 limitOrderLiquidity = data.zeroForOne
             ? limitOrderTicks[data.tick].token1Liquidity
