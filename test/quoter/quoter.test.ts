@@ -92,10 +92,10 @@ describe("Concentrated Liquidity Product Pool", function () {
 
         console.log("Token addresses in Test", token0, token1);
 
-        const deployData = defaultAbiCoder.encode(
-          ["bool", "address", "bool", "uint256"],
-          [false, defaultAddress, true, getBigNumber(5)]
-        );
+        // const deployData = defaultAbiCoder.encode(
+        //   ["bool", "address", "bool", "uint256"],
+        //   [false, defaultAddress, true, getBigNumber(5)]
+        // );
 
         //console.log(pack(["address","address"],[token0,token1]));
 
@@ -107,14 +107,22 @@ describe("Concentrated Liquidity Product Pool", function () {
         //   initializedTicksCrossed: quote.initializedTicksCrossed,
         //   gasEstimate: quote.gasEstimate.toString(),
         // });
-
-        const quote = await Dfyn.Instance.quoter.callStatic.quoteExactInput(path, deployData);
+        // abi.encode(zeroForOne, recipient, unWrapVault, amountIn.toInt256())
+        // path string
+        const quote = await Dfyn.Instance.quoter.callStatic.quoteExactInput(path, getBigNumber(5));
+        const quoteOut = await Dfyn.Instance.quoter.callStatic.quoteExactOutput(path, getBigNumber(5));
 
         console.log({
           amountOut: quote.amountOut.toString(),
-          sqrtPriceX96After: quote.sqrtPriceX96AfterList,
-          initializedTicksCrossed: quote.initializedTicksCrossedList,
+          sqrtPriceX96After: quote.sqrtPriceX96AfterList.toString(),
+          initializedTicksCrossed: quote.initializedTicksCrossedList.toString(),
           gasEstimate: quote.gasEstimate.toString(),
+        });
+        console.log({
+          amountOut: quoteOut.amountIn.toString(),
+          sqrtPriceX96After: quoteOut.sqrtPriceX96AfterList.toString(),
+          initializedTicksCrossed: quoteOut.initializedTicksCrossedList.toString(),
+          gasEstimate: quoteOut.gasEstimate.toString(),
         });
       }
     });

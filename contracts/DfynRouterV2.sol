@@ -11,7 +11,7 @@ import "./interfaces/IDfynRouterV2.sol";
 import "./abstract/Multicall.sol";
 import "./abstract/RouterValidation.sol";
 import "./abstract/SelfPermit.sol";
-import "./libraries/Path.sol";
+import "./libraries/PathLib.sol";
 import "./libraries/SafeCast.sol";
 import "./libraries/TransferHelper.sol";
 import "./libraries/PoolHelper.sol";
@@ -78,12 +78,13 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         bool isExactInput,
         bool unWrapVault,
         uint256 amountIn,
+        uint256 amountOut,
         bytes calldata _data
     ) external override {
         SwapCallbackData memory data = abi.decode(_data, (SwapCallbackData));
         (address tokenIn, address tokenOut) = data.path.decodeFirstPool();
         CallbackValidation.verifyCallback(poolDeployer, tokenIn, tokenOut);
-
+        require(amountIn > 0 && amountOut > 0, "Amount cannot be zero");
         if (isExactInput) {
             vault.transfer(tokenIn, data.payer, msg.sender, amountIn);
         } else {

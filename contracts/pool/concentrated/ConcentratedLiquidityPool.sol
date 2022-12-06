@@ -443,7 +443,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
         }
 
-        IDfynCallBack(msg.sender).swapCallBack(cache.exactIn, unwrapVault, amountIn, path);
+        IDfynCallBack(msg.sender).swapCallBack(cache.exactIn, unwrapVault, amountIn, amountOut, path);
 
         require(
             amountIn ==

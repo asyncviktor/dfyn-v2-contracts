@@ -67,6 +67,7 @@ interface IDfynRouterV2 {
         bool isExactInput,
         bool unwrapVault,
         uint256 amountIn,
+        uint256 amountOut,
         bytes calldata data
     ) external;
 }
