@@ -52,6 +52,7 @@
     "testOnly": "hardhat test",
     "amountouttest": "hardhat test test/concentrated/ConcentratedLiquidityPoolAmountOut.test.ts",
     "limitordertest": "hardhat test test/limitOrder/limitOrder.test.ts",
+    "farmtest": "hardhat test test/farm/farm.test.ts",
     "quotertest": "hardhat test test/quoter/quoter.test.ts",
     "pricetest": "hardhat test test/limitOrder/priceTest.test.ts",
     "test:debug": "mocha --inspect-brk",

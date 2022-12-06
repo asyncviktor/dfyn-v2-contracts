@@ -6,9 +6,10 @@ import "../libraries/Ticks.sol";
 import "../interfaces/IVaultMinimal.sol";
 import "../interfaces/IConcentratedLiquidityPool.sol";
 import {IConcentratedLiquidityPoolManager as IPoolManager} from "../interfaces/IConcentratedLiquidityPoolManager.sol";
+import "hardhat/console.sol";
 
 /// @notice Dfyns Concentrated Liquidity Pool periphery contract that combines non-fungible position management and staking.
-contract ConcentratedLiquidityPoolStaker {
+contract Farm {
     event AddIncentive(IConcentratedLiquidityPool indexed pool, uint256 indexed incentiveId, address indexed rewardToken);
     event Subscribe(uint256 indexed positionId, uint256 indexed incentiveId);
     event ClaimReward(uint256 indexed positionId, uint256 indexed incentiveId, address indexed recipient, uint96 amount);
@@ -85,6 +86,7 @@ contract ConcentratedLiquidityPoolStaker {
             Incentive memory incentive = incentives[pool][incentiveId[i]];
             Stake storage stake = stakes[positionId][incentiveId[i]];
             require(stake.secondsGrowthInsideLast == 0, "SUBSCRIBED");
+            // console.log(incentive.endTime);
             require(block.timestamp >= incentive.startTime && block.timestamp < incentive.endTime, "INACTIVE_INCENTIVE");
             stakes[positionId][incentiveId[i]] = stakeData;
             emit Subscribe(positionId, incentiveId[i]);
@@ -135,7 +137,8 @@ contract ConcentratedLiquidityPoolStaker {
     function getReward(uint256 positionId, uint256 incentiveId) public view returns (uint256 rewards, uint256 secondsInside) {
         IPoolManager.Position memory position = poolManager.positions(positionId);
         IConcentratedLiquidityPool pool = position.pool;
-        Incentive memory incentive = incentives[pool][positionId];
+        Incentive memory incentive = incentives[pool][incentiveId];
+        // console.log(incentive.rewardsUnclaimed);
         Stake memory stake = stakes[positionId][incentiveId];
         if (stake.timestamp > 0) {
             uint256 secondsGrowth = rangeSecondsInside(pool, position.lower, position.upper) - stake.secondsGrowthInsideLast;
