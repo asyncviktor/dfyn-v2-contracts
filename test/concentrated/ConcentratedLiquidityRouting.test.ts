@@ -11,6 +11,7 @@ import {
 import { getBigNumber } from "../utilities";
 import { Dfyn } from "../harness/Dfyn";
 import { createCLRPool } from "../router/helpers/createCLRPool";
+import { BigNumber } from "@ethersproject/bignumber";
 
 let dfyn: Dfyn;
 let defaultAddress: string;
@@ -34,7 +35,8 @@ describe("Concentrated Pool Routing", async () => {
     for (const pool of dfyn.concentratedPools) {
       helper.reset();
 
-      const tickSpacing = (await pool.getImmutables())._tickSpacing;
+      const immutables = await pool.getImmutables();
+      const tickSpacing = immutables._tickSpacing;
       const tickAtPrice = await getTickAtCurrentPrice(pool);
       const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
       const nearestEvenValidTick =
@@ -76,7 +78,7 @@ describe("Concentrated Pool Routing", async () => {
       const out = parseInt(swapTx.output.toString());
       // console.log("0 in", maxDx.toString(), 'out', out, "pred", predictedOutput[0],
       //   Math.abs(out/predictedOutput[0]-1));
-      expect(Math.abs(out / predictedOutput.out - 1)).lessThan(1e-4);
+      expect(Math.abs(out / predictedOutput.out - 1)).lessThan(1e-12);
 
       const routePool2 = await createCLRPool(pool);
       const predictedOutput2 = routePool2.calcOutByIn(parseInt(swapTx.output.toString()), false);
@@ -92,7 +94,7 @@ describe("Concentrated Pool Routing", async () => {
       const out2 = parseInt(swapTx2.output.toString());
       // console.log("1 in", swapTx.output.toString(), 'out', out2, "pred", predictedOutput2[0],
       //   Math.abs(out2/predictedOutput2[0]-1));
-      expect(Math.abs(out2 / predictedOutput2.out - 1)).lessThan(1e-4);
+      expect(Math.abs(out2 / predictedOutput2.out - 1)).lessThan(1e-12);
     }
   });
 
@@ -142,7 +144,7 @@ describe("Concentrated Pool Routing", async () => {
       const out = parseInt(swapTx.output.toString());
       // console.log("0 in", maxDx.toString(), 'out', out, "pred", predictedOutput[0],
       //   Math.abs(out/predictedOutput[0]-1));
-      expect(Math.abs(out / predictedOutput.out - 1)).lessThan(1e-4);
+      expect(Math.abs(out / predictedOutput.out - 1)).lessThan(1e-12);
 
       const routePool2 = await createCLRPool(pool);
       const predictedOutput2 = routePool2.calcOutByIn(parseInt(swapTx.output.toString()), false);
@@ -158,7 +160,7 @@ describe("Concentrated Pool Routing", async () => {
       const out2 = parseInt(swapTx2.output.toString());
       // console.log("1 in", swapTx.output.toString(), 'out', out2, "pred", predictedOutput2[0],
       //   Math.abs(out2/predictedOutput2[0]-1));
-      expect(Math.abs(out2 / predictedOutput2.out - 1)).lessThan(1e-4);
+      expect(Math.abs(out2 / predictedOutput2.out - 1)).lessThan(1e-12);
     }
   });
 
@@ -219,7 +221,7 @@ describe("Concentrated Pool Routing", async () => {
       const out = parseInt(swapTx.output.toString());
       // console.log("0 in", maxDy.toString(), 'out', out, "pred", predictedOutput[0],
       //   Math.abs(out/predictedOutput[0]-1));
-      expect(Math.abs(out / predictedOutput.out - 1)).lessThan(1e-4);
+      expect(Math.abs(out / predictedOutput.out - 1)).lessThan(1e-12);
 
       const routePool2 = await createCLRPool(pool);
       const predictedOutput2 = routePool2.calcOutByIn(out, true);
@@ -235,7 +237,7 @@ describe("Concentrated Pool Routing", async () => {
       const out2 = parseInt(swapTx2.output.toString());
       // console.log("1 in", out, 'out', out2, "pred", predictedOutput2[0],
       //   Math.abs(out2/predictedOutput2[0]-1));
-      expect(Math.abs(out2 / predictedOutput2.out - 1)).lessThan(1e-4);
+      expect(Math.abs(out2 / predictedOutput2.out - 1)).lessThan(1e-12);
     }
   });
 
@@ -294,7 +296,7 @@ describe("Concentrated Pool Routing", async () => {
       const out = parseInt(swapTx.output.toString());
       // console.log("0 in", maxDy.toString(), 'out', out, "pred", predictedOutput[0],
       //   Math.abs(out/predictedOutput[0]-1));
-      expect(Math.abs(out / predictedOutput.out - 1)).lessThan(1e-4);
+      expect(Math.abs(out / predictedOutput.out - 1)).lessThan(1e-12);
 
       const routePool2 = await createCLRPool(pool);
       const predictedOutput2 = routePool2.calcOutByIn(out, true);
@@ -310,7 +312,7 @@ describe("Concentrated Pool Routing", async () => {
       const out2 = parseInt(swapTx2.output.toString());
       // console.log("1 in", out, 'out', out2, "pred", predictedOutput2[0],
       //   Math.abs(out2/predictedOutput2[0]-1));
-      expect(Math.abs(out2 / predictedOutput2.out - 1)).lessThan(1e-4);
+      expect(Math.abs(out2 / predictedOutput2.out - 1)).lessThan(1e-12);
     }
   });
 });

@@ -78,6 +78,13 @@ library SwapExcecuter {
                             swapExecute.newPrice = uint160(
                                 UnsafeMath.divRoundingUp(liquidityPadded, liquidityPadded / cache.currentPrice + cache.amountIn)
                             );
+                        } else if (
+                            !(cache.currentPrice < swapExecute.newPrice && swapExecute.newPrice <= nextTickPrice) && swapExecute.exactOut
+                        ) {
+                            // Overflow. We use a modified version of the formula.
+                            swapExecute.newPrice = uint160(
+                                UnsafeMath.divRoundingUp(liquidityPadded, liquidityPadded / cache.currentPrice - cache.amountOut)
+                            );
                         }
                     }
                     // Based on the price difference calculate the output of th swap: Δy = Δ√P · L.

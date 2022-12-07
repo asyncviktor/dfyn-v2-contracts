@@ -4,25 +4,15 @@ import { ethers, network } from "hardhat";
 import {
   addLiquidityViaManager,
   _addLiquidityViaManager,
-  removeLiquidityViaManager,
-  collectFees,
-  collectProtocolFee,
   getDx,
   getDy,
   getTickAtCurrentPrice,
   LinkedListHelper,
-  swapViaRouter,
-  TWO_POW_128,
 } from "../harness/Concentrated";
 import { getBigNumber, customError } from "../utilities";
+import { createCLRPool } from "../router/helpers/createCLRPool";
 import { Dfyn } from "../harness/Dfyn";
-import {
-  CreateLimitOrderViaManager,
-  ClaimLimitOrderViaManager,
-  CancelLimitOrderViaManager,
-  collectLimitOrderFee,
-  updateLimitOrderFee,
-} from "../harness/LimitOrder";
+import { CreateLimitOrderViaManager } from "../harness/LimitOrder";
 import { findUpperValidTick, findUpperAndLower, findLowerValidTick } from "../utilities/ticklogics";
 describe("Concentrated Liquidity Product Pool", function () {
   let _snapshotId: string;
@@ -118,6 +108,9 @@ describe("Concentrated Liquidity Product Pool", function () {
         // address recipient;
         // uint256 deadline;
         // uint256 amountOut;
+        const routePool = await createCLRPool(pool);
+        const predictedInput = routePool.calcInByOut(parseInt(getBigNumber(10).toString()), true);
+        // console.log(predictedInput.inp.toString())
         // uint256 amountInMaximum;
         const params = {
           unWrapVault: false,
@@ -129,10 +122,12 @@ describe("Concentrated Liquidity Product Pool", function () {
           amountInMaximum: getBigNumber(1000),
         };
         // //console.log(tokens)
-        // //console.log(params)
+        // console.log(params)
         const tokenbalance1 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
         //console.log(tokenbalance1.map(x => x.toString()));
-        const amountIn = await Dfyn.Instance.router.exactOutputSingle(params);
+        const amountIn = await Dfyn.Instance.router.callStatic.exactOutputSingle(params);
+        // console.log({ amountIn: amountIn.toString() })
+        expect(Math.abs(parseInt(amountIn.toString()) / predictedInput.inp - 1)).lessThan(1e-12);
         const tokenbalance2 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
         //console.log(tokenbalance2.map(x => x.toString()));
 
@@ -227,6 +222,8 @@ describe("Concentrated Liquidity Product Pool", function () {
         //   inAmount: swapTx.output,
         //   recipient: defaultAddress,
         // });
+        const routePool = await createCLRPool(pool);
+        const predictedInput = routePool.calcInByOut(parseInt(maxDyNew.add(100000).toString()), true);
 
         const tokens = await pool.getAssets();
         // bool unWrapVault;
@@ -253,7 +250,8 @@ describe("Concentrated Liquidity Product Pool", function () {
         // //console.log(tokens)
         // //console.log(params)
         //console.log(tokenbalance1.map(x => x.toString()));
-        const amountIn = await Dfyn.Instance.router.exactOutputSingle(params);
+        const amountIn = await Dfyn.Instance.router.callStatic.exactOutputSingle(params);
+        expect(Math.abs(parseInt(amountIn.toString()) / predictedInput.inp - 1)).lessThan(1e-12);
         const tokenbalance2 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
         //console.log(tokenbalance2.map(x => x.toString()));
 
@@ -364,6 +362,9 @@ describe("Concentrated Liquidity Product Pool", function () {
         // uint256 amountOut;
         // uint256 amountInMaximum;
         let amountInExpected = maxDyNew.add(maxDyNew.mul(10).div(1000000 - 10));
+        const routePool = await createCLRPool(pool);
+        const predictedInput = routePool.calcInByOut(parseInt(maxDxNew.add(10).toString()), false);
+
         // let amountInExpected2 = maxDxNew2.add(maxDxNew2.mul(10).div(1000000 - 10)).add(amountInExpected)
         //console.log(amountInExpected.toString())
         const tokenbalance1 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
@@ -380,7 +381,8 @@ describe("Concentrated Liquidity Product Pool", function () {
         // //console.log(tokens)
         // //console.log(params)
         //console.log(tokenbalance1.map(x => x.toString()));
-        const amountIn = await Dfyn.Instance.router.exactOutputSingle(params);
+        const amountIn = await Dfyn.Instance.router.callStatic.exactOutputSingle(params);
+        expect(Math.abs(parseInt(amountIn.toString()) / predictedInput.inp - 1)).lessThan(1e-12);
         const tokenbalance2 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
         //console.log(tokenbalance2.map(x => x.toString()));
 
