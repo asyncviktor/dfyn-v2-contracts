@@ -5,8 +5,7 @@ pragma solidity >=0.8.0;
 import "./IVaultMinimal.sol";
 import "./IMasterDeployer.sol";
 
-import "./ILimitOrder.sol";
-import "../libraries/Ticks.sol";
+// import "./ILimitOrder.sol";
 
 /// @notice Dfyn's concentrated liquidity pool contract Structs.
 interface IConcentratedLiquidityPoolStruct {
@@ -17,7 +16,6 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 feeGrowthOutside0; // Per unit of liquidity.
         uint256 feeGrowthOutside1;
         uint160 secondsGrowthOutside;
-        bool isActive;
     }
     struct InsertTickParams {
         uint128 amount;
@@ -71,6 +69,14 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 maxDx;
         uint256 maxDy;
         uint256 newPrice;
+    }
+
+    struct LimitOrderTickData {
+        uint256 token0Liquidity;
+        uint256 token1Liquidity;
+        uint256 token0Claimable;
+        uint256 token1Claimable;
+        bool isActive;
     }
 }
 
@@ -139,7 +145,7 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
 
     function getSecondsGrowthAndLastObservation() external view returns (uint160 _secondGrowthGlobal, uint32 _lastObservation);
 
-    function limitOrderTicks(int24 _tick) external view returns (ILimitOrderStruct.LimitOrderTickData memory);
+    function limitOrderTicks(int24 _tick) external view returns (LimitOrderTickData memory);
 
     // function updateLimitOrderFee(uint24 _barFee) external;
 

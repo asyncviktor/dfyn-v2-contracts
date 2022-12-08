@@ -5,8 +5,8 @@ pragma abicoder v2;
 import "../libraries/PoolHelper.sol";
 import "../base/PeripheryImmutableState.sol";
 import "../interfaces/IConcentratedLiquidityPool.sol";
-import "../interfaces/IDfynV2CallBack.sol";
-import "../libraries/Path.sol";
+import "../interfaces/IDfynCallBack.sol";
+import "../libraries/PathLib.sol";
 import "../libraries/SafeCast.sol";
 //import "../interfaces/IQuoterV2.sol";
 import "../libraries/CallbackValidation.sol";
@@ -21,16 +21,19 @@ import "hardhat/console.sol";
 /// @notice Allows getting the expected amount out or amount in for a given swap without executing the swap
 /// @dev These functions are not gas efficient and should _not_ be called on chain. Instead, optimistically execute
 /// the swap and check the amounts in the callback.
-contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
+contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
     using PathLib for bytes;
     using SafeCast for uint256;
 
     //   using PoolTicksCounter for IConcentratedLiquidityPool;
+    uint256 private amountOutCached;
 
-    constructor(address _factory, address _WETH9) PeripheryImmutableState(_factory, _WETH9) {}
+    constructor(address _factory, address _WETH9) PeripheryImmutableState(_factory, _WETH9) {
+        // console.log("Calling constructor");
+    }
 
     struct Response {
-        uint256 amountOut;
+        uint256 amount;
         uint160 sqrtPriceX96After;
         uint32 initializedTicksCrossed;
         uint256 gasEstimate;
@@ -41,26 +44,39 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         return IConcentratedLiquidityPool(PoolHelper.computeAddress(factory, tokenIn, tokenOut));
     }
 
-    ///@inheritdoc IDfynV2CallBack
+    ///@inheritdoc IDfynCallBack
     function swapCallBack(
-        address _pool,
-        address tokenIn,
-        address tokenOut,
-        uint256 amountOut
+        bool isExactInput,
+        bool unWrapVault,
+        uint256 amountIn,
+        uint256 amountOut,
+        bytes calldata path
     ) external view override {
+        (address tokenIn, address tokenOut) = path.decodeFirstPool();
         if (tokenIn > tokenOut) (tokenIn, tokenOut) = (tokenOut, tokenIn);
         CallbackValidation.verifyCallback(factory, tokenIn, tokenOut);
-        IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(_pool);
-        //address pooladdr = address(pool);
+        IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
+        require(unWrapVault);
         (uint160 sqrtPriceX96After, ) = pool.getPriceAndNearestTicks();
 
         int24 tickAfter = TickMath.getTickAtSqrtRatio(sqrtPriceX96After);
-        assembly {
-            let ptr := mload(0x40)
-            mstore(ptr, amountOut)
-            mstore(add(ptr, 0x20), sqrtPriceX96After)
-            mstore(add(ptr, 0x40), tickAfter)
-            revert(ptr, 96)
+        if (isExactInput) {
+            assembly {
+                let ptr := mload(0x40)
+                mstore(ptr, amountOut)
+                mstore(add(ptr, 0x20), sqrtPriceX96After)
+                mstore(add(ptr, 0x40), tickAfter)
+                revert(ptr, 96)
+            }
+        } else {
+            if (amountOutCached != 0) require(amountOut == amountOutCached);
+            assembly {
+                let ptr := mload(0x40)
+                mstore(ptr, amountIn)
+                mstore(add(ptr, 0x20), sqrtPriceX96After)
+                mstore(add(ptr, 0x40), tickAfter)
+                revert(ptr, 96)
+            }
         }
     }
 
@@ -99,7 +115,7 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
 
         initializedTicksCrossed = TickCounter.countTicks(pool, tickBefore, tickAfter);
         Response memory response = Response({
-            amountOut: amount,
+            amount: amount,
             sqrtPriceX96After: sqrtPriceX96After,
             initializedTicksCrossed: initializedTicksCrossed,
             gasEstimate: gasEstimate
@@ -115,6 +131,7 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         bytes memory path
     ) public returns (Response memory response) {
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
+        // console.log("Pool address in Quoter: ", address(pool));
         // IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(params.pool);
         // params.zeroForOne = tokenIn < tokenOut;
         uint256 gasBefore = gasleft();
@@ -124,11 +141,7 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         }
     }
 
-    function quoteExactInput(
-        bytes memory path,
-        bytes calldata data,
-        uint256 amountIn
-    )
+    function quoteExactInput(bytes memory path, uint256 amountIn)
         public
         returns (
             uint256 amountOut,
@@ -145,11 +158,18 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
         while (true) {
             {
                 (address tokenIn, address tokenOut) = path.decodeFirstPool();
+                // console.log("Token addresses in Quoter", tokenIn, tokenOut);
                 // the outputs of prior swaps become the inputs to subsequent ones
-                Response memory response = quoteExactInputSingle(tokenIn, tokenOut, data, path);
+                // bool zeroForOne = tokenIn < tokenOut;
+                Response memory response = quoteExactInputSingle(
+                    tokenIn,
+                    tokenOut,
+                    abi.encode(tokenIn < tokenOut, address(this), true, amountIn.toInt256()),
+                    path
+                );
                 sqrtPriceX96AfterList[i] = response.sqrtPriceX96After;
                 initializedTicksCrossedList[i] = response.initializedTicksCrossed;
-                amountIn = response.amountOut;
+                amountIn = response.amount;
                 gasEstimate += response.gasEstimate;
                 unchecked {
                     i++;
@@ -158,6 +178,62 @@ contract QuoterV2 is IDfynV2CallBack, IDfynRouter, PeripheryImmutableState {
                 // decide whether to continue or terminate
                 if (!path.hasMultiplePools()) return (amountIn, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
                 path = path.skipToken();
+            }
+        }
+    }
+
+    function quoteExactOutputSingle(
+        address tokenIn,
+        address tokenOut,
+        bytes memory params,
+        bytes memory path
+    ) public returns (Response memory response) {
+        IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
+        // console.log("Pool address in Quoter: ", address(pool));
+        // IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(params.pool);
+        // params.zeroForOne = tokenIn < tokenOut;
+        uint256 gasBefore = gasleft();
+        try IPool(address(pool)).swap(params, path) {} catch (bytes memory reason) {
+            uint256 gasEstimate = gasBefore - gasleft();
+            response = handleRevert(reason, pool, gasEstimate);
+        }
+    }
+
+    function quoteExactOutput(bytes memory path, uint256 amountOut)
+        public
+        returns (
+            uint256 amountIn,
+            uint160[] memory sqrtPriceX96AfterList,
+            uint32[] memory initializedTicksCrossedList,
+            uint256 gasEstimate
+        )
+    {
+        sqrtPriceX96AfterList = new uint160[](path.numPools());
+        initializedTicksCrossedList = new uint32[](path.numPools());
+
+        uint256 i = 0;
+        while (true) {
+            (address tokenOut, address tokenIn) = path.decodeFirstPool();
+            amountOutCached = amountOut;
+            // the inputs of prior swaps become the outputs of subsequent ones
+            Response memory response = quoteExactOutputSingle(
+                tokenIn,
+                tokenOut,
+                abi.encode(tokenIn < tokenOut, address(this), true, -amountOut.toInt256()),
+                path
+            );
+
+            sqrtPriceX96AfterList[i] = response.sqrtPriceX96After;
+            initializedTicksCrossedList[i] = response.initializedTicksCrossed;
+            amountOut = response.amount;
+            gasEstimate += response.gasEstimate;
+            i++;
+
+            // decide whether to continue or terminate
+            if (path.hasMultiplePools()) {
+                path = path.skipToken();
+            } else {
+                return (amountOut, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
             }
         }
     }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 pragma solidity >=0.8.0;
-import "../interfaces/IConcentratedLiquidityPool.sol";
+// import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/ILimitOrder.sol";
 import "./DyDxMath.sol";
 
@@ -10,19 +10,6 @@ import "./FeeHandler.sol";
 import "hardhat/console.sol";
 
 library SwapExcecuter {
-    // 	address constant CONSOLE_ADDRESS = address(0x000000000000000000636F6e736F6c652e6c6f67);
-
-    // function _sendLogPayload(bytes memory payload) private view {
-    // 	uint256 payloadLength = payload.length;
-    // 	address consoleAddress = CONSOLE_ADDRESS;
-    // 	assembly {
-    // 		let payloadStart := add(payload, 32)
-    // 		let r := staticcall(gas(), consoleAddress, payloadStart, payloadLength, 0, 0)
-    // 	}
-    // }
-    // function logUintt(uint p0) internal view {
-    // 	_sendLogPayload(abi.encodeWithSignature("log(uint)", p0));
-    // }
     function _executeConcentrateLiquidity(
         IConcentratedLiquidityPool.SwapCache memory cache,
         bool zeroForOne,
@@ -31,7 +18,7 @@ library SwapExcecuter {
         uint24 swapFee
     )
         external
-        view
+        pure
         returns (
             uint256,
             uint256,
@@ -90,6 +77,13 @@ library SwapExcecuter {
                             // Overflow. We use a modified version of the formula.
                             swapExecute.newPrice = uint160(
                                 UnsafeMath.divRoundingUp(liquidityPadded, liquidityPadded / cache.currentPrice + cache.amountIn)
+                            );
+                        } else if (
+                            !(cache.currentPrice < swapExecute.newPrice && swapExecute.newPrice <= nextTickPrice) && swapExecute.exactOut
+                        ) {
+                            // Overflow. We use a modified version of the formula.
+                            swapExecute.newPrice = uint160(
+                                UnsafeMath.divRoundingUp(liquidityPadded, liquidityPadded / cache.currentPrice - cache.amountOut)
                             );
                         }
                     }
@@ -199,7 +193,7 @@ library SwapExcecuter {
 
     function _executeLimitOrder(
         ILimitOrderStruct.ExecuteLimitOrderParams memory data,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks
     ) external returns (ExecuteLimitResponse memory response) {
         uint256 limitOrderLiquidity = data.zeroForOne
             ? limitOrderTicks[data.tick].token1Liquidity

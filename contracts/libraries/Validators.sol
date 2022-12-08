@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma solidity >=0.8.0;
-import "../interfaces/IConcentratedLiquidityPool.sol";
+// import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/ILimitOrder.sol";
+import "../libraries/Ticks.sol";
 
 library Validators {
     error Locked();
@@ -22,7 +23,7 @@ library Validators {
 
     function _ensureValidLimitOrderTick(
         mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
-        mapping(int24 => ILimitOrderStruct.LimitOrderTickData) storage limitOrderTicks,
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         uint24 tickSpacing,
         int24 _limitOrderTick,
         int24 lowerOld,

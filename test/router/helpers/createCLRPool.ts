@@ -1,4 +1,4 @@
-import { CLRPool, CLTick } from "@sushiswap/tines";
+import { CLRPool, CLTick, RToken } from "dfyn-tines";
 import { ConcentratedLiquidityPool } from "../../../types";
 
 const priceBase = Math.pow(2, 96);
@@ -10,11 +10,13 @@ export async function createCLRPool(pool: ConcentratedLiquidityPool): Promise<CL
   const token0 = {
     name: _token0,
     address: _token0,
-  };
+    symbol: "Token",
+  } as RToken;
   const token1 = {
     name: _token1,
     address: _token1,
-  };
+    symbol: "Token",
+  } as RToken;
   const [reserve0, reserve1] = await pool.getReserves();
   const [sqrtPrice, nearestTickIndex] = await pool.getPriceAndNearestTicks();
   const liquidity = parseInt((await pool.liquidity()).toString());
@@ -29,7 +31,7 @@ export async function createCLRPool(pool: ConcentratedLiquidityPool): Promise<CL
     if (tickIndex === tick.nextTick) break;
     tickIndex = tick.nextTick;
   }
-
+  // constructor(address: string, token0: RToken, token1: RToken, fee: number, tickSpacing: number, reserve0: BigNumber, reserve1: BigNumber, liquidity: number, sqrtPrice: number, nearestTick: number, ticks: CLTick[]);
   return new CLRPool(
     address,
     token0,

@@ -7,6 +7,7 @@ interface IDfynCallBack {
         bool isExactInput,
         bool unWrapVault,
         uint256 amountIn,
+        uint256 amountOut,
         bytes calldata data
     ) external;
 }

@@ -100,6 +100,7 @@
     "chai": "^4.3.6",
     "cross-env": "^7.0.3",
     "decimal.js": "^10.3.1",
+    "dfyn-tines": "^1.0.1",
     "dotenv": "^10.0.0",
     "eip-712": "^0.4.3",
     "ethereum-waffle": "^3.4.0",

@@ -11,7 +11,7 @@ import "./interfaces/IDfynRouterV2.sol";
 import "./abstract/Multicall.sol";
 import "./abstract/RouterValidation.sol";
 import "./abstract/SelfPermit.sol";
-import "./libraries/Path.sol";
+import "./libraries/PathLib.sol";
 import "./libraries/SafeCast.sol";
 import "./libraries/TransferHelper.sol";
 import "./libraries/PoolHelper.sol";
@@ -21,8 +21,6 @@ import {Transfer} from "./libraries/Transfer.sol";
 import {IVaultMinimal} from "./interfaces/IVaultMinimal.sol";
 import {IMasterDeployer} from "./interfaces/IMasterDeployer.sol";
 import {IWETH9} from "./interfaces/IWETH9.sol";
-
-import "hardhat/console.sol";
 
 /// @title Dfyn V2 Swap Router
 contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation {
@@ -80,11 +78,13 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         bool isExactInput,
         bool unWrapVault,
         uint256 amountIn,
+        uint256 amountOut,
         bytes calldata _data
     ) external override {
         SwapCallbackData memory data = abi.decode(_data, (SwapCallbackData));
         (address tokenIn, address tokenOut) = data.path.decodeFirstPool();
         CallbackValidation.verifyCallback(poolDeployer, tokenIn, tokenOut);
+        require(amountIn > 0 && amountOut > 0, "Amount cannot be zero");
         if (isExactInput) {
             vault.transfer(tokenIn, data.payer, msg.sender, amountIn);
         } else {
@@ -144,8 +144,10 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         external
         payable
         override
-        checkDeadline(params.deadline)
-        returns (uint256 amountOut)
+        returns (
+            // checkDeadline(params.deadline)
+            uint256 amountOut
+        )
     {
         address payer = msg.sender; // msg.sender pays for the first hop
 
@@ -187,7 +189,9 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         if (recipient == address(0)) recipient = address(this);
 
         (address tokenOut, address tokenIn) = data.path.decodeFirstPool();
+
         bool zeroForOne = tokenIn < tokenOut;
+
         (, amountIn) = getPool(tokenIn, tokenOut).swap(
             abi.encode(zeroForOne, recipient, unWrapVault, -amountOut.toInt256()),
             abi.encode(data)
@@ -211,6 +215,7 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
             params.unWrapVault,
             SwapCallbackData({path: abi.encodePacked(params.tokenOut, params.tokenIn), payer: msg.sender})
         );
+
         require(amountIn <= params.amountInMaximum, "Too much requested");
         // has to be reset even though we don't use it in the single hop case
         amountInCached = DEFAULT_AMOUNT_IN_CACHED;
@@ -221,8 +226,10 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
         external
         payable
         override
-        checkDeadline(params.deadline)
-        returns (uint256 amountIn)
+        returns (
+            // checkDeadline(params.deadline)
+            uint256 amountIn
+        )
     {
         // it's okay that the payer is fixed to msg.sender here, as they're only paying for the "final" exact output
         // swap, which happens first, and subsequent swaps are paid for within nested callback frames

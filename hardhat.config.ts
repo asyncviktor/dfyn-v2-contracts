@@ -318,33 +318,33 @@ const config: HardhatUserConfig = {
           },
         },
       },
-      {
-        version: "0.6.12",
-        settings: {
-          optimizer: {
-            enabled: true,
-            runs: 999999,
-          },
-        },
-      },
-      {
-        version: "0.5.17",
-        settings: {
-          optimizer: {
-            enabled: true,
-            runs: 999999,
-          },
-        },
-      },
-      {
-        version: "0.4.19",
-        settings: {
-          optimizer: {
-            enabled: false,
-            runs: 200,
-          },
-        },
-      },
+      // {
+      //   version: "0.6.12",
+      //   settings: {
+      //     optimizer: {
+      //       enabled: true,
+      //       runs: 999999,
+      //     },
+      //   },
+      // },
+      // {
+      //   version: "0.5.17",
+      //   settings: {
+      //     optimizer: {
+      //       enabled: true,
+      //       runs: 999999,
+      //     },
+      //   },
+      // },
+      // {
+      //   version: "0.4.19",
+      //   settings: {
+      //     optimizer: {
+      //       enabled: false,
+      //       runs: 200,
+      //     },
+      //   },
+      // },
     ],
   },
   tenderly: {
