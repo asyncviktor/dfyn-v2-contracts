@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma solidity >=0.8.0;
-
+pragma experimental ABIEncoderV2;
 import "@boringcrypto/boring-solidity/contracts/libraries/BoringERC20.sol";
 import "@boringcrypto/boring-solidity/contracts/libraries/BoringRebase.sol";
 import "@boringcrypto/boring-solidity/contracts/BoringBatchable.sol";
-
+import "../interfaces/IStrategy.sol";
 import "../interfaces/IFlashLoan.sol";
 import "../interfaces/IWETH.sol";
 import "./MasterContractManager.sol";
@@ -25,10 +25,30 @@ contract Vault is BoringBatchable, MasterContractManager {
     event LogWithdraw(IERC20 indexed token, address indexed from, address indexed to, uint256 amount, uint256 share);
     event LogTransfer(IERC20 indexed token, address indexed from, address indexed to, uint256 share);
     event LogFlashLoan(address indexed borrower, IERC20 indexed token, uint256 amount, uint256 feeAmount, address indexed receiver);
+
+    event LogStrategyTargetPercentage(IERC20 indexed token, uint256 targetPercentage);
+    event LogStrategyQueued(IERC20 indexed token, IStrategy indexed strategy);
+    event LogStrategySet(IERC20 indexed token, IStrategy indexed strategy);
+    event LogStrategyInvest(IERC20 indexed token, uint256 amount);
+    event LogStrategyDivest(IERC20 indexed token, uint256 amount);
+    event LogStrategyProfit(IERC20 indexed token, uint256 amount);
+    event LogStrategyLoss(IERC20 indexed token, uint256 amount);
+
     IERC20 private immutable wethToken;
 
-    IERC20 private constant USE_ETHEREUM = IERC20(address(0));
+    // *************** //
+    // *** STRUCTS *** //
+    // *************** //
 
+    struct StrategyData {
+        uint64 strategyStartDate;
+        uint64 targetPercentage;
+        uint128 balance; // the balance of the strategy that BentoBox thinks is in there
+    }
+
+    IERC20 private constant USE_ETHEREUM = IERC20(address(0));
+    uint256 private constant STRATEGY_DELAY = 2 weeks;
+    uint256 private constant MAX_TARGET_PERCENTAGE = 95; // 95%
     uint256 private constant MINIMUM_SHARE_BALANCE = 1000; // To prevent the ratio going off
     uint256 private constant FLASH_LOAN_FEE = 50; // 0.05%
     uint256 private constant FLASH_LOAN_FEE_PRECISION = 1e5;
@@ -43,6 +63,10 @@ contract Vault is BoringBatchable, MasterContractManager {
     mapping(IERC20 => Rebase) public totals;
     // Whitelist for no flashloan fee
     mapping(address => bool) public whitelist;
+
+    mapping(IERC20 => IStrategy) public strategy;
+    mapping(IERC20 => IStrategy) public pendingStrategy;
+    mapping(IERC20 => StrategyData) public strategyData;
 
     // ******************* //
     // *** CONSTRUCTOR *** //
@@ -305,6 +329,108 @@ contract Vault is BoringBatchable, MasterContractManager {
     function whitelistFee(address whitelistAddress, bool approved) external onlyOwner {
         whitelist[whitelistAddress] = approved;
         emit WhitelistFee(whitelistAddress, approved);
+    }
+
+    function setStrategyTargetPercentage(IERC20 token, uint64 targetPercentage_) public onlyOwner {
+        // Checks
+        require(targetPercentage_ <= MAX_TARGET_PERCENTAGE, "StrategyManager: Target too high");
+
+        // Effects
+        strategyData[token].targetPercentage = targetPercentage_;
+        emit LogStrategyTargetPercentage(token, targetPercentage_);
+    }
+
+    function setStrategy(IERC20 token, IStrategy newStrategy) public onlyOwner {
+        StrategyData memory data = strategyData[token];
+        IStrategy pending = pendingStrategy[token];
+        if (data.strategyStartDate == 0 || pending != newStrategy) {
+            pendingStrategy[token] = newStrategy;
+            // C1 - All math done through BoringMath (SWC-101)
+            // C1: Our sun will swallow the earth well before this overflows
+            data.strategyStartDate = (block.timestamp + STRATEGY_DELAY).to64();
+            emit LogStrategyQueued(token, newStrategy);
+        } else {
+            require(data.strategyStartDate != 0 && block.timestamp >= data.strategyStartDate, "StrategyManager: Too early");
+            if (address(strategy[token]) != address(0)) {
+                int256 balanceChange = strategy[token].exit(data.balance);
+                // Effects
+                if (balanceChange > 0) {
+                    uint256 add = uint256(balanceChange);
+                    totals[token].addElastic(add);
+                    emit LogStrategyProfit(token, add);
+                } else if (balanceChange < 0) {
+                    uint256 sub = uint256(-balanceChange);
+                    totals[token].subElastic(sub);
+                    emit LogStrategyLoss(token, sub);
+                }
+
+                emit LogStrategyDivest(token, data.balance);
+            }
+            strategy[token] = pending;
+            data.strategyStartDate = 0;
+            data.balance = 0;
+            pendingStrategy[token] = IStrategy(address(0));
+            emit LogStrategySet(token, newStrategy);
+        }
+        strategyData[token] = data;
+    }
+
+    function harvest(
+        IERC20 token,
+        bool balance,
+        uint256 maxChangeAmount
+    ) public {
+        StrategyData memory data = strategyData[token];
+        IStrategy _strategy = strategy[token];
+        int256 balanceChange = _strategy.harvest(data.balance, msg.sender);
+        if (balanceChange == 0 && !balance) {
+            return;
+        }
+
+        uint256 totalElastic = totals[token].elastic;
+
+        if (balanceChange > 0) {
+            uint256 add = uint256(balanceChange);
+            totalElastic = totalElastic.add(add);
+            totals[token].elastic = totalElastic.to128();
+            emit LogStrategyProfit(token, add);
+        } else if (balanceChange < 0) {
+            // C1 - All math done through BoringMath (SWC-101)
+            // C1: balanceChange could overflow if it's max negative int128.
+            // But tokens with balances that large are not supported by the BentoBox.
+            uint256 sub = uint256(-balanceChange);
+            totalElastic = totalElastic.sub(sub);
+            totals[token].elastic = totalElastic.to128();
+            data.balance = data.balance.sub(sub.to128());
+            emit LogStrategyLoss(token, sub);
+        }
+
+        if (balance) {
+            uint256 targetBalance = totalElastic.mul(data.targetPercentage) / 100;
+            // if data.balance == targetBalance there is nothing to update
+            if (data.balance < targetBalance) {
+                uint256 amountOut = targetBalance.sub(data.balance);
+                if (maxChangeAmount != 0 && amountOut > maxChangeAmount) {
+                    amountOut = maxChangeAmount;
+                }
+                token.safeTransfer(address(_strategy), amountOut);
+                data.balance = data.balance.add(amountOut.to128());
+                _strategy.skim(amountOut);
+                emit LogStrategyInvest(token, amountOut);
+            } else if (data.balance > targetBalance) {
+                uint256 amountIn = data.balance.sub(targetBalance.to128());
+                if (maxChangeAmount != 0 && amountIn > maxChangeAmount) {
+                    amountIn = maxChangeAmount;
+                }
+
+                uint256 actualAmountIn = _strategy.withdraw(amountIn);
+
+                data.balance = data.balance.sub(actualAmountIn.to128());
+                emit LogStrategyDivest(token, actualAmountIn);
+            }
+        }
+
+        strategyData[token] = data;
     }
 
     // Contract should be able to receive ETH deposits to support deposit & skim
