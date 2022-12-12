@@ -60,10 +60,10 @@ contract ConcentratedLiquidityPoolHelper {
     function getLowerOldAndUpperOldLimit(IConcentratedLiquidityPool pool, int24 limitTick) external view returns (int24, int24) {
         (int24 lowerOld, int24 upperOld) = (TickMath.MIN_TICK, TickMath.MAX_TICK);
         int24 current = TickMath.MIN_TICK;
-
+        require(limitTick != TickMath.MIN_TICK && limitTick != TickMath.MAX_TICK, "Invalid limit tick");
         IConcentratedLiquidityPool.Tick memory tick;
 
-        while (current != TickMath.MAX_TICK) {
+        while (current <= TickMath.MAX_TICK) {
             tick = pool.ticks(current);
             if (current > limitTick) {
                 lowerOld = tick.previousTick;
