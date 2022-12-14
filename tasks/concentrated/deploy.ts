@@ -1,4 +1,4 @@
-import { task } from "hardhat/config";
+import { subtask, task } from "hardhat/config";
 import { keccak256 } from "@ethersproject/solidity";
 import { TaskArguments } from "hardhat/types";
 import { BigNumber } from "@ethersproject/bignumber";
@@ -7,6 +7,10 @@ import { ethers, network } from "hardhat";
 import fs = require("fs");
 
 let contractDetails = {};
+const fileName = "../../contractdetail.json";
+let deployedContracts = require(fileName);
+
+const weth = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
 
 task("deploycontracts").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
@@ -162,6 +166,389 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
     console.log("error", err);
   }
 });
+
+task("deploymaincontracts").setAction(async function (taskArguments: TaskArguments, hre) {
+  const chainId = await hre.getChainId();
+  const weth = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
+  await hre.run("deployvault", { weth: weth });
+  await hre.run("deploymasterdeployer", { weth: weth, protocolfee: "50", limitorderfee: "0" });
+  await hre.run("deploydydx", {});
+  await hre.run("deployticks", {});
+  await hre.run("deployswapexcecuter", {});
+  await hre.run("deployvalidators", {});
+  await hre.run("deploypooldeployer", {});
+  await hre.run("deploypoolmanager", {});
+  await hre.run("limitordermanager", {});
+  await hre.run("deployfactory", {});
+  await hre.run("deployrouter", {});
+  await hre.run("deploytickmath", {});
+  await hre.run("deployconcentratedpoolhelper", {});
+  await hre.run("deploydydxmath", {});
+  await hre.run("deploydfynmath", {});
+  await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
+});
+
+subtask("deployvault", "deployvault")
+  .addParam("weth", "weth address")
+  .setAction(async (taskArgs, hre) => {
+    const chainId = await hre.getChainId();
+    console.log(chainId);
+    console.log("----------------------Deploying vault----------------------");
+    const vaultContract = await hre.ethers.getContractFactory("Vault");
+    const vault = await vaultContract.deploy(taskArgs.weth);
+    await vault.deployed();
+    console.log("vault deployed at", vault.address);
+    if (deployedContracts[chainId]) {
+      deployedContracts[chainId].vault = vault.address;
+    } else {
+      deployedContracts[chainId] = { vault: vault.address };
+    }
+    try {
+      fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+    } catch (err) {
+      console.log("error", err);
+    }
+  });
+
+subtask("deploymasterdeployer", "deploymasterdeployer")
+  .addParam("weth", "weth address")
+  .addParam("protocolfee", "protocolFee")
+  .addParam("limitorderfee", "limitorderfee")
+  .setAction(async (taskArgs, hre) => {
+    deployedContracts = require(fileName);
+    const chainId = await hre.getChainId();
+    console.log("----------------------Deploying MasterDeployer--------------");
+    const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
+    const barFee = taskArgs.protocolfee;
+    const limitOrderFee = taskArgs.limitorderfee;
+    const vaultAdress = deployedContracts[chainId].vault;
+    const barFeeTo = "0x02475766C533ADfb391c06a469Ea4190F4f9b00b";
+    const masterDeployer = await masterDeployerContract.deploy(barFee, barFeeTo, vaultAdress, limitOrderFee);
+    await masterDeployer.deployed();
+    console.log("MasterDeployer deployed at", masterDeployer.address);
+
+    if (deployedContracts[chainId]) {
+      deployedContracts[chainId].masterDeployer = masterDeployer.address;
+    } else {
+      deployedContracts[chainId] = { masterDeployer: masterDeployer.address };
+    }
+    try {
+      fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+    } catch (err) {
+      console.log("error", err);
+    }
+  });
+
+subtask("deploydydx", "dydx").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("---------------------Deploying dydx-------------------------");
+  const dydxContract = await hre.ethers.getContractFactory("DyDxMath");
+  const dydx = await dydxContract.deploy();
+  await dydx.deployed();
+  console.log("Dydx deployed at", dydx.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].dydx = dydx.address;
+  } else {
+    deployedContracts[chainId] = { dydx: dydx.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deployticks", "ticks").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("---------------------Deploying ticks------------------------");
+  const ticksContract = await hre.ethers.getContractFactory("Ticks");
+  const ticks = await ticksContract.deploy();
+  await ticks.deployed();
+  console.log("Ticks deployed at", ticks.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].ticks = ticks.address;
+  } else {
+    deployedContracts[chainId] = { ticks: ticks.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deployswapexcecuter", "swapexcecuter").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("---------------------Deploying Swap Executer-------------------------");
+  const swapExcecuterContract = await hre.ethers.getContractFactory("SwapExcecuter", {
+    libraries: {
+      Ticks: deployedContracts[chainId].ticks,
+    },
+  });
+  const swapExcecuter = await swapExcecuterContract.deploy();
+  await swapExcecuter.deployed();
+  console.log("Swap Excecuter deployed at", swapExcecuter.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].swapExcecuter = swapExcecuter.address;
+  } else {
+    deployedContracts[chainId] = { swapExcecuter: swapExcecuter.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deployvalidators", "validators").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("---------------------Deploying Validators-------------------------");
+  const validatorsContract = await hre.ethers.getContractFactory("Validators");
+  const validators = await validatorsContract.deploy();
+  await validators.deployed();
+  console.log("Validators deployed at", validators.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].validators = validators.address;
+  } else {
+    deployedContracts[chainId] = { validators: validators.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deploypooldeployer", "pool deployer").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("---------------------Deploying Concentrated Pool Deployer-------");
+  const ConcentratedPoolDeployerContract = await hre.ethers.getContractFactory("ConcentratedPoolDeployer", {
+    libraries: {
+      SwapExcecuter: deployedContracts[chainId].swapExcecuter,
+      Validators: deployedContracts[chainId].validators,
+      DyDxMath: deployedContracts[chainId].dydx,
+      Ticks: deployedContracts[chainId].ticks,
+    },
+  });
+  const poolDeployer = await ConcentratedPoolDeployerContract.deploy();
+  await poolDeployer.deployed();
+  console.log("Pool Deployer deployed at", poolDeployer.address);
+  console.log("InitcodeHash:", await poolDeployer.poolInitCode());
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].poolDeployer = poolDeployer.address;
+    deployedContracts[chainId].initcodeHash = await poolDeployer.poolInitCode();
+  } else {
+    deployedContracts[chainId] = { poolDeployer: poolDeployer.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deploypoolmanager", "pool manager").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("----------------------Deploying concentrated Pool Manager---------");
+  const managerContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolManager");
+  const masterDeployer = deployedContracts[chainId].masterDeployer;
+  const manager = await managerContract.deploy(masterDeployer, weth);
+  await manager.deployed();
+  console.log("manager deployed at", manager.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].poolManager = manager.address;
+  } else {
+    deployedContracts[chainId] = { poolManager: manager.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("limitordermanager", "limitorder manager").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("----------------------Deploying limitorder Manager---------");
+  const limitOrderManagerContract = await hre.ethers.getContractFactory("LimitOrderManager");
+  const masterDeployer = deployedContracts[chainId].masterDeployer;
+  const limitOrderManager = await limitOrderManagerContract.deploy(masterDeployer, weth);
+  await limitOrderManager.deployed();
+  console.log("limitorder manager deployed at", limitOrderManager.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].limitOrderManager = limitOrderManager.address;
+  } else {
+    deployedContracts[chainId] = { limitOrderManager: limitOrderManager.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deployfactory", "pool factory").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("---------------------Deploying concentrated Pool Factory-------");
+  const factoryContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolFactory");
+  const masterDeployer = deployedContracts[chainId].masterDeployer;
+  const limitOrderManager = deployedContracts[chainId].limitOrderManager;
+  const poolDeployer = deployedContracts[chainId].poolDeployer;
+  const factory = await factoryContract.deploy(masterDeployer, limitOrderManager, poolDeployer);
+  await factory.deployed();
+  console.log("factory deployed at", factory.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].factory = factory.address;
+  } else {
+    deployedContracts[chainId] = { factory: factory.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deployrouter", "router").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  const masterDeployer = deployedContracts[chainId].masterDeployer;
+  const vault = deployedContracts[chainId].vault;
+  console.log("----------------------Deploying Router-------------------------------");
+  const routerContract = await hre.ethers.getContractFactory("DfynRouter");
+  const router = await routerContract.deploy(vault, masterDeployer, weth);
+  await router.deployed();
+  console.log("router deployed at ", router.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].router = router.address;
+  } else {
+    deployedContracts[chainId] = { router: router.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deploytickmath", "tickmath").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("----------------------Deploying TickMath-------------------------------");
+  const tickMathContract = await hre.ethers.getContractFactory("TickMathMock");
+  const tickMath = await tickMathContract.deploy();
+  await tickMath.deployed();
+  console.log("tickMath deployed at ", tickMath.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].tickMath = tickMath.address;
+  } else {
+    deployedContracts[chainId] = { tickMath: tickMath.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deployconcentratedpoolhelper", "poolhelper").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("----------------------Deploying Concentrated Pool Helper-------------------------------");
+  const ConcentratedLiquidityPoolHelperContract = await hre.ethers.getContractFactory(
+    "ConcentratedLiquidityPoolHelper"
+  );
+  const concentratedLiquidityPoolHelper = await ConcentratedLiquidityPoolHelperContract.deploy();
+  await concentratedLiquidityPoolHelper.deployed();
+  console.log("concentratedLiquidityPoolHelper deployed at ", concentratedLiquidityPoolHelper.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].concentratedPoolhelper = concentratedLiquidityPoolHelper.address;
+  } else {
+    deployedContracts[chainId] = { concentratedPoolhelper: concentratedLiquidityPoolHelper.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deploydydxmath", "dydxmath").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("-----------------------Deploying DyDxMathMock ---------------------------------");
+  const DyDxMathMockContract = await hre.ethers.getContractFactory("DyDxMathMock");
+  const dydxMath = await DyDxMathMockContract.deploy();
+  await dydxMath.deployed();
+  console.log(" DyDxMathMock deployed at ", dydxMath.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].dydxMath = dydxMath.address;
+  } else {
+    deployedContracts[chainId] = { dydxMath: dydxMath.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deploydfynmath", "dfynmath").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("-----------------------Deploying DfynMathMock ---------------------------------");
+  const DfynMathMockContract = await hre.ethers.getContractFactory("DfynMathMock");
+  const dfynMathMock = await DfynMathMockContract.deploy();
+  await dfynMathMock.deployed();
+  console.log(" DfynMathMock deployed at ", dfynMathMock.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].dfynMath = dfynMathMock.address;
+  } else {
+    deployedContracts[chainId] = { dfynMath: dfynMathMock.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("masterdeployerwhitelisting", "masterdeployer whitelisting")
+  .addParam("contractaddress", "contract address")
+  .setAction(async (taskArgs, hre) => {
+    const chainId = await hre.getChainId();
+
+    const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
+    const masterDeployer = deployedContracts[chainId].masterDeployer;
+    const contractAddress = taskArgs.contractaddress;
+    console.log("----------------------Whitelisting factory--------------------------");
+    const masterDeployerInst = await masterDeployerContract.attach(masterDeployer);
+    await masterDeployerInst.addToWhitelist(contractAddress);
+  });
+
+subtask("vaultwhitelisting", "vault whitelisting")
+  .addParam("contractaddress", "contract address")
+  .setAction(async (taskArgs, hre) => {
+    const chainId = await hre.getChainId();
+
+    const vaultContract = await hre.ethers.getContractFactory("Vault");
+    const vaultAddress = deployedContracts[chainId].vault;
+    const contractAddress = taskArgs.contractaddress;
+    console.log("----------------------Whitelisting Contract--------------------------");
+    const vault = await vaultContract.attach(vaultAddress);
+    await vault.whitelistMasterContract(contractAddress, true);
+  });
 
 task("deploytoken").setAction(async function (taskArguments: TaskArguments, hre) {
   console.log("----------------------Deploying Weth:----------------------");
