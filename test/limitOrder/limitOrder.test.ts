@@ -56,6 +56,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         const poolinitcodehash = await Dfyn.Instance.concentratedPoolDeployer.poolInitCode();
         console.log(poolinitcodehash);
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
@@ -155,6 +157,8 @@ describe("Limit Order", function () {
     // it("Should Create LimitOrder then swap to Partial Liquidation and then swap in reverse -ZeroForOne", async () => {
     //   for (const pool of dfyn.concentratedPools) {
     //     helper.reset();
+    // const priceAndTick = await pool.getPriceAndNearestTicks()
+    // helper.insert(priceAndTick._nearestTick);
 
     //     const tickSpacing = (await pool.getImmutables())._tickSpacing;
     //     const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -271,6 +275,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne-False", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -363,6 +369,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Claim After Full Liquidation-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         let tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -471,6 +479,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Claim (Full Liquidation)-ZeroForOne-False", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -570,6 +580,8 @@ describe("Limit Order", function () {
     it("Should Create Limit Order And Cancel(Before Liquidation)-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -653,6 +665,8 @@ describe("Limit Order", function () {
     it("Should Create Limit Order And Cancel(Before Liquidation)-ZeroForOne-False", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -735,6 +749,8 @@ describe("Limit Order", function () {
     // it("Should Create Multiple Limit Orders on same Tick ", async () => {
     //   for (const pool of dfyn.concentratedPools) {
     //     helper.reset();
+    // const priceAndTick = await pool.getPriceAndNearestTicks()
+    // helper.insert(priceAndTick._nearestTick);
 
     //     const tickSpacing = (await pool.getImmutables())._tickSpacing;
     //     const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -825,6 +841,8 @@ describe("Limit Order", function () {
     it("Should Create Multiple Limit Orders At Different Ticks and Swap ", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -979,6 +997,8 @@ describe("Limit Order", function () {
     it("Should Collect correct fees on limit order(Full Liquidation)-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         const immutables = await pool.getImmutables();
         const tickSpacing = immutables._tickSpacing;
         const token0 = immutables._token0;
@@ -1091,6 +1111,8 @@ describe("Limit Order", function () {
     it("Should Collect correct fees on limit order(Full Liquidation)-ZeroForOne-false", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const immutables = await pool.getImmutables();
         const tickSpacing = immutables._tickSpacing;
@@ -1207,6 +1229,8 @@ describe("Limit Order", function () {
     it("Should Collect correct fees on limit order(Partial Liquidation)-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const immutables = await pool.getImmutables();
         const tickSpacing = immutables._tickSpacing;
@@ -1320,6 +1344,8 @@ describe("Limit Order", function () {
     it("Should Collect correct fees on limit order(Partial Liquidation)-ZeroForOne-false", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const immutables = await pool.getImmutables();
         const tickSpacing = immutables._tickSpacing;
@@ -1387,10 +1413,12 @@ describe("Limit Order", function () {
         nearestTick = await pool.nearestTick();
         const tokenId = await dfyn.limitOrderManager.limitOrderId();
         currentPrice = (await pool.getPriceAndNearestTicks())._price;
+        // currentPrice = (await pool.getPriceAndNearestTicks())._price;
+        let cp = await dfyn.tickMath.getSqrtRatioAtTick((await pool.ticks(nearestTick)).nextTick);
         const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(nearestTick);
-        const maxDx = await getDx(await pool.liquidity(), lowerPrice, currentPrice, false);
+        const maxDx = await getDx(await pool.liquidity(), lowerPrice, cp, false);
         const maxDxToeth = ethers.utils.formatEther(maxDx.toString());
-
+        console.log(maxDx.toString());
         let swapTx = await swapViaRouter({
           pool: pool,
           unwrapVault: true,
@@ -1429,6 +1457,8 @@ describe("Limit Order", function () {
     it("Should Update Fees", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         await updateLimitOrderFee({ pool, newFees: 1010 });
       }
     });
@@ -1438,6 +1468,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Cancel After Partial Liquidation", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         let tickAtPrice = await getTickAtCurrentPrice(pool);
         const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
@@ -1525,6 +1557,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Cancel After Partial Liquidation-ZeroForOne-false", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -1559,8 +1593,11 @@ describe("Limit Order", function () {
         let amountIn = getBigNumber(10);
         let zeroForOne = false;
         let tickCount = await pool.tickCount();
-        let ValidTick = await findUpperValidTick(tick, tickSpacing);
+        // let ValidTick = await findUpperValidTick(tick, tickSpacing);
+        let nearestTick = await pool.nearestTick();
+        let ValidTick = (await pool.ticks(nearestTick)).previousTick;
         const validTicksData = await dfyn.concentratedPoolHelper.getTickState(pool.address, tickCount);
+        // console.log(validTicksData)
         const validTicks: any = [];
         validTicksData.map((tickData: any) => {
           validTicks.push(tickData.index);
@@ -1573,10 +1610,14 @@ describe("Limit Order", function () {
         validTicks.sort(function (a, b) {
           return a - b;
         });
+        console.log(validTicks);
+
         let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
         let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
+        // console.log("limit",ValidTick, lowerOld, upperOld)
         let tickdata = await pool.ticks(lowerOld);
         //   Add Limit Order Liquidity
+
         await dfyn.limitOrderManager.createLimitOrder(
           pool.address,
           ValidTick,
@@ -1588,10 +1629,11 @@ describe("Limit Order", function () {
         );
         const tokenId = await dfyn.limitOrderManager.limitOrderId();
         const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
-        let nearestTick = await pool.nearestTick();
+        // console.log("nearestTick", nearestTick)
         let currentPrice = (await pool.getPriceAndNearestTicks())._price;
         const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(nearestTick);
-        let maxDx = await getDx(await pool.liquidity(), lowerPrice, currentPrice, false);
+        let cp = await dfyn.tickMath.getSqrtRatioAtTick((await pool.ticks(nearestTick)).previousTick);
+        let maxDx = await getDx(await pool.liquidity(), cp, lowerPrice, false);
         maxDx = maxDx.add(limitOrderdata.amountOut);
         let swapTx = await swapViaRouter({
           pool: pool,
@@ -1606,6 +1648,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Cancel After Full Liquidation but before claim", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
         const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
@@ -1684,6 +1728,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Cancel After Full Liquidation but before claim-ZeroForOne-false", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -1771,6 +1817,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Cancel After Full Liquidation and claiming", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
         const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
@@ -1863,6 +1911,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Cancel After Full Liquidation and claiming-ZeroForOne-false", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -1981,6 +2031,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Claim More After Full Liquidation-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -2082,6 +2134,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Claim More (Full Liquidation)-ZeroForOne-False", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -2184,6 +2238,8 @@ describe("Limit Order", function () {
     it("Should not Update Fees More than limit", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         await expect(Dfyn.Instance.masterDeployer.setDfynFee(100001, true)).to.be.revertedWith(
           customError("InvalidDfynFee")
         );

@@ -65,6 +65,8 @@
 //     it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne", async () => {
 //       for (const pool of dfyn.concentratedPools) {
 //         helper.reset();
+const priceAndTick = await pool.getPriceAndNearestTicks();
+helper.insert(priceAndTick._nearestTick);
 
 //         const tickSpacing = (await pool.getImmutables())._tickSpacing;
 //         const tickAtPrice = await getTickAtCurrentPrice(pool);

@@ -29,10 +29,11 @@ library Validators {
         int24 lowerOld,
         int24 upperOld
     ) external view {
-        if (_limitOrderTick % int24(tickSpacing) != 0) revert InvalidTick();
+        if (_limitOrderTick % int24(tickSpacing) != 0) revert();
         require(
             lowerOld == TickMath.MIN_TICK ||
                 ticks[lowerOld].liquidity != 0 ||
+                limitOrderTicks[lowerOld].isActive ||
                 limitOrderTicks[lowerOld].token0Liquidity != 0 ||
                 limitOrderTicks[lowerOld].token1Liquidity != 0,
             "E5"
@@ -40,6 +41,7 @@ library Validators {
         require(
             upperOld == TickMath.MAX_TICK ||
                 ticks[upperOld].liquidity != 0 ||
+                limitOrderTicks[upperOld].isActive ||
                 limitOrderTicks[upperOld].token0Liquidity != 0 ||
                 limitOrderTicks[upperOld].token1Liquidity != 0,
             "E6"

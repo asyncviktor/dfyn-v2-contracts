@@ -56,6 +56,8 @@
 //     it.skip("Normal Liquidity ", async () => {
 //       for (const pool of dfyn.concentratedPools) {
 //         helper.reset();
+const priceAndTick = await pool.getPriceAndNearestTicks();
+helper.insert(priceAndTick._nearestTick);
 
 //         const tickSpacing = (await pool.getImmutables())._tickSpacing;
 //         const token0 = (await pool.getImmutables())._token0;
@@ -162,6 +164,8 @@
 //     it("normal liquidity with limitorder on lower ", async () => {
 //       for (const pool of dfyn.concentratedPools) {
 //         helper.reset();
+const priceAndTick = await pool.getPriceAndNearestTicks();
+helper.insert(priceAndTick._nearestTick);
 
 //         const tickSpacing = (await pool.getImmutables())._tickSpacing;
 //         const token0 = (await pool.getImmutables())._token0;
@@ -290,6 +294,8 @@
 //     it("normal liquidity with limitorder Between ", async () => {
 //       for (const pool of dfyn.concentratedPools) {
 //         helper.reset();
+const priceAndTick = await pool.getPriceAndNearestTicks();
+helper.insert(priceAndTick._nearestTick);
 //         const tickSpacing = (await pool.getImmutables())._tickSpacing;
 //         const token0 = (await pool.getImmutables())._token0;
 //         const token1 = (await pool.getImmutables())._token1;

@@ -34,6 +34,8 @@ describe("Concentrated Pool Routing", async () => {
   it("swap without crossing", async () => {
     for (const pool of dfyn.concentratedPools) {
       helper.reset();
+      const priceAndTick = await pool.getPriceAndNearestTicks();
+      helper.insert(priceAndTick._nearestTick);
 
       const immutables = await pool.getImmutables();
       const tickSpacing = immutables._tickSpacing;
@@ -101,6 +103,8 @@ describe("Concentrated Pool Routing", async () => {
   it("swap with input exact at cross point", async () => {
     for (const pool of dfyn.concentratedPools) {
       helper.reset();
+      const priceAndTick = await pool.getPriceAndNearestTicks();
+      helper.insert(priceAndTick._nearestTick);
 
       const tickSpacing = (await pool.getImmutables())._tickSpacing;
       const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -167,6 +171,8 @@ describe("Concentrated Pool Routing", async () => {
   it("Should add liquidity and swap (with crossing ticks)", async () => {
     for (const pool of dfyn.concentratedPools) {
       helper.reset();
+      const priceAndTick = await pool.getPriceAndNearestTicks();
+      helper.insert(priceAndTick._nearestTick);
 
       const tickSpacing = (await pool.getImmutables())._tickSpacing;
       const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -244,6 +250,8 @@ describe("Concentrated Pool Routing", async () => {
   it("Swap with crossing through empty space", async () => {
     for (const pool of dfyn.concentratedPools) {
       helper.reset();
+      const priceAndTick = await pool.getPriceAndNearestTicks();
+      helper.insert(priceAndTick._nearestTick);
 
       const tickSpacing = (await pool.getImmutables())._tickSpacing;
       const tickAtPrice = await getTickAtCurrentPrice(pool);

@@ -10,7 +10,7 @@ error InvalidTokenOrder();
 abstract contract PoolDeployer {
     address public immutable masterDeployer;
 
-    mapping(address => mapping(address => address[])) public pools;
+    mapping(address => mapping(address => address)) public pools;
     mapping(bytes32 => address) public configAddress;
 
     modifier onlyMaster() {
@@ -34,25 +34,17 @@ abstract contract PoolDeployer {
         for (uint256 i; i < tokens.length - 1; ++i) {
             if (tokens[i] >= tokens[i + 1]) revert InvalidTokenOrder();
             for (uint256 j = i + 1; j < tokens.length; ++j) {
-                pools[tokens[i]][tokens[j]].push(pool);
-                pools[tokens[j]][tokens[i]].push(pool);
+                pools[tokens[i]][tokens[j]] = pool;
+                pools[tokens[j]][tokens[i]] = pool;
             }
         }
     }
 
-    function poolsCount(address token0, address token1) external view returns (uint256 count) {
-        count = pools[token0][token1].length;
-    }
+    // function poolsCount(address token0, address token1) external view returns (uint256 count) {
+    //     count = pools[token0][token1].length;
+    // }
 
-    function getPools(
-        address token0,
-        address token1,
-        uint256 startIndex,
-        uint256 count
-    ) external view returns (address[] memory pairPools) {
-        pairPools = new address[](count);
-        for (uint256 i = 0; i < count; i++) {
-            pairPools[i] = pools[token0][token1][startIndex + i];
-        }
+    function getPools(address token0, address token1) external view returns (address pairPool) {
+        pairPool = pools[token0][token1];
     }
 }

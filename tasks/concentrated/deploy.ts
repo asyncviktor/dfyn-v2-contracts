@@ -14,157 +14,158 @@ const weth = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
 
 task("deploycontracts").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
-  console.log("----------------------Deploying Weth:----------------------");
-  const wethContract = await hre.ethers.getContractFactory("WETH9");
-  const weth = await wethContract.deploy();
-  await weth.deployed();
-  console.log("Deployed at", weth.address);
+  // console.log("----------------------Deploying Weth:----------------------");
+  // const wethContract = await hre.ethers.getContractFactory("WETH9");
+  // const weth = await wethContract.deploy();
+  // await weth.deployed();
+  // console.log("Deployed at", weth.address);
 
-  console.log("----------------------Deploying vault----------------------");
+  // console.log("----------------------Deploying vault----------------------");
   const vaultContract = await hre.ethers.getContractFactory("Vault");
-  const vault = await vaultContract.deploy(weth.address);
-  await vault.deployed();
-  console.log("vault deployed at", vault.address);
+  // const vault = await vaultContract.deploy(weth.address);
+  // await vault.deployed();
+  // console.log("vault deployed at", vault.address);
 
-  console.log("----------------------Deploying MasterDeployer--------------");
-  const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
-  const barFee = 50;
-  const limitOrderFee = 0;
-  const vaultAdress = vault.address;
-  const barFeeTo = "0x02475766C533ADfb391c06a469Ea4190F4f9b00b";
-  const masterDeployer = await masterDeployerContract.deploy(barFee, barFeeTo, vaultAdress, limitOrderFee);
-  await masterDeployer.deployed();
-  console.log("MasterDeployer deployed at", masterDeployer.address);
+  // console.log("----------------------Deploying MasterDeployer--------------");
+  // const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
+  // const barFee = 50;
+  // const limitOrderFee = 0;
+  // const vaultAdress = vault.address;
+  // const barFeeTo = "0x02475766C533ADfb391c06a469Ea4190F4f9b00b";
+  // const masterDeployer = await masterDeployerContract.deploy(barFee, barFeeTo, vaultAdress, limitOrderFee);
+  // await masterDeployer.deployed();
+  // console.log("MasterDeployer deployed at", masterDeployer.address);
 
-  console.log("---------------------Deploying dydx-------------------------");
-  const dydxContract = await hre.ethers.getContractFactory("DyDxMath");
-  const dydx = await dydxContract.deploy();
-  await dydx.deployed();
-  console.log("Dydx deployed at", dydx.address);
+  // console.log("---------------------Deploying dydx-------------------------");
+  // const dydxContract = await hre.ethers.getContractFactory("DyDxMath");
+  // const dydx = await dydxContract.deploy();
+  // await dydx.deployed();
+  // console.log("Dydx deployed at", dydx.address);
 
-  console.log("---------------------Deploying ticks------------------------");
-  const ticksContract = await hre.ethers.getContractFactory("Ticks");
-  const ticks = await ticksContract.deploy();
-  await ticks.deployed();
-  console.log("Ticks deployed at", ticks.address);
+  // console.log("---------------------Deploying ticks------------------------");
+  // const ticksContract = await hre.ethers.getContractFactory("Ticks");
+  // const ticks = await ticksContract.deploy();
+  // await ticks.deployed();
+  // console.log("Ticks deployed at", ticks.address);
 
-  console.log("---------------------Deploying Swap Executer-------------------------");
-  const swapExcecuterContract = await hre.ethers.getContractFactory("SwapExcecuter", {
-    libraries: {
-      Ticks: ticks.address,
-    },
-  });
-  const swapExcecuter = await swapExcecuterContract.deploy();
-  await swapExcecuter.deployed();
-  console.log("Swap Excecuter deployed at", swapExcecuter.address);
+  // console.log("---------------------Deploying Swap Executer-------------------------");
+  // const swapExcecuterContract = await hre.ethers.getContractFactory("SwapExcecuter", {
+  //   libraries: {
+  //     Ticks: ticks.address,
+  //   },
+  // });
+  // const swapExcecuter = await swapExcecuterContract.deploy();
+  // await swapExcecuter.deployed();
+  // console.log("Swap Excecuter deployed at", swapExcecuter.address);
 
-  console.log("---------------------Deploying Validators-------------------------");
-  const validatorsContract = await hre.ethers.getContractFactory("Validators");
-  const validators = await validatorsContract.deploy();
-  await validators.deployed();
-  console.log("Validators deployed at", validators.address);
+  // console.log("---------------------Deploying Validators-------------------------");
+  // const validatorsContract = await hre.ethers.getContractFactory("Validators");
+  // const validators = await validatorsContract.deploy();
+  // await validators.deployed();
+  // console.log("Validators deployed at", validators.address);
 
-  console.log("---------------------Deploying Concentrated Pool Deployer-------");
-  const ConcentratedPoolDeployerContract = await hre.ethers.getContractFactory("ConcentratedPoolDeployer", {
-    libraries: {
-      SwapExcecuter: swapExcecuter.address,
-      Validators: validators.address,
-      DyDxMath: dydx.address,
-      Ticks: ticks.address,
-    },
-  });
-  const poolDeployer = await ConcentratedPoolDeployerContract.deploy();
-  await poolDeployer.deployed();
-  console.log("Pool Deployer deployed at", poolDeployer.address);
-  console.log("InitcodeHash:", await poolDeployer.poolInitCode());
+  // console.log("---------------------Deploying Concentrated Pool Deployer-------");
+  // const ConcentratedPoolDeployerContract = await hre.ethers.getContractFactory("ConcentratedPoolDeployer", {
+  //   libraries: {
+  //     SwapExcecuter: swapExcecuter.address,
+  //     Validators: validators.address,
+  //     DyDxMath: dydx.address,
+  //     Ticks: ticks.address,
+  //   },
+  // });
+  // const poolDeployer = await ConcentratedPoolDeployerContract.deploy();
+  // await poolDeployer.deployed();
+  // console.log("Pool Deployer deployed at", poolDeployer.address);
+  // console.log("InitcodeHash:", await poolDeployer.poolInitCode());
 
-  console.log("----------------------Deploying concentrated Pool Manager---------");
-  const managerContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolManager");
-  const manager = await managerContract.deploy(masterDeployer.address, weth.address);
-  await manager.deployed();
-  console.log("manager deployed at", manager.address);
+  // console.log("----------------------Deploying concentrated Pool Manager---------");
+  // const managerContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolManager");
+  // const manager = await managerContract.deploy(masterDeployer.address, weth.address);
+  // await manager.deployed();
+  // console.log("manager deployed at", manager.address);
 
-  console.log("----------------------Deploying limitorder Manager---------");
-  const limitOrderManagerContract = await hre.ethers.getContractFactory("LimitOrderManager");
-  const limitOrderManager = await limitOrderManagerContract.deploy(masterDeployer.address, weth.address);
-  await limitOrderManager.deployed();
-  console.log("limitorder manager deployed at", limitOrderManager.address);
+  // console.log("----------------------Deploying limitorder Manager---------");
+  // const limitOrderManagerContract = await hre.ethers.getContractFactory("LimitOrderManager");
+  // const limitOrderManager = await limitOrderManagerContract.deploy(masterDeployer.address, weth.address);
+  // await limitOrderManager.deployed();
+  // console.log("limitorder manager deployed at", limitOrderManager.address);
 
-  console.log("---------------------Deploying concentrated Pool Factory-------");
-  const factoryContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolFactory");
-  const factory = await factoryContract.deploy(masterDeployer.address, limitOrderManager.address, poolDeployer.address);
-  await factory.deployed();
-  console.log("factory deployed at", factory.address);
+  // console.log("---------------------Deploying concentrated Pool Factory-------");
+  // const factoryContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolFactory");
+  // const factory = await factoryContract.deploy(masterDeployer.address, limitOrderManager.address, poolDeployer.address);
+  // await factory.deployed();
+  // console.log("factory deployed at", factory.address);
 
-  console.log("----------------------Whitelisting factory--------------------------");
-  const masterDeployerInst = await masterDeployerContract.attach(masterDeployer.address);
-  await masterDeployerInst.addToWhitelist(factory.address);
+  // console.log("----------------------Whitelisting factory--------------------------");
+  // const masterDeployerInst = await masterDeployerContract.attach(masterDeployer.address);
+  // await masterDeployerInst.addToWhitelist(factory.address);
 
-  console.log("----------------------Deploying Router-------------------------------");
-  const routerContract = await hre.ethers.getContractFactory("DfynRouter");
-  const router = await routerContract.deploy(vault.address, masterDeployer.address, weth.address);
-  await router.deployed();
-  console.log("router deployed at ", router.address);
+  // console.log("----------------------Deploying Router-------------------------------");
+  // const routerContract = await hre.ethers.getContractFactory("DfynRouter");
+  // const router = await routerContract.deploy(vault.address, masterDeployer.address, weth.address);
+  // await router.deployed();
+  // console.log("router deployed at ", router.address);
 
-  console.log("----------------------Deploying TickMath-------------------------------");
-  const tickMathContract = await hre.ethers.getContractFactory("TickMathMock");
-  const tickMath = await tickMathContract.deploy();
-  await tickMath.deployed();
-  console.log("tickMath deployed at ", tickMath.address);
+  // console.log("----------------------Deploying TickMath-------------------------------");
+  // const tickMathContract = await hre.ethers.getContractFactory("TickMathMock");
+  // const tickMath = await tickMathContract.deploy();
+  // await tickMath.deployed();
+  // console.log("tickMath deployed at ", tickMath.address);
 
   console.log("----------------------Whitelisting Manager Contract On Vault-------------------------------");
-  await vault.whitelistMasterContract(manager.address, true);
+  const vault = await vaultContract.attach("0x35Be04Addd4eB64D4C61eDB76238501cA58D31A2");
+  await vault.whitelistMasterContract("0x6F85BD4e0a0E5327eB578158D2BC2f1b76607383", true);
 
-  console.log("----------------------Whitelisting LimitOrder Manager Contract On Vault-------------------------------");
-  await vault.whitelistMasterContract(limitOrderManager.address, true);
+  // console.log("----------------------Whitelisting LimitOrder Manager Contract On Vault-------------------------------");
+  // await vault.whitelistMasterContract(limitOrderManager.address, true);
 
-  console.log("----------------------Whitelisting Router Contract On Vault-------------------------------");
-  await vault.whitelistMasterContract(router.address, true);
+  // console.log("----------------------Whitelisting Router Contract On Vault-------------------------------");
+  // await vault.whitelistMasterContract(router.address, true);
 
-  console.log("----------------------Deploying Concentrated Pool Helper-------------------------------");
-  const ConcentratedLiquidityPoolHelperContract = await hre.ethers.getContractFactory(
-    "ConcentratedLiquidityPoolHelper"
-  );
-  const concentratedLiquidityPoolHelper = await ConcentratedLiquidityPoolHelperContract.deploy();
-  await concentratedLiquidityPoolHelper.deployed();
-  console.log("concentratedLiquidityPoolHelper deployed at ", concentratedLiquidityPoolHelper.address);
+  // console.log("----------------------Deploying Concentrated Pool Helper-------------------------------");
+  // const ConcentratedLiquidityPoolHelperContract = await hre.ethers.getContractFactory(
+  //   "ConcentratedLiquidityPoolHelper"
+  // );
+  // const concentratedLiquidityPoolHelper = await ConcentratedLiquidityPoolHelperContract.deploy();
+  // await concentratedLiquidityPoolHelper.deployed();
+  // console.log("concentratedLiquidityPoolHelper deployed at ", concentratedLiquidityPoolHelper.address);
 
-  console.log("-----------------------Deploying DyDxMathMock ---------------------------------");
-  const DyDxMathMockContract = await hre.ethers.getContractFactory("DyDxMathMock");
-  const dydxMath = await DyDxMathMockContract.deploy();
-  await dydxMath.deployed();
-  console.log(" DyDxMathMock deployed at ", dydxMath.address);
+  // console.log("-----------------------Deploying DyDxMathMock ---------------------------------");
+  // const DyDxMathMockContract = await hre.ethers.getContractFactory("DyDxMathMock");
+  // const dydxMath = await DyDxMathMockContract.deploy();
+  // await dydxMath.deployed();
+  // console.log(" DyDxMathMock deployed at ", dydxMath.address);
 
-  console.log("-----------------------Deploying DfynMathMock ---------------------------------");
-  const DfynMathMockContract = await hre.ethers.getContractFactory("DfynMathMock");
-  const dfynMathMock = await DfynMathMockContract.deploy();
-  await dfynMathMock.deployed();
-  console.log(" DfynMathMock deployed at ", dfynMathMock.address);
+  // console.log("-----------------------Deploying DfynMathMock ---------------------------------");
+  // const DfynMathMockContract = await hre.ethers.getContractFactory("DfynMathMock");
+  // const dfynMathMock = await DfynMathMockContract.deploy();
+  // await dfynMathMock.deployed();
+  // console.log(" DfynMathMock deployed at ", dfynMathMock.address);
 
-  contractDetails[chainId] = {
-    weth: weth.address,
-    vault: vault.address,
-    masterDeployer: masterDeployer.address,
-    dydx: dydx.address,
-    ticks: ticks.address,
-    swapExcecuter: swapExcecuter.address,
-    validators: validators.address,
-    poolDeployer: poolDeployer.address,
-    concentratedpoolmanager: manager.address,
-    limitOrderManager: limitOrderManager.address,
-    factory: factory.address,
-    router: router.address,
-    tickMath: tickMath.address,
-    concentratedLiquidityPoolHelper: concentratedLiquidityPoolHelper.address,
-    dydxMath: dydxMath.address,
-    dfynMathMock: dfynMathMock.address,
-  };
-  console.log(contractDetails);
-  try {
-    fs.writeFileSync("contractdetail.json", JSON.stringify(contractDetails));
-  } catch (err) {
-    console.log("error", err);
-  }
+  // contractDetails[chainId] = {
+  //   weth: weth.address,
+  //   vault: vault.address,
+  //   masterDeployer: masterDeployer.address,
+  //   dydx: dydx.address,
+  //   ticks: ticks.address,
+  //   swapExcecuter: swapExcecuter.address,
+  //   validators: validators.address,
+  //   poolDeployer: poolDeployer.address,
+  //   concentratedpoolmanager: manager.address,
+  //   limitOrderManager: limitOrderManager.address,
+  //   factory: factory.address,
+  //   router: router.address,
+  //   tickMath: tickMath.address,
+  //   concentratedLiquidityPoolHelper: concentratedLiquidityPoolHelper.address,
+  //   dydxMath: dydxMath.address,
+  //   dfynMathMock: dfynMathMock.address,
+  // };
+  // console.log(contractDetails);
+  // try {
+  //   fs.writeFileSync("contractdetail.json", JSON.stringify(contractDetails));
+  // } catch (err) {
+  //   console.log("error", err);
+  // }
 });
 
 task("deploymaincontracts").setAction(async function (taskArguments: TaskArguments, hre) {

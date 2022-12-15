@@ -84,7 +84,12 @@ interface IConcentratedLiquidityPoolStruct {
 interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
     function ticks(int24 _tick) external view returns (Tick memory);
 
-    function initialize(bytes memory _poolData) external;
+    function initialize(
+        bytes memory _deployData,
+        address _masterDeployer,
+        address _limitOrderManager,
+        uint160 _price
+    ) external;
 
     function positions(
         address owner,
