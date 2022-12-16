@@ -124,7 +124,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function initialize(
         bytes memory _deployData,
         address _masterDeployer,
-        address _limitOrderManager
+        address _limitOrderManager,
+        uint160 _price
     ) external onlyOwner {
         (token0, token1, tickSpacing) = abi.decode(_deployData, (address, address, uint24));
         if (token0 == address(0) || token1 == address(0)) revert ZeroAddress();
@@ -132,21 +133,28 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         vault = IVaultMinimal(masterDeployer.vault());
         dfynFeeTo = masterDeployer.dfynFeeTo();
         MAX_TICK_LIQUIDITY = Ticks.getMaxLiquidity(tickSpacing);
-        ticks[TickMath.MIN_TICK] = Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
-        ticks[TickMath.MAX_TICK] = Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
-        nearestTick = TickMath.MIN_TICK;
+        setPrice(_price);
         unlocked = 1;
         lastObservation = uint32(block.timestamp);
         limitOrderManager = _limitOrderManager;
-        tickCount = 2;
+        tickCount = 3;
     }
 
     /// @dev Only set immutable variables here - state changes made here will not be used.
     /// @dev Called only once from the factory.
     /// @dev Price is not a constructor parameter to allow for predictable address calculation.
-    function setPrice(uint160 _price) external {
+    function setPrice(uint160 _price) internal {
         if (price == 0) {
-            TickMath.validatePrice(_price);
+            TickMath.validatePrice(_price, tickSpacing);
+            int24 currentPriceTick = TickMath.getTickAtSqrtRatio(_price);
+            currentPriceTick = currentPriceTick - (currentPriceTick % int24(tickSpacing));
+            ticks[TickMath.MIN_TICK] = Tick(TickMath.MIN_TICK, currentPriceTick, uint128(0), 0, 0, 0);
+            ticks[currentPriceTick] = Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
+            ticks[TickMath.MAX_TICK] = Tick(currentPriceTick, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
+            limitOrderTicks[currentPriceTick].isActive = true;
+            limitOrderTicks[TickMath.MIN_TICK].isActive = true;
+            limitOrderTicks[TickMath.MAX_TICK].isActive = true;
+            nearestTick = currentPriceTick;
             price = _price;
         }
     }
@@ -689,18 +697,22 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         Position storage position = positions[_owner][lower][upper];
 
         (uint256 rangeFeeGrowth0, uint256 rangeFeeGrowth1) = rangeFeeGrowth(lower, upper);
-
-        amount0Fees = FullMath.mulDiv(
-            rangeFeeGrowth0 - position.feeGrowthInside0Last,
-            position.liquidity,
-            0x100000000000000000000000000000000
-        );
-
-        amount1Fees = FullMath.mulDiv(
-            rangeFeeGrowth1 - position.feeGrowthInside1Last,
-            position.liquidity,
-            0x100000000000000000000000000000000
-        );
+        if (position.feeGrowthInside0Last <= rangeFeeGrowth0) {
+            amount0Fees = FullMath.mulDiv(
+                rangeFeeGrowth0 - position.feeGrowthInside0Last,
+                position.liquidity,
+                0x100000000000000000000000000000000
+            );
+            position.feeGrowthInside0Last = rangeFeeGrowth0;
+        }
+        if (position.feeGrowthInside1Last <= rangeFeeGrowth1) {
+            amount1Fees = FullMath.mulDiv(
+                rangeFeeGrowth1 - position.feeGrowthInside1Last,
+                position.liquidity,
+                0x100000000000000000000000000000000
+            );
+            position.feeGrowthInside1Last = rangeFeeGrowth1;
+        }
 
         if (amount < 0) {
             position.liquidity -= uint128(-amount);
@@ -711,9 +723,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             // Prevents a global liquidity overflow in even if all ticks are initialised.
             if (position.liquidity > MAX_TICK_LIQUIDITY) revert LiquidityOverflow();
         }
-
-        position.feeGrowthInside0Last = rangeFeeGrowth0;
-        position.feeGrowthInside1Last = rangeFeeGrowth1;
     }
 
     function _updateSecondsPerLiquidity(uint256 currentLiquidity) internal {

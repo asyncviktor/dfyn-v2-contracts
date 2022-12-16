@@ -34,14 +34,16 @@ library Validators {
             lowerOld == TickMath.MIN_TICK ||
                 ticks[lowerOld].liquidity != 0 ||
                 limitOrderTicks[lowerOld].token0Liquidity != 0 ||
-                limitOrderTicks[lowerOld].token1Liquidity != 0,
+                limitOrderTicks[lowerOld].token1Liquidity != 0 ||
+                limitOrderTicks[lowerOld].isActive,
             "E5"
         );
         require(
             upperOld == TickMath.MAX_TICK ||
                 ticks[upperOld].liquidity != 0 ||
                 limitOrderTicks[upperOld].token0Liquidity != 0 ||
-                limitOrderTicks[upperOld].token1Liquidity != 0,
+                limitOrderTicks[upperOld].token1Liquidity != 0 ||
+                limitOrderTicks[upperOld].isActive,
             "E6"
         );
         require(lowerOld < upperOld && _limitOrderTick > lowerOld && _limitOrderTick < upperOld, "E7");

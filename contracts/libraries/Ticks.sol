@@ -36,45 +36,52 @@ library Ticks {
         internal
         returns (uint256, int24)
     {
-        ticks[request.nextTickToCross].secondsGrowthOutside =
-            request.secondsGrowthGlobal -
-            ticks[request.nextTickToCross].secondsGrowthOutside;
-
-        if (request.zeroForOne) {
-            // Moving backwards through the linked list.
-            // Liquidity cannot overflow due to the MAX_TICK_LIQUIDITY requirement.
-            unchecked {
-                if ((request.nextTickToCross / int24(request.tickSpacing)) % 2 == 0) {
-                    request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
-                } else {
-                    request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
+        if ((ticks[request.nextTickToCross].liquidity != 0)) {
+            ticks[request.nextTickToCross].secondsGrowthOutside =
+                request.secondsGrowthGlobal -
+                ticks[request.nextTickToCross].secondsGrowthOutside;
+            if (request.zeroForOne) {
+                // Moving backwards through the linked list.
+                // Liquidity cannot overflow due to the MAX_TICK_LIQUIDITY requirement.
+                unchecked {
+                    if ((request.nextTickToCross / int24(request.tickSpacing)) % 2 == 0) {
+                        request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
+                    } else {
+                        request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
+                    }
                 }
+                ticks[request.nextTickToCross].feeGrowthOutside0 =
+                    request.feeGrowthGlobalB -
+                    ticks[request.nextTickToCross].feeGrowthOutside0;
+                ticks[request.nextTickToCross].feeGrowthOutside1 =
+                    request.feeGrowthGlobalA -
+                    ticks[request.nextTickToCross].feeGrowthOutside1;
+                request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
+            } else {
+                // Moving forwards through the linked list.
+                unchecked {
+                    if ((request.nextTickToCross / int24(request.tickSpacing)) % 2 == 0) {
+                        request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
+                    } else {
+                        request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
+                    }
+                }
+                ticks[request.nextTickToCross].feeGrowthOutside1 =
+                    request.feeGrowthGlobalB -
+                    ticks[request.nextTickToCross].feeGrowthOutside1;
+                ticks[request.nextTickToCross].feeGrowthOutside0 =
+                    request.feeGrowthGlobalA -
+                    ticks[request.nextTickToCross].feeGrowthOutside0;
+                request.nextTickToCross = ticks[request.nextTickToCross].nextTick;
             }
-            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside0);
-            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside1);
-            // console.logUint(request.feeGrowthGlobalB);
-            // console.logUint(request.feeGrowthGlobalA);
-            ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside0;
-            ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside1;
-            request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
         } else {
-            // Moving forwards through the linked list.
-            unchecked {
-                if ((request.nextTickToCross / int24(request.tickSpacing)) % 2 == 0) {
-                    request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
-                } else {
-                    request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
-                }
+            if (request.zeroForOne) {
+                request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
+            } else {
+                request.nextTickToCross = ticks[request.nextTickToCross].nextTick;
             }
-            // console.log("else");
-            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside0);
-            // console.logUint(ticks[request.nextTickToCross].feeGrowthOutside1);
-            // console.logUint(request.feeGrowthGlobalB);
-            // console.logUint(request.feeGrowthGlobalA);
-            ticks[request.nextTickToCross].feeGrowthOutside1 = request.feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside1;
-            ticks[request.nextTickToCross].feeGrowthOutside0 = request.feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside0;
-            request.nextTickToCross = ticks[request.nextTickToCross].nextTick;
         }
+
         return (request.currentLiquidity, request.nextTickToCross);
     }
 
@@ -226,6 +233,11 @@ library Ticks {
             unchecked {
                 current.liquidity -= amount;
             }
+            if (limitOrderTicks[lower].isActive && current.liquidity == 0) {
+                current.feeGrowthOutside0 = 0;
+                current.feeGrowthOutside1 = 0;
+                current.secondsGrowthOutside = 0;
+            }
         }
 
         current = ticks[upper];
@@ -247,6 +259,11 @@ library Ticks {
         } else {
             unchecked {
                 current.liquidity -= amount;
+            }
+            if (limitOrderTicks[upper].isActive && current.liquidity == 0) {
+                current.feeGrowthOutside0 = 0;
+                current.feeGrowthOutside1 = 0;
+                current.secondsGrowthOutside = 0;
             }
         }
 
@@ -423,15 +440,6 @@ library Ticks {
         )
     {
         TickCache memory cache;
-        // console.log("LIMIT LOG 1");
-        // console.logUint(cache.limitFee);
-        // console.logUint(params.amountIn);
-        // console.logUint(params.amountOut);
-        // console.logUint(params.limitOrderAmountOut);
-        // console.logUint(params.limitOrderAmountIn);
-        // console.logUint(limitOrderLiquidity);
-        // console.logUint(params.sqrtpriceX96);
-        // console.log(params.cross);
         if (!params.exactIn) {
             // uint256 limitOrderAmountIn;
             if (params.amountOut <= limitOrderLiquidity) {
@@ -468,9 +476,7 @@ library Ticks {
         } else {
             cache.amountIn = params.amountIn;
             cache.amountInRemaining = FullMath.mulDivRoundingUp(cache.amountIn, 1e6 - params.limitOrderFee, 1e6);
-            // console.log("LIMIT 1");
-            // console.logUint(cache.amountInRemaining);
-            // console.logUint(limitOrderLiquidity);
+
             cache.limitOrderAmountOut = params.zeroForOne
                 ? FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
                 : FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);

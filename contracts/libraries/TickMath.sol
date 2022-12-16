@@ -17,6 +17,7 @@ library TickMath {
 
     error TickOutOfBounds();
     error PriceOutOfBounds();
+    error InvalidCPTick();
 
     /// @notice Calculates sqrt(1.0001^tick) * 2^96.
     /// @dev Throws if |tick| > max tick.
@@ -56,8 +57,10 @@ library TickMath {
         }
     }
 
-    function validatePrice(uint160 price) internal pure {
+    function validatePrice(uint160 price, uint24 tickSpacing) internal pure {
         if (price < MIN_SQRT_RATIO || price >= MAX_SQRT_RATIO) revert PriceOutOfBounds();
+        int24 tick = getTickAtSqrtRatio(price);
+        if ((tick) % int24(tickSpacing) != 0) revert InvalidCPTick();
     }
 
     /// @notice Calculates the greatest tick value such that getRatioAtTick(tick) <= ratio.

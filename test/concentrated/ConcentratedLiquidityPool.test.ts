@@ -46,6 +46,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should mint liquidity (in / out of range, native / from vault, reusing ticks / new ticks)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -104,6 +106,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("should add liquidity", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -134,6 +138,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("should add liquidity again and mint new NFT", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -181,6 +187,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("should increase liquidity", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -233,6 +241,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should add liquidity and swap (without crossing)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -258,19 +268,12 @@ describe("Concentrated Liquidity Product Pool", function () {
           recipient: defaultAddress,
         };
         const currentNearestTick = (await pool.getPriceAndNearestTicks())._nearestTick;
-
-        console.log("currentTick", currentNearestTick);
-        console.log("lower", lower);
-        console.log("upper", upper);
-        console.log("lowerold", addLiquidityParams.lowerOld);
-        console.log("upperold", addLiquidityParams.upperOld);
-
         await addLiquidityViaManager(addLiquidityParams);
 
         const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(lower);
         const currentPrice = (await pool.getPriceAndNearestTicks())._price;
         const maxDx = await getDx(await pool.liquidity(), lowerPrice, currentPrice, false);
-        console.log("maxDx", maxDx.toString());
+        // console.log("maxDx", maxDx.toString());
         const poolInitcodehash = await Dfyn.Instance.concentratedPoolDeployer.poolInitCode();
         console.log("pool init code", poolInitcodehash);
 
@@ -296,6 +299,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should add liquidity and swap (with crossing ticks)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
         const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
@@ -383,6 +388,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should add liquidity and swap (with crossing through empty space)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -442,6 +449,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should distribute fees correctly", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -562,6 +571,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should distribute fees correctly after crossing ticks", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -673,6 +684,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should collect protocolFee", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const immutables = await pool.getImmutables();
         const tickSpacing = immutables._tickSpacing;
@@ -745,6 +758,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should burn the position and receive tokens back", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -790,6 +805,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("Should fail to mint with incorrect parameters for INVALID_TICK (LOWER), LOWER_EVEN, INVALID_TICK (UPPER), UPPER_ODD, WRONG_ORDER, LOWER_RANGE, UPPER_RANGE", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
         const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
@@ -876,6 +893,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("should not increase liquidity if fees not collected", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -936,6 +955,8 @@ describe("Concentrated Liquidity Product Pool", function () {
     it("should not increase liquidity if token id is wrong", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
 
         const tickSpacing = (await pool.getImmutables())._tickSpacing;
         const tickAtPrice = await getTickAtCurrentPrice(pool);
@@ -999,6 +1020,8 @@ describe("Concentrated Liquidity Product Pool", function () {
       const pool = dfyn.concentratedPools[0];
 
       helper.reset();
+      const priceAndTick = await pool.getPriceAndNearestTicks();
+      helper.insert(priceAndTick._nearestTick);
       const tickSpacing = (await pool.getImmutables())._tickSpacing;
       const tickAtPrice = await getTickAtCurrentPrice(pool);
       const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);

@@ -19,6 +19,7 @@ export async function createCLRPool(pool: ConcentratedLiquidityPool): Promise<CL
   } as RToken;
   const [reserve0, reserve1] = await pool.getReserves();
   const [sqrtPrice, nearestTickIndex] = await pool.getPriceAndNearestTicks();
+  console.log("CRL Pool", nearestTickIndex);
   const liquidity = parseInt((await pool.liquidity()).toString());
 
   const ticks: CLTick[] = [];

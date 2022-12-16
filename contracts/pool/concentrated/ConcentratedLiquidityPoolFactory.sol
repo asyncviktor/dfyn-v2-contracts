@@ -40,9 +40,8 @@ contract ConcentratedLiquidityPoolFactory is Ownable, PoolDeployer {
         tokens[0] = tokenA;
         tokens[1] = tokenB;
         (pool) = ConcentratedPoolDeployer(deployer).deployConcentratedPool(salt);
-        _registerPool(pool, tokens, keccak256(_deployData));
-        IConcentratedLiquidityPool(pool).initialize(_deployData, masterDeployer, limitOrderManager);
-        IConcentratedLiquidityPool(pool).setPrice(price);
+        _registerPool(pool, tokens, salt);
+        IConcentratedLiquidityPool(pool).initialize(_deployData, masterDeployer, limitOrderManager, price);
         IConcentratedLiquidityPool(pool).updateSwapFee(MIN_SWAP_FEE);
         IConcentratedLiquidityPool(pool).updateProtocolFee();
     }
