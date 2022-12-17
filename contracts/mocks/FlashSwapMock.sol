@@ -6,7 +6,6 @@ import "../interfaces/IPool.sol";
 import "../interfaces/IDfynCallee.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "../interfaces/IVaultMinimal.sol";
-import "hardhat/console.sol";
 
 contract FlashSwapMock {
     IVaultMinimal public immutable vault;

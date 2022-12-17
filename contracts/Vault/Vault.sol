@@ -433,6 +433,32 @@ contract Vault is BoringBatchable, MasterContractManager {
         strategyData[token] = data;
     }
 
+    function batchFlashLoan(
+        IBatchFlashBorrower borrower,
+        address[] calldata receivers,
+        IERC20[] calldata tokens,
+        uint256[] calldata amounts,
+        bytes calldata data
+    ) public {
+        uint256[] memory fees = new uint256[](tokens.length);
+
+        uint256 len = tokens.length;
+        for (uint256 i = 0; i < len; i++) {
+            uint256 amount = amounts[i];
+            fees[i] = amount.mul(FLASH_LOAN_FEE) / FLASH_LOAN_FEE_PRECISION;
+
+            tokens[i].safeTransfer(receivers[i], amounts[i]);
+        }
+
+        borrower.onBatchFlashLoan(msg.sender, tokens, amounts, fees, data);
+
+        for (uint256 i = 0; i < len; i++) {
+            IERC20 token = tokens[i];
+            require(_tokenBalanceOf(token) >= totals[token].addElastic(fees[i].to128()), "Vault: Wrong amount");
+            emit LogFlashLoan(address(borrower), token, amounts[i], fees[i], receivers[i]);
+        }
+    }
+
     // Contract should be able to receive ETH deposits to support deposit & skim
     // solhint-disable-next-line no-empty-blocks
     receive() external payable {}

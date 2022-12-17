@@ -15,8 +15,6 @@ import "../interfaces/IDfynRouter.sol";
 import "../interfaces/IPool.sol";
 import "../libraries/TickCounter.sol";
 
-import "hardhat/console.sol";
-
 /// @title Provides quotes for swaps
 /// @notice Allows getting the expected amount out or amount in for a given swap without executing the swap
 /// @dev These functions are not gas efficient and should _not_ be called on chain. Instead, optimistically execute

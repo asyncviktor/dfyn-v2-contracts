@@ -5,7 +5,6 @@ pragma solidity >=0.8.0;
 import "./LimitOrderToken.sol";
 import "../../interfaces/IMasterDeployer.sol";
 import "../../interfaces/ILimitOrder.sol";
-import "../../interfaces/IConcentratedLiquidityPool.sol";
 import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
@@ -121,7 +120,7 @@ contract LimitOrderManager is ILimitOrderStruct {
         address recipient = limitOrderToken.ownerOf(tokenId);
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
-        IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = limitOrder.pool.limitOrderTicks(limitOrder.tick);
+        IConcentratedLiquidityPoolStruct.LimitOrderTickData memory limitTick = limitOrder.pool.limitOrderTicks(limitOrder.tick);
 
         require(limitOrder.status != LimitOrderStatus.closed, "Limit Order: Inactive");
 

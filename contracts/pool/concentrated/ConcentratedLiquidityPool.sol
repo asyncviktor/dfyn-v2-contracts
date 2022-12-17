@@ -148,12 +148,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             TickMath.validatePrice(_price, tickSpacing);
             int24 currentPriceTick = TickMath.getTickAtSqrtRatio(_price);
             currentPriceTick = currentPriceTick - (currentPriceTick % int24(tickSpacing));
-            ticks[TickMath.MIN_TICK] = Tick(TickMath.MIN_TICK, currentPriceTick, uint128(0), 0, 0, 0);
-            ticks[currentPriceTick] = Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
-            ticks[TickMath.MAX_TICK] = Tick(currentPriceTick, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
-            limitOrderTicks[currentPriceTick].isActive = true;
-            limitOrderTicks[TickMath.MIN_TICK].isActive = true;
-            limitOrderTicks[TickMath.MAX_TICK].isActive = true;
+            Ticks.updateInitialTicks(ticks, limitOrderTicks, currentPriceTick);
             nearestTick = currentPriceTick;
             price = _price;
         }
@@ -525,12 +520,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             limitOrderReserve0 -= amountToClaim;
             _transferToken(token0, msg.sender, amountToClaim);
         }
-        if (
-            limitOrderTicks[tick].token0Liquidity == 0 &&
-            limitOrderTicks[tick].token1Liquidity == 0 &&
-            limitOrderTicks[tick].token0Claimable == 0 &&
-            limitOrderTicks[tick].token1Claimable == 0
-        ) delete limitOrderTicks[tick];
         emit ClaimLimitOrder(tick, amountToClaim, zeroForOne);
     }
 
@@ -542,13 +531,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         require(zeroForOne ? limitOrderTicks[tick].token0Liquidity >= amount : limitOrderTicks[tick].token1Liquidity >= amount, "E3");
 
         (nearestTick, tickCount) = Ticks.cancelLimitOrderTick(ticks, limitOrderTicks, tick, zeroForOne, amount, nearestTick, tickCount);
-
-        if (
-            limitOrderTicks[tick].token0Liquidity == 0 &&
-            limitOrderTicks[tick].token1Liquidity == 0 &&
-            limitOrderTicks[tick].token0Claimable == 0 &&
-            limitOrderTicks[tick].token1Claimable == 0
-        ) delete limitOrderTicks[tick];
 
         if (zeroForOne) {
             limitOrderReserve0 -= amount;

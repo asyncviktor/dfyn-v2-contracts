@@ -6,7 +6,6 @@ import "./TickMath.sol";
 import "./FullMath.sol";
 // import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/ILimitOrder.sol";
-import "hardhat/console.sol";
 
 /// @notice Tick management library for ranged liquidity.
 library Ticks {
@@ -379,6 +378,12 @@ library Ticks {
             }
             limitOrderTicks[tick].isActive = false;
         }
+        if (
+            limitOrderTicks[tick].token0Liquidity == 0 &&
+            limitOrderTicks[tick].token1Liquidity == 0 &&
+            limitOrderTicks[tick].token0Claimable == 0 &&
+            limitOrderTicks[tick].token1Claimable == 0
+        ) delete limitOrderTicks[tick];
         return (nearestTick, tickCount);
     }
 
@@ -421,7 +426,26 @@ library Ticks {
             }
             limitOrderTicks[tick].isActive = false;
         }
+        if (
+            limitOrderTicks[tick].token0Liquidity == 0 &&
+            limitOrderTicks[tick].token1Liquidity == 0 &&
+            limitOrderTicks[tick].token0Claimable == 0 &&
+            limitOrderTicks[tick].token1Claimable == 0
+        ) delete limitOrderTicks[tick];
         return (nearestTick, tickCount);
+    }
+
+    function updateInitialTicks(
+        mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
+        mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
+        int24 currentPriceTick
+    ) public {
+        ticks[TickMath.MIN_TICK] = IConcentratedLiquidityPoolStruct.Tick(TickMath.MIN_TICK, currentPriceTick, uint128(0), 0, 0, 0);
+        ticks[currentPriceTick] = IConcentratedLiquidityPoolStruct.Tick(TickMath.MIN_TICK, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
+        ticks[TickMath.MAX_TICK] = IConcentratedLiquidityPoolStruct.Tick(currentPriceTick, TickMath.MAX_TICK, uint128(0), 0, 0, 0);
+        limitOrderTicks[currentPriceTick].isActive = true;
+        limitOrderTicks[TickMath.MIN_TICK].isActive = true;
+        limitOrderTicks[TickMath.MAX_TICK].isActive = true;
     }
 
     function excecuteLimitOrder(
@@ -524,13 +548,6 @@ library Ticks {
                 params.amountOut = limitOrderLiquidity;
             }
         }
-        // console.log("LIMIT LOG");
-        // console.logUint(cache.limitFee);
-        // console.logUint(params.amountIn);
-        // console.logUint(params.amountOut);
-        // console.logUint(params.limitOrderAmountOut);
-        // console.logUint(params.limitOrderAmountIn);
-        // console.log(params.cross);
         return (cache.limitFee, params.amountIn, params.amountOut, params.limitOrderAmountOut, params.limitOrderAmountIn, params.cross);
     }
 }
