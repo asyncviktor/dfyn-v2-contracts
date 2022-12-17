@@ -1055,5 +1055,92 @@ describe("Concentrated Liquidity Product Pool", function () {
         pool.connect(dfyn.accounts[4]).burn(lower, upper, BigNumber.from(`2`).pow(128).sub(`1`))
       ).to.be.revertedWith(customError("Overflow"));
     });
+
+    it("Should add liquidity and swap (without crossing)", async () => {
+      for (const pool of dfyn.concentratedPools) {
+        helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
+        const tickSpacing = (await pool.getImmutables())._tickSpacing;
+        const tickAtPrice = await getTickAtCurrentPrice(pool);
+        const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
+        const nearestEvenValidTick =
+          (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick + tickSpacing;
+
+        // assume increasing tick value by one step brings us to a valid tick
+        // satisfy "lower even" & "upper odd" conditions
+        let lower = nearestEvenValidTick - step;
+        let upper = nearestEvenValidTick + step + tickSpacing;
+
+        let addLiquidityParams = {
+          pool: pool,
+          amount0Desired: getBigNumber(1000),
+          amount1Desired: getBigNumber(1000),
+          native: false,
+          lowerOld: helper.insert(lower),
+          lower,
+          upperOld: helper.insert(upper),
+          upper,
+          positionOwner: dfyn.concentratedPoolManager.address,
+          recipient: defaultAddress,
+        };
+
+        let lp1 = await addLiquidityViaManager(addLiquidityParams);
+
+        const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(lower);
+        const currentPrice = (await pool.getPriceAndNearestTicks())._price;
+        const maxDx = await getDx(await pool.liquidity(), lowerPrice, currentPrice, false);
+
+        // swap back and forth
+        const swapTx = await swapViaRouter({
+          pool: pool,
+          unwrapVault: true,
+          zeroForOne: true,
+          inAmount: maxDx.div(2),
+          recipient: defaultAddress,
+        });
+
+        addLiquidityParams = helper.setTicks(lower - 60 * step, upper + 10 * step, addLiquidityParams);
+
+        const ct = (await pool.getPriceAndNearestTicks())._nearestTick;
+
+        // console.log(await pool.ticks(lower))
+        // console.log(await pool.ticks(upper))
+        const lp = await addLiquidityViaManager(addLiquidityParams);
+
+        // await swapViaRouter({
+        //   pool: pool,
+        //   unwrapBento: false,
+        //   zeroForOne: false,
+        //   inAmount: swapTx.output,
+        //   recipient: defaultAddress,
+        // });
+        //     console.log("=====================================================")
+        //  console.log(await pool.ticks(lowernew))
+        //  console.log(await pool.ticks(uppernew))
+        await removeLiquidityViaManager({
+          pool,
+          tokenId: lp.tokenId.toNumber(),
+          liquidityAmount: lp.liquidity.div(2),
+          recipient: defaultAddress,
+          unwrapVault: true,
+        });
+        //  await removeLiquidityViaManager({
+        //   pool,
+        //   tokenId: lp1.tokenId.toNumber(),
+        //   liquidityAmount: lp1.liquidity,
+        //   recipient: defaultAddress,
+        //   unwrapBento: true,
+        // });
+
+        // await swapViaRouter({
+        //   pool: pool,
+        //   unwrapBento: false,
+        //   zeroForOne: false,
+        //   inAmount: swapTx.output,
+        //   recipient: defaultAddress,
+        // });
+      }
+    });
   });
 });

@@ -117,14 +117,11 @@ contract LimitOrderManager is ILimitOrderStruct {
     /// @param tokenId limit order id
     /// @param unwrapVault to user wallet/vault
     function claimLimitOrder(uint256 tokenId, bool unwrapVault) public {
-        require(msg.sender == limitOrderToken.ownerOf(tokenId), "NOT_ID_OWNER");
+        // require(msg.sender == limitOrderToken.ownerOf(tokenId), "NOT_ID_OWNER");
+        address recipient = limitOrderToken.ownerOf(tokenId);
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
         IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = limitOrder.pool.limitOrderTicks(limitOrder.tick);
-
-        cachedPool = address(limitOrder.pool);
-
-        cachedMsgSender = msg.sender;
 
         require(limitOrder.status != LimitOrderStatus.closed, "Limit Order: Inactive");
 
@@ -152,10 +149,10 @@ contract LimitOrderManager is ILimitOrderStruct {
 
         if (limitOrder.zeroForOne) {
             limitOrder.claimableGrowth1 = limitTick.token1ClaimableGrowth;
-            _transferOut(_token1, msg.sender, amount, unwrapVault);
+            _transferOut(_token1, recipient, amount, unwrapVault);
         } else {
             limitOrder.claimableGrowth0 = limitTick.token0ClaimableGrowth;
-            _transferOut(_token0, msg.sender, amount, unwrapVault);
+            _transferOut(_token0, recipient, amount, unwrapVault);
         }
         if (limitOrders[tokenId].claimedAmount == limitOrders[tokenId].amountOut) {
             limitOrder.status = LimitOrderStatus.closed;
