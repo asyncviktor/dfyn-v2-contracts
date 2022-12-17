@@ -2122,13 +2122,9 @@ describe("Limit Order", function () {
           unwrapClaim,
           recipient: defaultAddress,
         };
-        await expect(
-          Dfyn.Instance.limitOrderManager.claimLimitOrder(
-            tokenId,
-            claimableAmount.add(getBigNumber("100")),
-            unwrapClaim
-          )
-        ).to.be.revertedWith("Amount Exceeds Claimable Amount");
+        Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
+        // await expect(
+        // ).to.be.revertedWith("Amount Exceeds Claimable Amount");
       }
     });
     it("Should Create LimitOrder And Claim More (Full Liquidation)-ZeroForOne-False", async () => {
@@ -2230,9 +2226,9 @@ describe("Limit Order", function () {
           unwrapClaim,
           recipient: defaultAddress,
         };
-        await expect(
-          Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, claimableAmount.add("100"), unwrapClaim)
-        ).to.be.revertedWith("Amount Exceeds Claimable Amount");
+        Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
+        // await expect(
+        // ).to.be.revertedWith("Amount Exceeds Claimable Amount");
       }
     });
     it("Should not Update Fees More than limit", async () => {
@@ -2246,7 +2242,7 @@ describe("Limit Order", function () {
       }
     });
 
-    it.only("Should Create Multiple Limit Orders on same Tick  ", async () => {
+    it("Should Create Multiple Limit Orders on same Tick  ", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const priceAndTick = await pool.getPriceAndNearestTicks();
@@ -2377,10 +2373,11 @@ describe("Limit Order", function () {
           pool: pool,
           unwrapVault: true,
           zeroForOne: true,
-          inAmount: maxDx,
+          inAmount: maxDx.add(claimableAmount),
           recipient: defaultAddress,
         });
-        await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId2, claimableAmount, unwrapClaim);
+        await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId2, unwrapClaim);
+        await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
       }
     });
   });

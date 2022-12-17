@@ -620,7 +620,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     /// @notice Calculates the fee growth inside a range (per unit of liquidity).
     /// @dev Multiply `rangeFeeGrowth` delta by the provided liquidity to get accrued fees for some period.
     function rangeFeeGrowth(int24 lowerTick, int24 upperTick) public view returns (uint256 feeGrowthInside0, uint256 feeGrowthInside1) {
-        // int24 currentTick = nearestTick;
+        int24 currentTick = TickMath.getTickAtSqrtRatio(price);
 
         Tick storage lower = ticks[lowerTick];
         Tick storage upper = ticks[upperTick];
@@ -633,7 +633,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         uint256 feeGrowthAbove0;
         uint256 feeGrowthAbove1;
 
-        if (lowerTick <= nearestTick) {
+        if (lowerTick <= currentTick) {
             feeGrowthBelow0 = lower.feeGrowthOutside0;
             feeGrowthBelow1 = lower.feeGrowthOutside1;
         } else {
@@ -641,7 +641,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             feeGrowthBelow1 = _feeGrowthGlobal1 - lower.feeGrowthOutside1;
         }
 
-        if (nearestTick < upperTick) {
+        if (currentTick < upperTick) {
             feeGrowthAbove0 = upper.feeGrowthOutside0;
             feeGrowthAbove1 = upper.feeGrowthOutside1;
         } else {

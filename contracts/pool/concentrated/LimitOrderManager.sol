@@ -115,16 +115,9 @@ contract LimitOrderManager is ILimitOrderStruct {
 
     /// @notice To Claim LimitOrder
     /// @param tokenId limit order id
-    /// @param amount amount to claim
     /// @param unwrapVault to user wallet/vault
-    function claimLimitOrder(
-        uint256 tokenId,
-        uint256 amount,
-        bool unwrapVault
-    ) public {
+    function claimLimitOrder(uint256 tokenId, bool unwrapVault) public {
         require(msg.sender == limitOrderToken.ownerOf(tokenId), "NOT_ID_OWNER");
-
-        require(amount != 0, "Claim:Amount Zero");
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
         IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = limitOrder.pool.limitOrderTicks(limitOrder.tick);
@@ -137,8 +130,7 @@ contract LimitOrderManager is ILimitOrderStruct {
 
         uint256 totalClaimableAmount = limitOrder.amountOut - limitOrder.claimedAmount;
 
-        require(totalClaimableAmount >= amount, "Amount Exceeds Claimable Amount");
-
+        uint256 amount;
         if (limitOrder.zeroForOne) {
             amount = limitTick.token1ClaimableGrowth > limitOrder.claimableGrowth1
                 ? (limitTick.token1Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token1Claimable)

@@ -64,11 +64,7 @@ interface ILimitOrder {
         bool zeroForOne
     ) external;
 
-    function claimLimitOrder(
-        uint256 amount,
-        int24 tick,
-        bool zeroForOne
-    ) external;
+    function claimLimitOrder(int24 tick, bool zeroForOne) external;
 
     function cancelLimitOrder(
         uint256 amount,
