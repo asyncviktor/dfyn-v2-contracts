@@ -543,6 +543,13 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         (nearestTick, tickCount) = Ticks.cancelLimitOrderTick(ticks, limitOrderTicks, tick, zeroForOne, amount, nearestTick, tickCount);
 
+        if (
+            limitOrderTicks[tick].token0Liquidity == 0 &&
+            limitOrderTicks[tick].token1Liquidity == 0 &&
+            limitOrderTicks[tick].token0Claimable == 0 &&
+            limitOrderTicks[tick].token1Claimable == 0
+        ) delete limitOrderTicks[tick];
+
         if (zeroForOne) {
             limitOrderReserve0 -= amount;
             _transferToken(token0, msg.sender, amount);

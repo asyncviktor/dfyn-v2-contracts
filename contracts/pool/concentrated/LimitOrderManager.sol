@@ -149,6 +149,7 @@ contract LimitOrderManager is ILimitOrderStruct {
                 : 0;
         }
 
+        require(amount > 0, "cant claim zero");
         if (amount == 0) return;
 
         limitOrder.pool.claimLimitOrder(amount, limitOrder.tick, limitOrder.zeroForOne);
