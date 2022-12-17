@@ -15,10 +15,15 @@ library Validators {
         int24 upper,
         uint24 tickSpacing
     ) external pure {
-        if (lower % int24(tickSpacing) != 0) revert InvalidTick();
-        if ((lower / int24(tickSpacing)) % 2 != 0) revert LowerEven();
-        if (upper % int24(tickSpacing) != 0) revert InvalidTick();
-        if ((upper / int24(tickSpacing)) % 2 == 0) revert UpperOdd();
+        if (lower != TickMath.MIN_TICK) {
+            if (lower % int24(tickSpacing) != 0) revert InvalidTick();
+            if ((lower / int24(tickSpacing)) % 2 != 0) revert LowerEven();
+        }
+
+        if (upper != TickMath.MAX_TICK) {
+            if (upper % int24(tickSpacing) != 0) revert InvalidTick();
+            if ((upper / int24(tickSpacing)) % 2 == 0) revert UpperOdd();
+        }
     }
 
     function _ensureValidLimitOrderTick(

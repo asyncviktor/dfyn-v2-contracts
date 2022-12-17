@@ -175,6 +175,27 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         _updateSecondsPerLiquidity(uint256(liquidity));
 
+        InsertTickParams memory data = InsertTickParams({
+            nearestTick: nearestTick,
+            currentPrice: uint160(currentPrice),
+            tickCount: tickCount,
+            amount: uint128(liquidityMinted),
+            tickAtPrice: TickMath.getTickAtSqrtRatio(uint160(currentPrice))
+        });
+
+        (nearestTick, tickCount) = Ticks.insert(
+            ticks,
+            limitOrderTicks,
+            feeGrowthGlobal0,
+            feeGrowthGlobal1,
+            secondsGrowthGlobal,
+            mintParams.lowerOld,
+            mintParams.lower,
+            mintParams.upperOld,
+            mintParams.upper,
+            data
+        );
+
         unchecked {
             (uint256 amount0Fees, uint256 amount1Fees) = _updatePosition(
                 msg.sender,
@@ -193,25 +214,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
             if (priceLower <= currentPrice && currentPrice < priceUpper) liquidity += uint128(liquidityMinted);
         }
-        InsertTickParams memory data = InsertTickParams({
-            nearestTick: nearestTick,
-            currentPrice: uint160(currentPrice),
-            tickCount: tickCount,
-            amount: uint128(liquidityMinted)
-        });
-
-        (nearestTick, tickCount) = Ticks.insert(
-            ticks,
-            limitOrderTicks,
-            feeGrowthGlobal0,
-            feeGrowthGlobal1,
-            secondsGrowthGlobal,
-            mintParams.lowerOld,
-            mintParams.lower,
-            mintParams.upperOld,
-            mintParams.upper,
-            data
-        );
 
         (uint128 amount0Actual, uint128 amount1Actual) = DyDxMath.getAmountsForLiquidity(
             priceLower,
@@ -689,33 +691,38 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         int128 amount
     ) internal returns (uint256 amount0Fees, uint256 amount1Fees) {
         Position storage position = positions[_owner][lower][upper];
-
+        uint128 positionLiquidity = position.liquidity;
         (uint256 rangeFeeGrowth0, uint256 rangeFeeGrowth1) = rangeFeeGrowth(lower, upper);
-        if (position.feeGrowthInside0Last <= rangeFeeGrowth0) {
-            amount0Fees = FullMath.mulDiv(
-                rangeFeeGrowth0 - position.feeGrowthInside0Last,
-                position.liquidity,
-                0x100000000000000000000000000000000
-            );
-            position.feeGrowthInside0Last = rangeFeeGrowth0;
-        }
-        if (position.feeGrowthInside1Last <= rangeFeeGrowth1) {
-            amount1Fees = FullMath.mulDiv(
-                rangeFeeGrowth1 - position.feeGrowthInside1Last,
-                position.liquidity,
-                0x100000000000000000000000000000000
-            );
-            position.feeGrowthInside1Last = rangeFeeGrowth1;
-        }
+
+        amount0Fees = FullMath.mulDiv(
+            rangeFeeGrowth0 - position.feeGrowthInside0Last,
+            positionLiquidity,
+            0x100000000000000000000000000000000
+        );
+
+        amount1Fees = FullMath.mulDiv(
+            rangeFeeGrowth1 - position.feeGrowthInside1Last,
+            positionLiquidity,
+            0x100000000000000000000000000000000
+        );
 
         if (amount < 0) {
-            position.liquidity -= uint128(-amount);
+            positionLiquidity -= uint128(-amount);
+            position.liquidity = positionLiquidity;
         }
 
         if (amount > 0) {
-            position.liquidity += uint128(amount);
+            positionLiquidity += uint128(amount);
+            position.liquidity = positionLiquidity;
             // Prevents a global liquidity overflow in even if all ticks are initialised.
-            if (position.liquidity > MAX_TICK_LIQUIDITY) revert LiquidityOverflow();
+            if (positionLiquidity > MAX_TICK_LIQUIDITY) revert LiquidityOverflow();
+        }
+
+        if (amount <= 0 && positionLiquidity == 0) {
+            delete positions[_owner][lower][upper];
+        } else {
+            position.feeGrowthInside0Last = rangeFeeGrowth0;
+            position.feeGrowthInside1Last = rangeFeeGrowth1;
         }
     }
 

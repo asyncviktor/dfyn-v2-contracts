@@ -22,6 +22,7 @@ interface IConcentratedLiquidityPoolStruct {
         int24 nearestTick;
         uint160 currentPrice;
         uint256 tickCount;
+        int24 tickAtPrice;
     }
     struct Position {
         uint128 liquidity;

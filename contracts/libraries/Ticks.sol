@@ -106,8 +106,8 @@ library Ticks {
             if (currentLowerLiquidity != 0 || lower == TickMath.MIN_TICK || limitOrderTicks[lower].isActive) {
                 // We are adding liquidity to an existing tick.
                 ticks[lower].liquidity = currentLowerLiquidity + data.amount;
-                if (currentLowerLiquidity == 0 || lower != TickMath.MIN_TICK) {
-                    if (lower <= data.nearestTick) {
+                if (currentLowerLiquidity == 0) {
+                    if (lower <= data.tickAtPrice) {
                         ticks[lower].feeGrowthOutside0 = feeGrowthGlobal0;
                         ticks[lower].feeGrowthOutside1 = feeGrowthGlobal1;
                         ticks[lower].secondsGrowthOutside = secondsGrowthGlobal;
@@ -125,7 +125,7 @@ library Ticks {
                     "LOWER_ORDER"
                 );
 
-                if (lower <= data.nearestTick) {
+                if (lower <= data.tickAtPrice) {
                     ticks[lower] = IConcentratedLiquidityPoolStruct.Tick(
                         lowerOld,
                         oldNextTick,
@@ -150,8 +150,8 @@ library Ticks {
         if (currentUpperLiquidity != 0 || upper == TickMath.MAX_TICK || limitOrderTicks[upper].isActive) {
             // We are adding liquidity to an existing tick.
             ticks[upper].liquidity = currentUpperLiquidity + data.amount;
-            if (currentUpperLiquidity == 0 || upper != TickMath.MAX_TICK) {
-                if (upper <= data.nearestTick) {
+            if (currentUpperLiquidity == 0 && upper != TickMath.MAX_TICK) {
+                if (upper <= data.tickAtPrice) {
                     ticks[upper].feeGrowthOutside0 = feeGrowthGlobal0;
                     ticks[upper].feeGrowthOutside1 = feeGrowthGlobal1;
                     ticks[upper].secondsGrowthOutside = secondsGrowthGlobal;
@@ -169,7 +169,7 @@ library Ticks {
                 "UPPER_ORDER"
             );
 
-            if (upper <= data.nearestTick) {
+            if (upper <= data.tickAtPrice) {
                 ticks[upper] = IConcentratedLiquidityPoolStruct.Tick(
                     upperOld,
                     oldNextTick,
@@ -188,13 +188,11 @@ library Ticks {
             }
         }
 
-        int24 tickAtPrice = TickMath.getTickAtSqrtRatio(data.currentPrice);
-
-        if (data.nearestTick < upper && upper <= tickAtPrice) {
+        if (data.nearestTick < upper && upper <= data.tickAtPrice) {
             unchecked {
                 data.nearestTick = upper;
             }
-        } else if (data.nearestTick < lower && lower <= tickAtPrice) {
+        } else if (data.nearestTick < lower && lower <= data.tickAtPrice) {
             unchecked {
                 data.nearestTick = lower;
             }
