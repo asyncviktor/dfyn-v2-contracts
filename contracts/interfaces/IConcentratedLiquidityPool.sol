@@ -76,6 +76,8 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 token1Liquidity;
         uint256 token0Claimable;
         uint256 token1Claimable;
+        uint256 token0ClaimableGrowth;
+        uint256 token1ClaimableGrowth;
         bool isActive;
     }
 }

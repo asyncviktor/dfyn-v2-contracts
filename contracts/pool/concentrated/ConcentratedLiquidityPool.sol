@@ -525,7 +525,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             limitOrderReserve0 -= amountToClaim;
             _transferToken(token0, msg.sender, amountToClaim);
         }
-
+        if (
+            limitOrderTicks[tick].token0Liquidity == 0 &&
+            limitOrderTicks[tick].token1Liquidity == 0 &&
+            limitOrderTicks[tick].token0Claimable == 0 &&
+            limitOrderTicks[tick].token1Claimable == 0
+        ) delete limitOrderTicks[tick];
         emit ClaimLimitOrder(tick, amountToClaim, zeroForOne);
     }
 

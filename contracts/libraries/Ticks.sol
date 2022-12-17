@@ -33,7 +33,7 @@ library Ticks {
     }
 
     function cross(mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks, TickCrossRequest memory request)
-        internal
+        public
         returns (uint256, int24)
     {
         if ((ticks[request.nextTickToCross].liquidity != 0)) {
@@ -449,9 +449,11 @@ library Ticks {
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity -= params.amountOut;
                     limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token0ClaimableGrowth += cache.limitOrderAmountIn;
                 } else {
                     limitOrderTicks[params.tick].token0Liquidity -= params.amountOut;
                     limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token1ClaimableGrowth += cache.limitOrderAmountIn;
                 }
                 params.limitOrderAmountOut += params.amountOut;
                 params.amountOut = 0;
@@ -463,9 +465,11 @@ library Ticks {
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity = 0;
                     limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token0ClaimableGrowth += cache.limitOrderAmountIn;
                 } else {
                     limitOrderTicks[params.tick].token0Liquidity = 0;
                     limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token1ClaimableGrowth += cache.limitOrderAmountIn;
                 }
                 params.amountOut = params.amountOut - limitOrderLiquidity;
                 params.limitOrderAmountOut += limitOrderLiquidity;
@@ -487,9 +491,11 @@ library Ticks {
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity -= cache.limitOrderAmountOut;
                     limitOrderTicks[params.tick].token0Claimable += cache.amountInRemaining;
+                    limitOrderTicks[params.tick].token0ClaimableGrowth += cache.amountInRemaining;
                 } else {
                     limitOrderTicks[params.tick].token0Liquidity -= cache.limitOrderAmountOut;
                     limitOrderTicks[params.tick].token1Claimable += cache.amountInRemaining;
+                    limitOrderTicks[params.tick].token1ClaimableGrowth += cache.amountInRemaining;
                 }
                 params.limitOrderAmountIn += params.amountIn;
                 cache.limitFee = cache.amountIn - params.amountIn;
@@ -508,9 +514,11 @@ library Ticks {
                 if (params.zeroForOne) {
                     limitOrderTicks[params.tick].token1Liquidity = 0;
                     limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token0ClaimableGrowth += cache.limitOrderAmountIn;
                 } else {
                     limitOrderTicks[params.tick].token0Liquidity = 0;
                     limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
+                    limitOrderTicks[params.tick].token1ClaimableGrowth += cache.limitOrderAmountIn;
                 }
                 params.limitOrderAmountOut += limitOrderLiquidity;
                 params.amountOut = limitOrderLiquidity;

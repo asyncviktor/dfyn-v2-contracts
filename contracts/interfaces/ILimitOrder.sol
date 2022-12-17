@@ -4,14 +4,6 @@ pragma solidity >=0.8.0;
 import "./IConcentratedLiquidityPool.sol";
 
 interface ILimitOrderStruct {
-    // struct LimitOrderTickData {
-    //     uint256 token0Liquidity;
-    //     uint256 token1Liquidity;
-    //     uint256 token0Claimable;
-    //     uint256 token1Claimable;
-    //     bool isActive;
-    // }
-
     struct CreateLImitOrderParams {
         int24 tick;
         int24 lowerOld;
@@ -49,10 +41,12 @@ interface ILimitOrderStruct {
         int24 tick;
         uint256 sqrtpriceX96;
         bool zeroForOne;
-        uint256 amountIn;
-        uint256 amountOut;
+        uint128 amountIn;
+        uint128 amountOut;
         uint256 claimedAmount;
         LimitOrderStatus status;
+        uint256 claimableGrowth0;
+        uint256 claimableGrowth1;
     }
 }
 

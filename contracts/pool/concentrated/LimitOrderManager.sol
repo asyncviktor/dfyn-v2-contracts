@@ -5,10 +5,13 @@ pragma solidity >=0.8.0;
 import "./LimitOrderToken.sol";
 import "../../interfaces/IMasterDeployer.sol";
 import "../../interfaces/ILimitOrder.sol";
+import "../../interfaces/IConcentratedLiquidityPool.sol";
 import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
+import "../../libraries/SafeCast.sol";
 
 contract LimitOrderManager is ILimitOrderStruct {
+    using SafeCast for uint256;
     LimitOrderToken public limitOrderToken;
     IMasterDeployer public immutable masterDeployer;
     IVaultMinimal public immutable vault;
@@ -46,7 +49,7 @@ contract LimitOrderManager is ILimitOrderStruct {
         int24 lowerOld,
         int24 upperOld,
         bool native,
-        uint256 amountIn,
+        uint128 amountIn,
         bool zeroForOne
     ) external payable returns (uint256) {
         require(masterDeployer.pools(address(pool)), "INVALID_POOL");
@@ -56,20 +59,20 @@ contract LimitOrderManager is ILimitOrderStruct {
 
         (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks();
         uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick);
-
+        IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick);
         pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne);
-        uint256 amountOut;
+        uint128 amountOut;
         if (zeroForOne) {
             require(sqrtpriceX96 > currentPoolPrice, "ISO");
             // amountOut = (amountIn * price) / 10**12;
             // amountOut = FullMath.mulDiv(amountIn, price, 10**12);
-            amountOut = FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96);
-            amountOut = FullMath.mulDiv(amountOut, sqrtpriceX96, 2**96);
+            amountOut = (FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96)).toUint128();
+            amountOut = (FullMath.mulDiv(amountOut, sqrtpriceX96, 2**96)).toUint128();
         } else {
             require(sqrtpriceX96 < currentPoolPrice, "IBO");
             // amountOut = (amountIn * 10**12) / price;
-            amountOut = FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96);
-            amountOut = FullMath.mulDiv(amountOut, 2**96, sqrtpriceX96);
+            amountOut = (FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96)).toUint128();
+            amountOut = (FullMath.mulDiv(amountOut, 2**96, sqrtpriceX96)).toUint128();
         }
         // amountOut = amountOut / 10**6;
         limitOrderId++;
@@ -85,7 +88,9 @@ contract LimitOrderManager is ILimitOrderStruct {
             amountIn: amountIn,
             amountOut: amountOut,
             claimedAmount: 0,
-            status: LimitOrderStatus.active
+            status: LimitOrderStatus.active,
+            claimableGrowth0: limitTick.token0ClaimableGrowth,
+            claimableGrowth1: limitTick.token1ClaimableGrowth
         });
 
         emit CreateLImitOrder(address(pool), tick, limitOrderId);
@@ -122,6 +127,7 @@ contract LimitOrderManager is ILimitOrderStruct {
         require(amount != 0, "Claim:Amount Zero");
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
+        IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = limitOrder.pool.limitOrderTicks(limitOrder.tick);
 
         cachedPool = address(limitOrder.pool);
 
@@ -133,23 +139,35 @@ contract LimitOrderManager is ILimitOrderStruct {
 
         require(totalClaimableAmount >= amount, "Amount Exceeds Claimable Amount");
 
+        if (limitOrder.zeroForOne) {
+            amount = limitTick.token1ClaimableGrowth > limitOrder.claimableGrowth1
+                ? (limitTick.token1Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token1Claimable)
+                : 0;
+        } else {
+            amount = limitTick.token0ClaimableGrowth > limitOrder.claimableGrowth0
+                ? (limitTick.token0Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token0Claimable)
+                : 0;
+        }
+
+        if (amount == 0) return;
+
         limitOrder.pool.claimLimitOrder(amount, limitOrder.tick, limitOrder.zeroForOne);
 
         limitOrders[tokenId].claimedAmount += amount;
 
+        (, , , , , , address _token0, address _token1) = limitOrder.pool.getImmutables();
+
+        if (limitOrder.zeroForOne) {
+            limitOrder.claimableGrowth1 = limitTick.token1ClaimableGrowth;
+            _transferOut(_token1, msg.sender, amount, unwrapVault);
+        } else {
+            limitOrder.claimableGrowth0 = limitTick.token0ClaimableGrowth;
+            _transferOut(_token0, msg.sender, amount, unwrapVault);
+        }
         if (limitOrders[tokenId].claimedAmount == limitOrders[tokenId].amountOut) {
             limitOrder.status = LimitOrderStatus.closed;
             limitOrderToken.burn(tokenId);
         }
-
-        (, , , , , , address _token0, address _token1) = limitOrder.pool.getImmutables();
-
-        if (limitOrder.zeroForOne) {
-            _transferOut(_token1, msg.sender, amount, unwrapVault);
-        } else {
-            _transferOut(_token0, msg.sender, amount, unwrapVault);
-        }
-
         emit ClaimLimitOrder(address(limitOrder.pool), tokenId, amount);
     }
 
