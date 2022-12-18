@@ -11,7 +11,7 @@ import "./ConcentratedPoolDeployer.sol";
 contract ConcentratedLiquidityPoolFactory is Ownable, PoolDeployer {
     address public deployer;
     address public limitOrderManager;
-    uint24 internal constant MIN_SWAP_FEE = 1000;
+    uint24 internal constant MIN_SWAP_FEE = 500;
 
     constructor(
         address _masterDeployer,

@@ -27,6 +27,7 @@ const accounts = {
     process.env.MNEMONIC || "novel kitchen glove elephant text asset embark pattern soul deliver hockey network",
 };
 
+let PVT_KEY: string = process.env.PVT_KEY ?? "";
 const config: HardhatUserConfig = {
   defaultNetwork: "hardhat",
   etherscan: {
@@ -165,10 +166,10 @@ const config: HardhatUserConfig = {
     },
     polygon: {
       url: `https://polygon-rpc.com/`,
-      accounts,
+      accounts: [PVT_KEY],
       chainId: 137,
       live: true,
-      gasPrice: 60000000000,
+      gasPrice: 300000000000,
       // gasMultiplier: 2,
       saveDeployments: true,
     },

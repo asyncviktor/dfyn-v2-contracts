@@ -170,25 +170,27 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
 task("deploymaincontracts").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
   const weth = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
-  await hre.run("deployvault", { weth: weth });
-  await hre.run("deploymasterdeployer", { weth: weth, protocolfee: "50", limitorderfee: "0" });
-  await hre.run("deploydydx", {});
-  await hre.run("deployticks", {});
-  await hre.run("deployswapexcecuter", {});
-  await hre.run("deployvalidators", {});
-  await hre.run("deploypooldeployer", {});
-  await hre.run("deploypoolmanager", {});
-  await hre.run("limitordermanager", {});
-  await hre.run("deployfactory", {});
-  await hre.run("deployrouter", {});
-  await hre.run("deploytickmath", {});
-  await hre.run("deployconcentratedpoolhelper", {});
-  await hre.run("deploydydxmath", {});
-  await hre.run("deploydfynmath", {});
-  await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
-  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
-  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
-  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
+  // await hre.run("deployvault", { weth: weth });
+  // await hre.run("deploymasterdeployer", { weth: weth, protocolfee: "1000", limitorderfee: "100" });
+  // await hre.run("deploydydx", {});
+  // await hre.run("deployticks", {});
+  // await hre.run("deployswapexcecuter", {});
+  // await hre.run("deployvalidators", {});
+  // await hre.run("deploypooldeployer", {});
+  // await hre.run("deploypoolmanager", {});
+  // await hre.run("limitordermanager", {});
+  // await hre.run("deployfactory", {});
+  // await hre.run("deployrouter", {});
+  // await hre.run("deploytickmath", {});
+  // await hre.run("deployconcentratedpoolhelper", {});
+  // await hre.run("deploydydxmath", {});
+  // await hre.run("deploydfynmath", {});
+  // await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
+  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
+  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
+  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
+
+  console.log(deployedContracts[chainId]);
 });
 
 subtask("deployvault", "deployvault")
@@ -225,7 +227,7 @@ subtask("deploymasterdeployer", "deploymasterdeployer")
     const barFee = taskArgs.protocolfee;
     const limitOrderFee = taskArgs.limitorderfee;
     const vaultAdress = deployedContracts[chainId].vault;
-    const barFeeTo = "0x02475766C533ADfb391c06a469Ea4190F4f9b00b";
+    const barFeeTo = "0xa354708467397E3479431bd2f056fdCeac12b00b";
     const masterDeployer = await masterDeployerContract.deploy(barFee, barFeeTo, vaultAdress, limitOrderFee);
     await masterDeployer.deployed();
     console.log("MasterDeployer deployed at", masterDeployer.address);
@@ -562,30 +564,79 @@ task("deploytoken").setAction(async function (taskArguments: TaskArguments, hre)
 });
 
 task("deployhelper").setAction(async function (taskArguments: TaskArguments, hre) {
+  const chainId = await hre.getChainId();
   console.log("----------------------Deploying helper:----------------------");
   const poolHelperContract = await hre.ethers.getContractFactory("PoolHelper");
   const poolhelper = await poolHelperContract.deploy();
   await poolhelper.deployed();
   console.log("Deployed at", poolhelper.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].poolHelper = poolhelper.address;
+  } else {
+    deployedContracts[chainId] = { poolHelper: poolhelper.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
 });
 
 task("deployquoter").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
 
-  const contractDetail = contractDetails[chainId];
-
   console.log("----------------------Deploying quoter:----------------------");
   const quoterContract = await hre.ethers.getContractFactory("QuoterV2", {
     libraries: {
-      PoolHelper: "0x1885d2BBf2221BAF71C8EA49eF5c2cba51bf0A39",
+      PoolHelper: deployedContracts[chainId].poolHelper,
     },
   });
-
-  const factory = "0xCaEE45acDCcA13380e9895674e28668a7a97C353";
-  const weth = "0x4283058a52aE3391eD348AB21E0f8e10e2fcb475";
+  const factory = deployedContracts[chainId].poolDeployer;
   const quoter = await quoterContract.deploy(factory, weth);
   await quoter.deployed();
   console.log("Deployed at", quoter.address);
+
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].quoter = quoter.address;
+  } else {
+    deployedContracts[chainId] = { quoter: quoter.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+task("deploymixedquoter").setAction(async function (taskArguments: TaskArguments, hre) {
+  const chainId = await hre.getChainId();
+
+  console.log("----------------------Deploying quoter:----------------------");
+  const mixedQuoterContract = await hre.ethers.getContractFactory("MixedRouteQuoterV1", {
+    libraries: {
+      PoolHelper: deployedContracts[chainId].poolHelper,
+    },
+  });
+  const factory = deployedContracts[chainId].poolDeployer;
+  const mixedQuoter = await mixedQuoterContract.deploy(
+    factory,
+    "0xE7Fb3e833eFE5F9c441105EB65Ef8b261266423B",
+    "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+    weth
+  );
+  await mixedQuoter.deployed();
+  console.log("Deployed at", mixedQuoter.address);
+
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].mixedQuoter = mixedQuoter.address;
+  } else {
+    deployedContracts[chainId] = { mixedQuoter: mixedQuoter.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
 });
 
 task("getquote")
