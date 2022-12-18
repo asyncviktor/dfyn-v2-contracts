@@ -345,7 +345,7 @@ describe("Concentrated Liquidity Product Pool", function () {
           inAmount: maxDy.mul(2),
           recipient: defaultAddress,
         });
-        console.log("----------------------------------");
+        // console.log("----------------------------------");
         swapTx = await swapViaRouter({
           pool: pool,
           unwrapVault: false,

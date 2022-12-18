@@ -260,8 +260,8 @@ describe("Concentrated Liquidity Product Pool", function () {
         // //console.log(params)
         //console.log(tokenbalance1.map(x => x.toString()));
         const amountIn = await Dfyn.Instance.router.callStatic.exactOutputSingle(params);
-        console.log("amountIn: ", amountIn.toString());
-        console.log("maxDyNew: ", maxDyNew.add(100000).toString());
+        // console.log("amountIn: ", amountIn.toString());
+        // console.log("maxDyNew: ", maxDyNew.add(100000).toString());
         expect(Math.abs(parseInt(amountIn.toString()) / predictedInput.inp - 1)).lessThan(1e-12);
         const tokenbalance2 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, false);
         //console.log(tokenbalance2.map(x => x.toString()));
