@@ -552,6 +552,19 @@ subtask("vaultwhitelisting", "vault whitelisting")
     await vault.whitelistMasterContract(contractAddress, true);
   });
 
+task("whitelistcontract", "vault whitelisting")
+  .addParam("contractaddress", "contract address")
+  .setAction(async (taskArgs, hre) => {
+    const chainId = await hre.getChainId();
+
+    const vaultContract = await hre.ethers.getContractFactory("Vault");
+    const vaultAddress = deployedContracts[chainId].vault;
+    const contractAddress = taskArgs.contractaddress;
+    console.log("----------------------Whitelisting Contract--------------------------");
+    const vault = await vaultContract.attach(vaultAddress);
+    await vault.whitelistMasterContract(contractAddress, true);
+  });
+
 task("deploytoken").setAction(async function (taskArguments: TaskArguments, hre) {
   console.log("----------------------Deploying Weth:----------------------");
   const tokenContract = await hre.ethers.getContractFactory("ERC20Mock");
