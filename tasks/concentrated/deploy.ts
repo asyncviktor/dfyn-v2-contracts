@@ -565,6 +565,19 @@ task("whitelistcontract", "vault whitelisting")
     await vault.whitelistMasterContract(contractAddress, true);
   });
 
+task("getfees", "get fees")
+  .addParam("pooladdress", "pool address")
+  .setAction(async (taskArgs, hre) => {
+    const chainId = await hre.getChainId();
+
+    const poolContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPool");
+    const poolAddress = taskArgs.pooladdress;
+    console.log("----------------------Fetching Protocol Fee --------------------------");
+    const pool = await poolContract.attach(poolAddress);
+    const protocolfee = await pool.getTokenProtocolFees();
+    console.log("protocolfee", protocolfee);
+  });
+
 task("deploytoken").setAction(async function (taskArguments: TaskArguments, hre) {
   console.log("----------------------Deploying Weth:----------------------");
   const tokenContract = await hre.ethers.getContractFactory("ERC20Mock");
