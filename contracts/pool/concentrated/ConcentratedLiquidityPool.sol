@@ -20,6 +20,8 @@ import "../../libraries/SwapExcecuter.sol";
 import "../../libraries/Validators.sol";
 import "../../interfaces/IDfynCallBack.sol";
 
+import "hardhat/console.sol";
+
 /// @notice Dfyn's Concentrated liquidity pool implementation.
 /// @dev Amounts are considered to be in Vault shares
 contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOrderStruct {
@@ -326,6 +328,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             limitOrderReserve: zeroForOne ? limitOrderReserve0 : limitOrderReserve1
         });
         _updateSecondsPerLiquidity(cache.currentLiquidity);
+        // console.log("WHILE");
+        // uint256 gas = gasleft();
 
         while ((cache.exactIn ? cache.amountIn != 0 : cache.amountOut != 0)) {
             SwapCacheLocal memory swapLocal = SwapCacheLocal({
@@ -337,14 +341,13 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             });
 
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
-
             if (cache.currentLiquidity != 0) {
+                // uint256 gasswap = gasleft();
                 (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn, swapLocal.fee) = SwapExcecuter
-                    ._executeConcentrateLiquidity(cache, zeroForOne, swapLocal.nextTickPrice, swapLocal.cross, swapFee);
-
+                    ._executeConcentrateLiquidity(cache, zeroForOne, swapLocal.nextTickPrice, swapFee);
+                // console.log(gasswap - gasleft());
                 cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
                 (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
-
                 if (swapLocal.fee != 0)
                     (cache.protocolFee, cache.feeGrowthGlobalB) = FeeHandler.handleFees(
                         FeeHandler.FeeHandlerRequest({
@@ -408,6 +411,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                     );
             }
         }
+        // console.log(gas - gasleft());
+        // console.log("WHILE END");
 
         price = uint160(cache.currentPrice);
 
