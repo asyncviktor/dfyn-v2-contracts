@@ -68,6 +68,7 @@ export class Dfyn {
       LimitOrderManager,
       ConcentratedPoolHelper,
       TickMath,
+      TickMathM,
       TickLibrary,
       DyDxMath,
       dfynMathUI,
@@ -85,6 +86,7 @@ export class Dfyn {
         "LimitOrderManager",
         "ConcentratedLiquidityPoolHelper",
         "TickMathMock",
+        "TickMath",
         "Ticks",
         "DyDxMath",
         "DfynMathMock",
@@ -98,6 +100,7 @@ export class Dfyn {
     const tickLibrary = await TickLibrary.deploy();
     const poolHelper = await PoolHelper.deploy();
     const dydxLibrary = await DyDxMath.deploy();
+    const tm = await TickMathM.deploy();
     const feeHandler = await FeeHandler.deploy();
     const clpLibs1 = {};
     const clpLibs2 = {};
@@ -120,6 +123,7 @@ export class Dfyn {
     clpLibs["SwapExcecuter"] = swapExcecuter.address;
     clpLibs["Validators"] = validators.address;
     clpLibs["FeeHandler"] = feeHandler.address;
+    clpLibs["TickMath"] = tm.address;
     const ConcentratedPoolFactory = await ethers.getContractFactory("ConcentratedLiquidityPoolFactory");
     const ConcentratedLiquidityPool = await ethers.getContractFactory("ConcentratedLiquidityPool", {
       libraries: clpLibs,

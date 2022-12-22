@@ -20,62 +20,52 @@ library Ticks {
 
     struct TickCrossRequest {
         int24 nextTickToCross;
-        uint160 secondsGrowthGlobal;
         uint256 currentLiquidity;
-        uint256 feeGrowthGlobalA;
-        uint256 feeGrowthGlobalB;
-        bool zeroForOne;
-        uint24 tickSpacing;
     }
 
     function getMaxLiquidity(uint24 _tickSpacing) public pure returns (uint128) {
         return type(uint128).max / uint128(uint24(TickMath.MAX_TICK) / (2 * uint24(_tickSpacing)));
     }
 
-    function cross(mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks, TickCrossRequest memory request)
-        public
-        returns (uint256, int24)
-    {
+    function cross(
+        mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
+        TickCrossRequest memory request,
+        uint160 secondsGrowthGlobal,
+        uint256 feeGrowthGlobalA,
+        uint256 feeGrowthGlobalB,
+        bool zeroForOne,
+        uint24 tickSpacing
+    ) public returns (uint256, int24) {
         if ((ticks[request.nextTickToCross].liquidity != 0)) {
-            ticks[request.nextTickToCross].secondsGrowthOutside =
-                request.secondsGrowthGlobal -
-                ticks[request.nextTickToCross].secondsGrowthOutside;
-            if (request.zeroForOne) {
+            ticks[request.nextTickToCross].secondsGrowthOutside = secondsGrowthGlobal - ticks[request.nextTickToCross].secondsGrowthOutside;
+            if (zeroForOne) {
                 // Moving backwards through the linked list.
                 // Liquidity cannot overflow due to the MAX_TICK_LIQUIDITY requirement.
                 unchecked {
-                    if ((request.nextTickToCross / int24(request.tickSpacing)) % 2 == 0) {
+                    if ((request.nextTickToCross / int24(tickSpacing)) % 2 == 0) {
                         request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
                     } else {
                         request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
                     }
                 }
-                ticks[request.nextTickToCross].feeGrowthOutside0 =
-                    request.feeGrowthGlobalB -
-                    ticks[request.nextTickToCross].feeGrowthOutside0;
-                ticks[request.nextTickToCross].feeGrowthOutside1 =
-                    request.feeGrowthGlobalA -
-                    ticks[request.nextTickToCross].feeGrowthOutside1;
+                ticks[request.nextTickToCross].feeGrowthOutside0 = feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside0;
+                ticks[request.nextTickToCross].feeGrowthOutside1 = feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside1;
                 request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
             } else {
                 // Moving forwards through the linked list.
                 unchecked {
-                    if ((request.nextTickToCross / int24(request.tickSpacing)) % 2 == 0) {
+                    if ((request.nextTickToCross / int24(tickSpacing)) % 2 == 0) {
                         request.currentLiquidity += ticks[request.nextTickToCross].liquidity;
                     } else {
                         request.currentLiquidity -= ticks[request.nextTickToCross].liquidity;
                     }
                 }
-                ticks[request.nextTickToCross].feeGrowthOutside1 =
-                    request.feeGrowthGlobalB -
-                    ticks[request.nextTickToCross].feeGrowthOutside1;
-                ticks[request.nextTickToCross].feeGrowthOutside0 =
-                    request.feeGrowthGlobalA -
-                    ticks[request.nextTickToCross].feeGrowthOutside0;
+                ticks[request.nextTickToCross].feeGrowthOutside1 = feeGrowthGlobalB - ticks[request.nextTickToCross].feeGrowthOutside1;
+                ticks[request.nextTickToCross].feeGrowthOutside0 = feeGrowthGlobalA - ticks[request.nextTickToCross].feeGrowthOutside0;
                 request.nextTickToCross = ticks[request.nextTickToCross].nextTick;
             }
         } else {
-            if (request.zeroForOne) {
+            if (zeroForOne) {
                 request.nextTickToCross = ticks[request.nextTickToCross].previousTick;
             } else {
                 request.nextTickToCross = ticks[request.nextTickToCross].nextTick;

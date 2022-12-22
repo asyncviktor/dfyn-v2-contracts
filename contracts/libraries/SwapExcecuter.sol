@@ -13,7 +13,7 @@ library SwapExcecuter {
     error LiquidityOverflow();
 
     function _executeConcentrateLiquidity(
-        IConcentratedLiquidityPool.SwapCache memory cache,
+        ILimitOrderStruct.ConcStruct memory cache,
         bool zeroForOne,
         uint256 nextTickPrice,
         uint24 swapFee
@@ -36,7 +36,7 @@ library SwapExcecuter {
     }
 
     function _swapExactOut(
-        IConcentratedLiquidityPool.SwapCache memory cache,
+        ILimitOrderStruct.ConcStruct memory cache,
         bool zeroForOne,
         uint256 nextTickPrice,
         uint24 swapFee
@@ -110,7 +110,7 @@ library SwapExcecuter {
     }
 
     function _swapExactIn(
-        IConcentratedLiquidityPool.SwapCache memory cache,
+        ILimitOrderStruct.ConcStruct memory cache,
         bool zeroForOne,
         uint256 nextTickPrice,
         uint24 swapFee
@@ -207,7 +207,7 @@ library SwapExcecuter {
     }
 
     function _executeLimitOrder(
-        ILimitOrderStruct.ExecuteLimitOrderParams memory data,
+        ILimitOrderStruct.ExecuteLimitOrderParams calldata data,
         mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         uint256 limitOrderLiquidity
     ) external returns (ExecuteLimitResponse memory response) {
