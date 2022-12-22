@@ -74,6 +74,7 @@ export class Dfyn {
       DyDxMathUI,
       Validators,
       PoolHelper,
+      FeeHandler,
     ] = await Promise.all(
       getFactories([
         "ERC20Mock",
@@ -90,19 +91,19 @@ export class Dfyn {
         "DyDxMathMock",
         "Validators",
         "PoolHelper",
+        "FeeHandler",
       ])
     );
 
     const tickLibrary = await TickLibrary.deploy();
     const poolHelper = await PoolHelper.deploy();
     const dydxLibrary = await DyDxMath.deploy();
+    const feeHandler = await FeeHandler.deploy();
     const clpLibs1 = {};
     const clpLibs2 = {};
     clpLibs1["Ticks"] = tickLibrary.address;
     clpLibs2["PoolHelper"] = poolHelper.address;
-    const SwapExcecuter = await ethers.getContractFactory("SwapExcecuter", {
-      libraries: clpLibs1,
-    });
+    const SwapExcecuter = await ethers.getContractFactory("SwapExcecuter");
     const Quoter = await ethers.getContractFactory("QuoterV2", {
       libraries: clpLibs2,
     });
@@ -118,6 +119,7 @@ export class Dfyn {
     clpLibs["DyDxMath"] = dydxLibrary.address;
     clpLibs["SwapExcecuter"] = swapExcecuter.address;
     clpLibs["Validators"] = validators.address;
+    clpLibs["FeeHandler"] = feeHandler.address;
     const ConcentratedPoolFactory = await ethers.getContractFactory("ConcentratedLiquidityPoolFactory");
     const ConcentratedLiquidityPool = await ethers.getContractFactory("ConcentratedLiquidityPool", {
       libraries: clpLibs,

@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import "../../interfaces/IVaultMinimal.sol";
 import "../../interfaces/IMasterDeployer.sol";
 // import "../../interfaces/IDfynCallee.sol";
-import "../../interfaces/IDfynRouter.sol";
+// import "../../interfaces/IDfynRouter.sol";
 import "../../interfaces/IPoolDeployer.sol";
 import "../../interfaces/IPositionManager.sol";
 // import "../../interfaces/IConcentratedLiquidityPool.sol";
@@ -18,6 +18,7 @@ import "../../libraries/FeeHandler.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SwapExcecuter.sol";
 import "../../libraries/Validators.sol";
+// import "../../libraries/PositionHandler.sol";
 import "../../interfaces/IDfynCallBack.sol";
 
 import "hardhat/console.sol";
@@ -145,9 +146,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     /// @dev Price is not a constructor parameter to allow for predictable address calculation.
     function setPrice(uint160 _price) internal {
         if (price == 0) {
-            TickMath.validatePrice(_price, tickSpacing);
-            int24 currentPriceTick = TickMath.getTickAtSqrtRatio(_price);
-            currentPriceTick = currentPriceTick - (currentPriceTick % int24(tickSpacing));
+            int24 currentPriceTick = TickMath.validNearestTick(_price, tickSpacing);
             Ticks.updateInitialTicks(ticks, limitOrderTicks, currentPriceTick);
             nearestTick = currentPriceTick;
             price = _price;
@@ -203,11 +202,11 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 mintParams.upper,
                 int128(uint128(liquidityMinted))
             );
-            if (amount0Fees > 0) {
+            if (amount0Fees != 0) {
                 _transfer(token0, amount0Fees, msg.sender, false);
                 reserve0 -= uint128(amount0Fees);
             }
-            if (amount1Fees > 0) {
+            if (amount1Fees != 0) {
                 _transfer(token1, amount1Fees, msg.sender, false);
                 reserve1 -= uint128(amount1Fees);
             }
@@ -312,7 +311,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(data, (bool, address, bool, int256));
 
         SwapCache memory cache = SwapCache({
-            feeAmount: 0,
             protocolFee: 0,
             feeGrowthGlobalA: zeroForOne ? feeGrowthGlobal1 : feeGrowthGlobal0,
             feeGrowthGlobalB: zeroForOne ? feeGrowthGlobal0 : feeGrowthGlobal1,
@@ -366,35 +364,41 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
             if (swapLocal.cross) {
                 {
-                    SwapExcecuter.ExecuteLimitResponse memory response = SwapExcecuter._executeLimitOrder(
-                        ExecuteLimitOrderParams({
-                            sqrtpriceX96: swapLocal.nextTickPrice,
-                            tick: cache.nextTickToCross,
-                            zeroForOne: zeroForOne,
-                            amountIn: cache.amountIn,
-                            amountOut: cache.amountOut,
-                            limitOrderAmountOut: cache.limitOrderAmountOut,
-                            limitOrderAmountIn: cache.limitOrderAmountIn,
-                            cross: swapLocal.cross,
-                            token0LimitOrderFee: token0LimitOrderFee,
-                            token1LimitOrderFee: token1LimitOrderFee,
-                            exactIn: cache.exactIn,
-                            limitOrderFee: limitOrderFee
-                        }),
-                        limitOrderTicks
-                    );
-                    // Set the state of cache and other variables in scope
-                    cache.amountIn = response.amountIn;
-                    cache.amountOut = response.amountOut;
-                    swapLocal.cross = response.cross;
-                    token0LimitOrderFee = response.token0LimitOrderFee;
-                    token1LimitOrderFee = response.token1LimitOrderFee;
-                    cache.limitOrderAmountOut = response.limitOrderAmountOut;
-                    cache.limitOrderAmountIn = response.limitOrderAmountIn;
+                    uint256 limitOrderLiquidity = zeroForOne
+                        ? limitOrderTicks[cache.nextTickToCross].token1Liquidity
+                        : limitOrderTicks[cache.nextTickToCross].token0Liquidity;
+                    if (limitOrderLiquidity != 0) {
+                        SwapExcecuter.ExecuteLimitResponse memory response = SwapExcecuter._executeLimitOrder(
+                            ExecuteLimitOrderParams({
+                                sqrtpriceX96: swapLocal.nextTickPrice,
+                                tick: cache.nextTickToCross,
+                                zeroForOne: zeroForOne,
+                                amountIn: cache.amountIn,
+                                amountOut: cache.amountOut,
+                                limitOrderAmountOut: cache.limitOrderAmountOut,
+                                limitOrderAmountIn: cache.limitOrderAmountIn,
+                                cross: swapLocal.cross,
+                                token0LimitOrderFee: token0LimitOrderFee,
+                                token1LimitOrderFee: token1LimitOrderFee,
+                                exactIn: cache.exactIn,
+                                limitOrderFee: limitOrderFee
+                            }),
+                            limitOrderTicks,
+                            limitOrderLiquidity
+                        );
+                        // Set the state of cache and other variables in scope
+                        cache.amountIn = response.amountIn;
+                        cache.amountOut = response.amountOut;
+                        swapLocal.cross = response.cross;
+                        token0LimitOrderFee = response.token0LimitOrderFee;
+                        token1LimitOrderFee = response.token1LimitOrderFee;
+                        cache.limitOrderAmountOut = response.limitOrderAmountOut;
+                        cache.limitOrderAmountIn = response.limitOrderAmountIn;
 
-                    // reset amountIn and amountOut and update totalAmount
-                    cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
-                    (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
+                        // reset amountIn and amountOut and update totalAmount
+                        cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
+                        (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
+                    }
                 }
                 if (swapLocal.cross)
                     (cache.currentLiquidity, cache.nextTickToCross) = Ticks.cross(
@@ -455,18 +459,21 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         bool native,
         bool zeroForOne
     ) external lock {
-        Validators._ensureValidLimitOrderTick(ticks, limitOrderTicks, tickSpacing, tick, lowerOld, upperOld);
-        CreateLImitOrderParams memory params = CreateLImitOrderParams({
-            tick: tick,
-            lowerOld: lowerOld,
-            upperOld: upperOld,
-            zeroForOne: zeroForOne,
-            amountIn: amountIn,
-            price: price,
-            nearestTick: nearestTick,
-            tickCount: tickCount
-        });
-        (tickCount, nearestTick) = Ticks.insertLimitOrderTick(ticks, limitOrderTicks, params);
+        (tickCount, nearestTick) = Ticks.insertLimitOrderTick(
+            ticks,
+            limitOrderTicks,
+            CreateLImitOrderParams({
+                tick: tick,
+                lowerOld: lowerOld,
+                upperOld: upperOld,
+                zeroForOne: zeroForOne,
+                amountIn: amountIn,
+                price: price,
+                nearestTick: nearestTick,
+                tickCount: tickCount
+            }),
+            tickSpacing
+        );
         ILimitOrderManager(msg.sender).limitOrderCallback(zeroForOne ? token0 : token1, amountIn, native);
 
         if (zeroForOne) {
@@ -484,11 +491,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         int24 tick,
         bool zeroForOne
     ) external onlyLimitOrderManager lock {
-        require(
-            zeroForOne ? limitOrderTicks[tick].token1Claimable >= amountToClaim : limitOrderTicks[tick].token0Claimable >= amountToClaim,
-            "E2"
-        );
-
         (nearestTick, tickCount) = Ticks.claimLimitOrderTick(
             ticks,
             limitOrderTicks,
@@ -514,7 +516,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         int24 tick,
         bool zeroForOne
     ) external onlyLimitOrderManager lock {
-        require(zeroForOne ? limitOrderTicks[tick].token0Liquidity >= amount : limitOrderTicks[tick].token1Liquidity >= amount, "E3");
+        // require(zeroForOne ? limitOrderTicks[tick].token0Liquidity >= amount : limitOrderTicks[tick].token1Liquidity >= amount, "E3");
 
         (nearestTick, tickCount) = Ticks.cancelLimitOrderTick(ticks, limitOrderTicks, tick, zeroForOne, amount, nearestTick, tickCount);
 
@@ -588,37 +590,14 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     /// @notice Calculates the fee growth inside a range (per unit of liquidity).
     /// @dev Multiply `rangeFeeGrowth` delta by the provided liquidity to get accrued fees for some period.
     function rangeFeeGrowth(int24 lowerTick, int24 upperTick) public view returns (uint256 feeGrowthInside0, uint256 feeGrowthInside1) {
-        int24 currentTick = TickMath.getTickAtSqrtRatio(price);
-
-        Tick storage lower = ticks[lowerTick];
-        Tick storage upper = ticks[upperTick];
-
-        // Calculate fee growth below & above.
-        uint256 _feeGrowthGlobal0 = feeGrowthGlobal0;
-        uint256 _feeGrowthGlobal1 = feeGrowthGlobal1;
-        uint256 feeGrowthBelow0;
-        uint256 feeGrowthBelow1;
-        uint256 feeGrowthAbove0;
-        uint256 feeGrowthAbove1;
-
-        if (lowerTick <= currentTick) {
-            feeGrowthBelow0 = lower.feeGrowthOutside0;
-            feeGrowthBelow1 = lower.feeGrowthOutside1;
-        } else {
-            feeGrowthBelow0 = _feeGrowthGlobal0 - lower.feeGrowthOutside0;
-            feeGrowthBelow1 = _feeGrowthGlobal1 - lower.feeGrowthOutside1;
-        }
-
-        if (currentTick < upperTick) {
-            feeGrowthAbove0 = upper.feeGrowthOutside0;
-            feeGrowthAbove1 = upper.feeGrowthOutside1;
-        } else {
-            feeGrowthAbove0 = _feeGrowthGlobal0 - upper.feeGrowthOutside0;
-            feeGrowthAbove1 = _feeGrowthGlobal1 - upper.feeGrowthOutside1;
-        }
-
-        feeGrowthInside0 = _feeGrowthGlobal0 - feeGrowthBelow0 - feeGrowthAbove0;
-        feeGrowthInside1 = _feeGrowthGlobal1 - feeGrowthBelow1 - feeGrowthAbove1;
+        (feeGrowthInside0, feeGrowthInside1) = FeeHandler.rangeFeeGrowth(
+            ticks,
+            lowerTick,
+            upperTick,
+            price,
+            feeGrowthGlobal0,
+            feeGrowthGlobal1
+        );
     }
 
     // --------------------------Fee Functions----------------------------------- //
@@ -674,40 +653,17 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         int24 upper,
         int128 amount
     ) internal returns (uint256 amount0Fees, uint256 amount1Fees) {
-        Position storage position = positions[_owner][lower][upper];
-        uint128 positionLiquidity = position.liquidity;
         (uint256 rangeFeeGrowth0, uint256 rangeFeeGrowth1) = rangeFeeGrowth(lower, upper);
-
-        amount0Fees = FullMath.mulDiv(
-            rangeFeeGrowth0 - position.feeGrowthInside0Last,
-            positionLiquidity,
-            0x100000000000000000000000000000000
+        (amount0Fees, amount1Fees) = SwapExcecuter.updatePosition(
+            positions,
+            _owner,
+            lower,
+            upper,
+            amount,
+            rangeFeeGrowth0,
+            rangeFeeGrowth1,
+            MAX_TICK_LIQUIDITY
         );
-
-        amount1Fees = FullMath.mulDiv(
-            rangeFeeGrowth1 - position.feeGrowthInside1Last,
-            positionLiquidity,
-            0x100000000000000000000000000000000
-        );
-
-        if (amount < 0) {
-            positionLiquidity -= uint128(-amount);
-            position.liquidity = positionLiquidity;
-        }
-
-        if (amount > 0) {
-            positionLiquidity += uint128(amount);
-            position.liquidity = positionLiquidity;
-            // Prevents a global liquidity overflow in even if all ticks are initialised.
-            if (positionLiquidity > MAX_TICK_LIQUIDITY) revert LiquidityOverflow();
-        }
-
-        if (amount <= 0 && positionLiquidity == 0) {
-            delete positions[_owner][lower][upper];
-        } else {
-            position.feeGrowthInside0Last = rangeFeeGrowth0;
-            position.feeGrowthInside1Last = rangeFeeGrowth1;
-        }
     }
 
     function _updateSecondsPerLiquidity(uint256 currentLiquidity) internal {

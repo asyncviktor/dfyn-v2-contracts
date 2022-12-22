@@ -3,6 +3,7 @@ pragma solidity >=0.8.0;
 // import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/ILimitOrder.sol";
 import "../libraries/Ticks.sol";
+import "../libraries/TickMath.sol";
 
 library Validators {
     error Locked();
@@ -33,7 +34,7 @@ library Validators {
         int24 _limitOrderTick,
         int24 lowerOld,
         int24 upperOld
-    ) external view {
+    ) internal view {
         if (_limitOrderTick % int24(tickSpacing) != 0) revert InvalidTick();
         require(
             lowerOld == TickMath.MIN_TICK ||

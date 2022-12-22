@@ -57,10 +57,16 @@ library TickMath {
         }
     }
 
-    function validatePrice(uint160 price, uint24 tickSpacing) internal pure {
+    function validatePrice(uint160 price, uint24 tickSpacing) external pure {
         if (price < MIN_SQRT_RATIO || price >= MAX_SQRT_RATIO) revert PriceOutOfBounds();
         int24 tick = getTickAtSqrtRatio(price);
         if ((tick) % int24(tickSpacing) != 0) revert InvalidCPTick();
+    }
+
+    function validNearestTick(uint160 price, uint24 tickSpacing) external pure returns (int24 currentPriceTick) {
+        if (price < MIN_SQRT_RATIO || price >= MAX_SQRT_RATIO) revert PriceOutOfBounds();
+        currentPriceTick = getTickAtSqrtRatio(price);
+        currentPriceTick = currentPriceTick - (currentPriceTick % int24(tickSpacing));
     }
 
     /// @notice Calculates the greatest tick value such that getRatioAtTick(tick) <= ratio.

@@ -4,6 +4,7 @@ pragma solidity >=0.8.0;
 
 import "./TickMath.sol";
 import "./FullMath.sol";
+import "./Validators.sol";
 // import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/ILimitOrder.sol";
 
@@ -270,13 +271,11 @@ library Ticks {
     function insertLimitOrderTick(
         mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
         mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
-        ILimitOrderStruct.CreateLImitOrderParams calldata params
+        ILimitOrderStruct.CreateLImitOrderParams calldata params,
+        uint24 tickSpacing
     ) public returns (uint256, int24) {
-        // int24 tick = params.tick;
-        // int24 lowerOld = params.params.lowerOld;
-        // int24 upperOld = params.upperOld;
-        // bool zeroForOne = params.zeroForOne;
-        // uint256 amountIn = params.amountIn;
+        Validators._ensureValidLimitOrderTick(ticks, limitOrderTicks, tickSpacing, params.tick, params.lowerOld, params.upperOld);
+
         int24 nearestTick = params.nearestTick;
         uint256 tickCount = params.tickCount;
         uint128 currentNormalLiquidity = ticks[params.tick].liquidity;
@@ -347,6 +346,8 @@ library Ticks {
         int24 nearestTick,
         uint256 tickCount
     ) public returns (int24, uint256) {
+        require(zeroForOne ? limitOrderTicks[tick].token1Claimable >= amount : limitOrderTicks[tick].token0Claimable >= amount, "E2");
+
         IConcentratedLiquidityPoolStruct.Tick storage current = ticks[tick];
         if (zeroForOne) {
             limitOrderTicks[tick].token1Claimable -= amount;
@@ -394,6 +395,8 @@ library Ticks {
         int24 nearestTick,
         uint256 tickCount
     ) public returns (int24, uint256) {
+        require(zeroForOne ? limitOrderTicks[tick].token0Liquidity >= amount : limitOrderTicks[tick].token1Liquidity >= amount, "E3");
+
         IConcentratedLiquidityPoolStruct.Tick storage current = ticks[tick];
         if (zeroForOne) {
             limitOrderTicks[tick].token0Liquidity -= amount;
@@ -451,7 +454,7 @@ library Ticks {
         ILimitOrderStruct.ExecuteLimitOrderParams memory params,
         uint256 limitOrderLiquidity
     )
-        public
+        internal
         returns (
             uint256,
             uint256,

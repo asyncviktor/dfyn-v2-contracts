@@ -3,6 +3,10 @@
 pragma solidity >=0.8.0;
 
 import "./FullMath.sol";
+// import "./TickMath.sol";
+import "./Ticks.sol";
+
+import "../interfaces/IConcentratedLiquidityPool.sol";
 
 /// @notice Math library that facilitates fee handling for Dfyn's Concentrated Liquidity Pools.
 library FeeHandler {
@@ -45,5 +49,46 @@ library FeeHandler {
         }
 
         return (totalLimitOrderFeeToken0, totalLimitOrderFeeToken1);
+    }
+
+    function rangeFeeGrowth(
+        mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
+        int24 lowerTick,
+        int24 upperTick,
+        uint160 price,
+        uint256 _feeGrowthGlobal0,
+        uint256 _feeGrowthGlobal1
+    ) external view returns (uint256 feeGrowthInside0, uint256 feeGrowthInside1) {
+        int24 currentTick = TickMath.getTickAtSqrtRatio(price);
+
+        // Calculate fee growth below & above.
+        uint256 feeGrowthBelow0;
+        uint256 feeGrowthBelow1;
+        uint256 feeGrowthAbove0;
+        uint256 feeGrowthAbove1;
+        {
+            IConcentratedLiquidityPoolStruct.Tick storage lower = ticks[lowerTick];
+            if (lowerTick <= currentTick) {
+                feeGrowthBelow0 = lower.feeGrowthOutside0;
+                feeGrowthBelow1 = lower.feeGrowthOutside1;
+            } else {
+                feeGrowthBelow0 = _feeGrowthGlobal0 - lower.feeGrowthOutside0;
+                feeGrowthBelow1 = _feeGrowthGlobal1 - lower.feeGrowthOutside1;
+            }
+        }
+        {
+            IConcentratedLiquidityPoolStruct.Tick storage upper = ticks[upperTick];
+            if (currentTick < upperTick) {
+                feeGrowthAbove0 = upper.feeGrowthOutside0;
+                feeGrowthAbove1 = upper.feeGrowthOutside1;
+            } else {
+                feeGrowthAbove0 = _feeGrowthGlobal0 - upper.feeGrowthOutside0;
+                feeGrowthAbove1 = _feeGrowthGlobal1 - upper.feeGrowthOutside1;
+            }
+        }
+        {
+            feeGrowthInside0 = _feeGrowthGlobal0 - feeGrowthBelow0 - feeGrowthAbove0;
+            feeGrowthInside1 = _feeGrowthGlobal1 - feeGrowthBelow1 - feeGrowthAbove1;
+        }
     }
 }
