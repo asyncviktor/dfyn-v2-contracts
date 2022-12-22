@@ -4,6 +4,20 @@ pragma solidity >=0.8.0;
 import "./IConcentratedLiquidityPool.sol";
 
 interface ILimitOrderStruct {
+    struct ConcStruct {
+        uint256 currentPrice;
+        uint256 amountIn;
+        uint256 amountOut;
+        bool exactIn;
+        uint256 currentLiquidity;
+    }
+    // struct ConcDataStruct {
+    //     uint256 currentLiquidity;
+    //     uint256 nextTickPrice;
+    //     bool exactOut;
+    //     bool zeroForOne;
+    //     uint24 swapFee;
+    // }
     struct CreateLImitOrderParams {
         int24 tick;
         int24 lowerOld;

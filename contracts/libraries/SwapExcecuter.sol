@@ -10,7 +10,7 @@ import "./FeeHandler.sol";
 
 library SwapExcecuter {
     function _executeConcentrateLiquidity(
-        IConcentratedLiquidityPool.SwapCache memory cache,
+        ILimitOrderStruct.ConcStruct memory cache,
         bool zeroForOne,
         uint256 nextTickPrice,
         bool cross,
@@ -191,7 +191,7 @@ library SwapExcecuter {
     }
 
     function _executeLimitOrder(
-        ILimitOrderStruct.ExecuteLimitOrderParams memory data,
+        ILimitOrderStruct.ExecuteLimitOrderParams calldata data,
         mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks
     ) external returns (ExecuteLimitResponse memory response) {
         uint256 limitOrderLiquidity = data.zeroForOne

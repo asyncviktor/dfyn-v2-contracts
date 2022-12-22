@@ -42,7 +42,6 @@ interface IConcentratedLiquidityPoolStruct {
     struct SwapCache {
         bool exactIn;
         int24 nextTickToCross;
-        uint256 feeAmount;
         uint256 protocolFee;
         uint256 feeGrowthGlobalA;
         uint256 feeGrowthGlobalB;

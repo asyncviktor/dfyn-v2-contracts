@@ -306,11 +306,10 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     }
 
     /// @dev Swaps one token for another. The router must prefund this contract and ensure there isn't too much slippage.
-    function swap(bytes memory data, bytes memory path) public lock returns (uint256 amountOut, uint256 amountIn) {
+    function swap(bytes memory data, bytes calldata path) public lock returns (uint256 amountOut, uint256 amountIn) {
         (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(data, (bool, address, bool, int256));
 
         SwapCache memory cache = SwapCache({
-            feeAmount: 0,
             protocolFee: 0,
             feeGrowthGlobalA: zeroForOne ? feeGrowthGlobal1 : feeGrowthGlobal0,
             feeGrowthGlobalB: zeroForOne ? feeGrowthGlobal0 : feeGrowthGlobal1,
@@ -340,8 +339,19 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
             if (cache.currentLiquidity != 0) {
                 (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn, swapLocal.fee) = SwapExcecuter
-                    ._executeConcentrateLiquidity(cache, zeroForOne, swapLocal.nextTickPrice, swapLocal.cross, swapFee);
-
+                    ._executeConcentrateLiquidity(
+                        ConcStruct({
+                            currentPrice: cache.currentPrice,
+                            amountIn: cache.amountIn,
+                            amountOut: cache.amountOut,
+                            exactIn: cache.exactIn,
+                            currentLiquidity: cache.currentLiquidity
+                        }),
+                        zeroForOne,
+                        swapLocal.nextTickPrice,
+                        swapLocal.cross,
+                        swapFee
+                    );
                 cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
                 (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
 
@@ -396,15 +406,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 if (swapLocal.cross)
                     (cache.currentLiquidity, cache.nextTickToCross) = Ticks.cross(
                         ticks,
-                        Ticks.TickCrossRequest({
-                            nextTickToCross: cache.nextTickToCross,
-                            secondsGrowthGlobal: secondsGrowthGlobal,
-                            currentLiquidity: cache.currentLiquidity,
-                            feeGrowthGlobalA: cache.feeGrowthGlobalA,
-                            feeGrowthGlobalB: cache.feeGrowthGlobalB,
-                            zeroForOne: zeroForOne,
-                            tickSpacing: tickSpacing
-                        })
+                        Ticks.TickCrossRequest({nextTickToCross: cache.nextTickToCross, currentLiquidity: cache.currentLiquidity}),
+                        secondsGrowthGlobal,
+                        cache.feeGrowthGlobalA,
+                        cache.feeGrowthGlobalB,
+                        zeroForOne,
+                        tickSpacing
                     );
             }
         }
