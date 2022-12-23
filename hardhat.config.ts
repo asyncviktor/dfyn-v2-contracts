@@ -166,7 +166,7 @@ const config: HardhatUserConfig = {
     },
     polygon: {
       url: `https://polygon-rpc.com/`,
-      accounts: [PVT_KEY],
+      accounts,
       chainId: 137,
       live: true,
       gasPrice: 300000000000,
@@ -364,7 +364,7 @@ const config: HardhatUserConfig = {
     },
   },
   mocha: {
-    timeout: 300000,
+    timeout: 3600000,
     //bail: true,
   },
 };

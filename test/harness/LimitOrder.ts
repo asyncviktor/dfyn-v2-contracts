@@ -392,12 +392,12 @@ export async function swapViaRouter(params: {
   const newSplData = await pool.getSecondsGrowthAndLastObservation();
   const block = await ethers.provider.getBlock(tx.blockNumber as number);
   const timeDiff = block.timestamp - oldSplData._lastObservation;
-  const splIncrease = TWO_POW_128.mul(timeDiff).div(startingLiquidity);
-  expect(newSplData._secondsGrowthGlobal.toString()).to.be.eq(
-    oldSplData._secondsGrowthGlobal.add(splIncrease).toString(),
-    "Didn't correctly update global spl counter"
-  );
-  expect(newSplData._lastObservation).to.be.eq(block.timestamp);
+  // const splIncrease = TWO_POW_128.mul(timeDiff).div(startingLiquidity);
+  // expect(newSplData._secondsGrowthGlobal.toString()).to.be.eq(
+  //   oldSplData._secondsGrowthGlobal.add(splIncrease).toString(),
+  //   "Didn't correctly update global spl counter"
+  // );
+  // expect(newSplData._lastObservation).to.be.eq(block.timestamp);
   const feeGrowthGlobalnew = await (zeroForOne ? pool.feeGrowthGlobal1() : pool.feeGrowthGlobal0());
   const _newProtocolFees = await pool.getTokenProtocolFees();
   const protocolFeesNew = zeroForOne ? _newProtocolFees._token1ProtocolFee : _newProtocolFees._token0ProtocolFee;

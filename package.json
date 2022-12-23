@@ -53,6 +53,7 @@
     "amountouttest": "hardhat test test/concentrated/ConcentratedLiquidityPoolAmountOut.test.ts",
     "limitordertest": "hardhat test test/limitOrder/limitOrder.test.ts",
     "quotertest": "hardhat test test/quoter/quoter.test.ts",
+    "exploittest": "hardhat test test/limitOrder/exploit.test.ts",
     "pricetest": "hardhat test test/limitOrder/priceTest.test.ts",
     "test:debug": "mocha --inspect-brk",
     "test:trace": "yarn test --logs",
@@ -137,4 +138,5 @@
     "@uniswap/v3-sdk": "^3.9.0",
     "fractional": "^1.0.0"
   }
+
 }
