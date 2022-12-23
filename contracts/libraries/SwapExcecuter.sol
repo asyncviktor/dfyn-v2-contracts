@@ -207,10 +207,10 @@ library SwapExcecuter {
     }
 
     function _executeLimitOrder(
-        ILimitOrderStruct.ExecuteLimitOrderParams calldata data,
+        ILimitOrderStruct.ExecuteLimitOrderParams memory data,
         mapping(int24 => IConcentratedLiquidityPoolStruct.LimitOrderTickData) storage limitOrderTicks,
         uint256 limitOrderLiquidity
-    ) external returns (ExecuteLimitResponse memory response) {
+    ) internal returns (ExecuteLimitResponse memory response) {
         uint256 feeAmount;
         (
             feeAmount,

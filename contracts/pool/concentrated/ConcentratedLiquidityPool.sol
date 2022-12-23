@@ -439,11 +439,10 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         if (zeroForOne) {
             _transfer(token1, amountOut, recipient, unwrapVault);
-            emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
         } else {
             _transfer(token0, amountOut, recipient, unwrapVault);
-            emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
         }
+        emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
 
         IDfynCallBack(msg.sender).swapCallBack(cache.exactIn, unwrapVault, amountIn, amountOut, path);
 
@@ -470,7 +469,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         (tickCount, nearestTick) = Ticks.insertLimitOrderTick(
             ticks,
             limitOrderTicks,
-            CreateLImitOrderParams({
+            CreateLimitOrderParams({
                 tick: tick,
                 lowerOld: lowerOld,
                 upperOld: upperOld,

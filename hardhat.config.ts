@@ -315,7 +315,7 @@ const config: HardhatUserConfig = {
         settings: {
           optimizer: {
             enabled: true,
-            runs: 18000,
+            runs: 10000,
           },
         },
       },

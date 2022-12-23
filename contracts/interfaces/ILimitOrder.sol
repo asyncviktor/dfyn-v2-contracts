@@ -11,7 +11,7 @@ interface ILimitOrderStruct {
         bool exactIn;
         uint256 currentLiquidity;
     }
-    struct CreateLImitOrderParams {
+    struct CreateLimitOrderParams {
         int24 tick;
         int24 lowerOld;
         int24 upperOld;
