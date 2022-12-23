@@ -182,9 +182,9 @@ export class Dfyn {
     // high price feed
     prices.push(TWO_POW_96.mul(16));
 
-    const fees = [5];
+    const fees = [0];
 
-    const tickSpacings = [30];
+    const tickSpacings = [5];
 
     function data(token0, token1, price, tickSpacing) {
       return ethers.utils.defaultAbiCoder.encode(
