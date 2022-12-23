@@ -238,7 +238,7 @@ describe("Concentrated Liquidity Product Pool", function () {
       }
     });
 
-    it.only("Should add liquidity and swap (without crossing)", async () => {
+    it("Should add liquidity and swap (without crossing)", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const priceAndTick = await pool.getPriceAndNearestTicks();

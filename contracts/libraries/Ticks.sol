@@ -460,20 +460,10 @@ library Ticks {
         TickCache memory cache;
 
         if (!params.exactIn) {
-            // uint256 limitOrderAmountIn;
             if (params.amountOut <= limitOrderLiquidity) {
                 cache.limitOrderAmountIn = params.zeroForOne
                     ? FullMath.mulDiv(FullMath.mulDiv(params.amountOut, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
                     : FullMath.mulDiv(FullMath.mulDiv(params.amountOut, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
-                // if (params.zeroForOne) {
-                //     limitOrderTicks[params.tick].token1Liquidity -= params.amountOut;
-                //     limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
-                //     limitOrderTicks[params.tick].token0ClaimableGrowth += cache.limitOrderAmountIn;
-                // } else {
-                //     limitOrderTicks[params.tick].token0Liquidity -= params.amountOut;
-                //     limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
-                //     limitOrderTicks[params.tick].token1ClaimableGrowth += cache.limitOrderAmountIn;
-                // }
                 cache.tokenLiquidity = params.amountOut;
                 params.limitOrderAmountOut += params.amountOut;
                 params.amountOut = 0;
@@ -482,15 +472,6 @@ library Ticks {
                 cache.limitOrderAmountIn = params.zeroForOne
                     ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
                     : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
-                // if (params.zeroForOne) {
-                //     limitOrderTicks[params.tick].token1Liquidity = 0;
-                //     limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
-                //     limitOrderTicks[params.tick].token0ClaimableGrowth += cache.limitOrderAmountIn;
-                // } else {
-                //     limitOrderTicks[params.tick].token0Liquidity = 0;
-                //     limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
-                //     limitOrderTicks[params.tick].token1ClaimableGrowth += cache.limitOrderAmountIn;
-                // }
                 cache.tokenLiquidity = 0;
                 params.amountOut = params.amountOut - limitOrderLiquidity;
                 params.limitOrderAmountOut += limitOrderLiquidity;
@@ -509,18 +490,7 @@ library Ticks {
                 ? FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96)
                 : FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
             if (limitOrderLiquidity >= cache.limitOrderAmountOut) {
-                // console.log("LIMIT 2");
-                // console.logUint(cache.limitOrderAmountOut);
                 params.amountIn = cache.amountInRemaining;
-                // if (params.zeroForOne) {
-                //     limitOrderTicks[params.tick].token1Liquidity -= cache.limitOrderAmountOut;
-                //     limitOrderTicks[params.tick].token0Claimable += cache.amountInRemaining;
-                //     limitOrderTicks[params.tick].token0ClaimableGrowth += cache.amountInRemaining;
-                // } else {
-                //     limitOrderTicks[params.tick].token0Liquidity -= cache.limitOrderAmountOut;
-                //     limitOrderTicks[params.tick].token1Claimable += cache.amountInRemaining;
-                //     limitOrderTicks[params.tick].token1ClaimableGrowth += cache.amountInRemaining;
-                // }
                 cache.tokenLiquidity = params.limitOrderAmountOut;
                 cache.tokenClaimable = cache.amountInRemaining;
                 cache.tokenClaimableGrowth = cache.amountInRemaining;
@@ -539,15 +509,6 @@ library Ticks {
                 cache.limitFee = FullMath.mulDiv(cache.limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
                 params.amountIn -= cache.limitFee;
                 params.limitOrderAmountIn += cache.limitOrderAmountIn;
-                // if (params.zeroForOne) {
-                //     limitOrderTicks[params.tick].token1Liquidity = 0;
-                //     limitOrderTicks[params.tick].token0Claimable += cache.limitOrderAmountIn;
-                //     limitOrderTicks[params.tick].token0ClaimableGrowth += cache.limitOrderAmountIn;
-                // } else {
-                //     limitOrderTicks[params.tick].token0Liquidity = 0;
-                //     limitOrderTicks[params.tick].token1Claimable += cache.limitOrderAmountIn;
-                //     limitOrderTicks[params.tick].token1ClaimableGrowth += cache.limitOrderAmountIn;
-                // }
                 cache.tokenLiquidity = 0;
                 cache.tokenClaimable = cache.limitOrderAmountIn;
                 cache.tokenClaimableGrowth = cache.limitOrderAmountIn;
