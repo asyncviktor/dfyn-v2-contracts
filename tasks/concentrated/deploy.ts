@@ -589,6 +589,16 @@ task("deploytoken").setAction(async function (taskArguments: TaskArguments, hre)
   console.log("Deployed at", token.address);
 });
 
+task("deployfarm").setAction(async function (taskArguments: TaskArguments, hre) {
+  const chainId = await hre.getChainId();
+  console.log("----------------------Deploying Weth:----------------------");
+  const farmContract = await hre.ethers.getContractFactory("Farm");
+  const poolManager = deployedContracts[chainId].poolManager;
+  const farm = await farmContract.deploy(poolManager);
+  await farm.deployed();
+  console.log("Deployed at", farm.address);
+});
+
 task("deployhelper").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
   console.log("----------------------Deploying helper:----------------------");
