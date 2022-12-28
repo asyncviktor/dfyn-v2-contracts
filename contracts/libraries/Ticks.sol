@@ -491,7 +491,7 @@ library Ticks {
                 : FullMath.mulDiv(FullMath.mulDiv(cache.amountInRemaining, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96);
             if (limitOrderLiquidity >= cache.limitOrderAmountOut) {
                 params.amountIn = cache.amountInRemaining;
-                cache.tokenLiquidity = params.limitOrderAmountOut;
+                cache.tokenLiquidity = cache.limitOrderAmountOut;
                 cache.tokenClaimable = cache.amountInRemaining;
                 cache.tokenClaimableGrowth = cache.amountInRemaining;
 
