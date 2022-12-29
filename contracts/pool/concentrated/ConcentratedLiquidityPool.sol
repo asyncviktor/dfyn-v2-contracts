@@ -465,7 +465,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         uint256 amountIn,
         bool native,
         bool zeroForOne
-    ) external lock {
+    ) external onlyLimitOrderManager lock {
         (tickCount, nearestTick) = Ticks.insertLimitOrderTick(
             ticks,
             limitOrderTicks,

@@ -184,30 +184,18 @@ export class Dfyn {
 
     const fees = [0];
 
-    const tickSpacings = [5];
-
-    function data(token0, token1, price, tickSpacing) {
-      return ethers.utils.defaultAbiCoder.encode(
-        ["address", "address", "uint160", "uint24"],
-        [token0, token1, price, tickSpacing]
-      );
+    function data(token0, token1, price) {
+      return ethers.utils.defaultAbiCoder.encode(["address", "address", "uint160"], [token0, token1, price]);
     }
 
     for (let j = 0; j < fees.length; j++) {
-      for (let k = 0; k < tickSpacings.length; k++) {
-        await this.masterDeployer.deployPool(
-          this.concentratedPoolFactory.address,
-          data(token0.address, token1.address, prices[0], tickSpacings[k])
-        );
-      }
+      await this.masterDeployer.deployPool(
+        this.concentratedPoolFactory.address,
+        data(token0.address, token1.address, prices[0])
+      );
     }
 
-    const poolAddresses = await this.concentratedPoolFactory.getPools(
-      token0.address,
-      token1.address,
-      0,
-      fees.length * tickSpacings.length
-    );
+    const poolAddresses = await this.concentratedPoolFactory.getPools(token0.address, token1.address);
 
     for (let poolAddress of poolAddresses) {
       concentratedPools.push((await CLP.attach(poolAddress)) as ConcentratedLiquidityPool);
@@ -215,21 +203,14 @@ export class Dfyn {
     this.concentratedPools = concentratedPools;
 
     for (let j = 0; j < fees.length; j++) {
-      for (let k = 0; k < tickSpacings.length; k++) {
-        let sortedTokens = sortTokens([this.extraToken, token1]);
-        await this.masterDeployer.deployPool(
-          this.concentratedPoolFactory.address,
-          data(sortedTokens[0].address, sortedTokens[1].address, prices[j], tickSpacings[k])
-        );
-      }
+      let sortedTokens = sortTokens([this.extraToken, token1]);
+      await this.masterDeployer.deployPool(
+        this.concentratedPoolFactory.address,
+        data(sortedTokens[0].address, sortedTokens[1].address, prices[j])
+      );
     }
 
-    let newPoolAddresses = await this.concentratedPoolFactory.getPools(
-      this.extraToken.address,
-      token1.address,
-      0,
-      fees.length * tickSpacings.length
-    );
+    let newPoolAddresses = await this.concentratedPoolFactory.getPools(this.extraToken.address, token1.address);
 
     newPoolAddresses = [...poolAddresses, ...newPoolAddresses];
 

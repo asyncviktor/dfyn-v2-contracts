@@ -6,10 +6,11 @@ import "./LimitOrderToken.sol";
 import "../../interfaces/IMasterDeployer.sol";
 import "../../interfaces/ILimitOrder.sol";
 import "../../interfaces/IVaultMinimal.sol";
+import "../../abstract/Multicall.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
-contract LimitOrderManager is ILimitOrderStruct {
+contract LimitOrderManager is ILimitOrderStruct, Multicall {
     using SafeCast for uint256;
     LimitOrderToken public limitOrderToken;
     IMasterDeployer public immutable masterDeployer;

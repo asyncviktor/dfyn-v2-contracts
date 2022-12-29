@@ -12,6 +12,7 @@ contract ConcentratedLiquidityPoolFactory is Ownable, PoolDeployer {
     address public deployer;
     address public limitOrderManager;
     uint24 internal constant MIN_SWAP_FEE = 500;
+    uint24 internal constant TICK_SPACING = 5;
 
     constructor(
         address _masterDeployer,
@@ -27,14 +28,14 @@ contract ConcentratedLiquidityPoolFactory is Ownable, PoolDeployer {
     function deployPool(bytes memory _deployData) external returns (address pool) {
         address[] memory tokens;
 
-        (address tokenA, address tokenB, uint160 price, uint24 tickSpacing) = abi.decode(_deployData, (address, address, uint160, uint24));
+        (address tokenA, address tokenB, uint160 price) = abi.decode(_deployData, (address, address, uint160));
 
         // Revert instead of switching tokens and inverting price.
         if (tokenA > tokenB) revert WrongTokenOrder();
 
         // Strips any extra data.
         // Don't include price in _deployData to enable predictable address calculation.
-        _deployData = abi.encode(tokenA, tokenB, tickSpacing);
+        _deployData = abi.encode(tokenA, tokenB, TICK_SPACING);
         bytes32 salt = keccak256(abi.encode(tokenA, tokenB));
         tokens = new address[](2);
         tokens[0] = tokenA;

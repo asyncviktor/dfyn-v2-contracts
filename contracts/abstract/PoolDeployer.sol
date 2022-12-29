@@ -44,15 +44,7 @@ abstract contract PoolDeployer {
         count = pools[token0][token1].length;
     }
 
-    function getPools(
-        address token0,
-        address token1,
-        uint256 startIndex,
-        uint256 count
-    ) external view returns (address[] memory pairPools) {
-        pairPools = new address[](count);
-        for (uint256 i = 0; i < count; i++) {
-            pairPools[i] = pools[token0][token1][startIndex + i];
-        }
+    function getPools(address token0, address token1) external view returns (address[] memory pairPools) {
+        pairPools = pools[token0][token1];
     }
 }
