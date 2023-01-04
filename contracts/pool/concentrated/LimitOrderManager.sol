@@ -196,12 +196,23 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             refundAmount = FullMath.mulDivRoundingUp(totalClaimableAmount, 2**96, limitOrder.sqrtpriceX96);
             refundAmount = FullMath.mulDivRoundingUp(refundAmount, 2**96, limitOrder.sqrtpriceX96);
             limitOrder.pool.cancelLimitOrder(refundAmount, limitOrder.tick, limitOrder.zeroForOne);
+            if (limitOrderCharge > 0) {
+                uint128 limitOrderChargeAmount = (FullMath.mulDivRoundingUp(refundAmount, limitOrderCharge, 1e6)).toUint128();
+                refundAmount -= limitOrderChargeAmount;
+                totalLimitOrderChargeAmount[_token1] += limitOrderChargeAmount;
+            }
             _transferOut(_token0, msg.sender, refundAmount, unwrapVault);
         } else {
             // refundAmount = (limitOrder.price * totalClaimableAmount) / (10**12);
             refundAmount = FullMath.mulDivRoundingUp(limitOrder.sqrtpriceX96, totalClaimableAmount, 2**96);
             refundAmount = FullMath.mulDivRoundingUp(limitOrder.sqrtpriceX96, refundAmount, 2**96);
             limitOrder.pool.cancelLimitOrder(refundAmount, limitOrder.tick, limitOrder.zeroForOne);
+
+            if (limitOrderCharge > 0) {
+                uint128 limitOrderChargeAmount = (FullMath.mulDivRoundingUp(refundAmount, limitOrderCharge, 1e6)).toUint128();
+                refundAmount -= limitOrderChargeAmount;
+                totalLimitOrderChargeAmount[_token0] += limitOrderChargeAmount;
+            }
             _transferOut(_token1, msg.sender, refundAmount, unwrapVault);
         }
         limitOrderToken.burn(tokenId);
