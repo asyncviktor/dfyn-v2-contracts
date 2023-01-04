@@ -43,7 +43,7 @@ contract Vault is BoringBatchable, MasterContractManager {
     struct StrategyData {
         uint64 strategyStartDate;
         uint64 targetPercentage;
-        uint128 balance; // the balance of the strategy that BentoBox thinks is in there
+        uint128 balance; // the balance of the strategy that Vault thinks is in there
     }
 
     IERC20 private constant USE_ETHEREUM = IERC20(address(0));
@@ -397,7 +397,7 @@ contract Vault is BoringBatchable, MasterContractManager {
         } else if (balanceChange < 0) {
             // C1 - All math done through BoringMath (SWC-101)
             // C1: balanceChange could overflow if it's max negative int128.
-            // But tokens with balances that large are not supported by the BentoBox.
+            // But tokens with balances that large are not supported by the Vault.
             uint256 sub = uint256(-balanceChange);
             totalElastic = totalElastic.sub(sub);
             totals[token].elastic = totalElastic.to128();

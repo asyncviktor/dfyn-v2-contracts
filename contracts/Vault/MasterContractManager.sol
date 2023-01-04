@@ -39,7 +39,7 @@ contract MasterContractManager is BoringOwnable, BoringFactory {
     }
 
     function _calculateDomainSeparator(uint256 chainId) private view returns (bytes32) {
-        return keccak256(abi.encode(DOMAIN_SEPARATOR_SIGNATURE_HASH, keccak256("BentoBox V1"), chainId, address(this)));
+        return keccak256(abi.encode(DOMAIN_SEPARATOR_SIGNATURE_HASH, keccak256("Vault"), chainId, address(this)));
     }
 
     // solhint-disable-next-line func-name-mixedcase
@@ -51,7 +51,7 @@ contract MasterContractManager is BoringOwnable, BoringFactory {
         return chainId == DOMAIN_SEPARATOR_CHAIN_ID ? _DOMAIN_SEPARATOR : _calculateDomainSeparator(chainId);
     }
 
-    /// @notice Other contracts need to register with this master contract so that users can approve them for the BentoBox.
+    /// @notice Other contracts need to register with this master contract so that users can approve them for the Vault.
     function registerProtocol() public {
         masterContractOf[msg.sender] = msg.sender;
         emit LogRegisterProtocol(msg.sender);
@@ -113,8 +113,8 @@ contract MasterContractManager is BoringOwnable, BoringFactory {
                         abi.encode(
                             APPROVAL_SIGNATURE_HASH,
                             approved
-                                ? keccak256("Give FULL access to funds in (and approved to) BentoBox?")
-                                : keccak256("Revoke access to BentoBox?"),
+                                ? keccak256("Give FULL access to funds in (and approved to) Vault?")
+                                : keccak256("Revoke access to Vault?"),
                             user,
                             masterContract,
                             approved,
