@@ -366,7 +366,7 @@ describe("Limit Order", function () {
         expect(nearestTick).to.be.eq(ValidTick, "Nearest Tick Update Failed");
       }
     });
-    it.only("Should Create LimitOrder And Claim After Full Liquidation-ZeroForOne", async () => {
+    it("Should Create LimitOrder And Claim After Full Liquidation-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const priceAndTick = await pool.getPriceAndNearestTicks();

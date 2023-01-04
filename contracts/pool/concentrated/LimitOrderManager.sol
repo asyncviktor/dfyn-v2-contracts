@@ -23,7 +23,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     uint256 public limitOrderId;
     uint24 public limitOrderCharge;
     mapping(uint256 => LimitOrder) public limitOrders;
-    mapping(address => uint128) public totalLimitOrderChargeAmount;
+    mapping(address => mapping(address => uint128)) public protocolLimitorderCharge;
 
     event CreateLImitOrder(address indexed pool, int24 indexed tick, uint256 id);
     event ClaimLimitOrder(address indexed pool, uint256 id, uint256 amount);
@@ -158,7 +158,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             if (limitOrderCharge > 0) {
                 uint128 limitOrderChargeAmount = (FullMath.mulDivRoundingUp(amount, limitOrderCharge, 1e6)).toUint128();
                 amount -= limitOrderChargeAmount;
-                totalLimitOrderChargeAmount[_token1] += limitOrderChargeAmount;
+                protocolLimitorderCharge[address(limitOrder.pool)][_token1] += limitOrderChargeAmount;
             }
             _transferOut(_token1, recipient, amount, unwrapVault);
         } else {
@@ -166,7 +166,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             if (limitOrderCharge > 0) {
                 uint128 limitOrderChargeAmount = (FullMath.mulDivRoundingUp(amount, limitOrderCharge, 1e6)).toUint128();
                 amount -= limitOrderChargeAmount;
-                totalLimitOrderChargeAmount[_token0] += limitOrderChargeAmount;
+                protocolLimitorderCharge[address(limitOrder.pool)][_token0] += limitOrderChargeAmount;
             }
             _transferOut(_token0, recipient, amount, unwrapVault);
         }
@@ -199,7 +199,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             if (limitOrderCharge > 0) {
                 uint128 limitOrderChargeAmount = (FullMath.mulDivRoundingUp(refundAmount, limitOrderCharge, 1e6)).toUint128();
                 refundAmount -= limitOrderChargeAmount;
-                totalLimitOrderChargeAmount[_token1] += limitOrderChargeAmount;
+                protocolLimitorderCharge[address(limitOrder.pool)][_token1] += limitOrderChargeAmount;
             }
             _transferOut(_token0, msg.sender, refundAmount, unwrapVault);
         } else {
@@ -211,7 +211,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             if (limitOrderCharge > 0) {
                 uint128 limitOrderChargeAmount = (FullMath.mulDivRoundingUp(refundAmount, limitOrderCharge, 1e6)).toUint128();
                 refundAmount -= limitOrderChargeAmount;
-                totalLimitOrderChargeAmount[_token0] += limitOrderChargeAmount;
+                protocolLimitorderCharge[address(limitOrder.pool)][_token0] += limitOrderChargeAmount;
             }
             _transferOut(_token1, msg.sender, refundAmount, unwrapVault);
         }
@@ -245,12 +245,14 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         }
     }
 
-    function claimLimitOrderCharge(
+    function collectLimitOrderCharge(
+        address pool,
         address _token,
         address recipient,
         bool unwrapVault
     ) external onlyOwner {
-        uint128 amount = totalLimitOrderChargeAmount[_token];
+        uint128 amount = protocolLimitorderCharge[pool][_token];
+        protocolLimitorderCharge[pool][_token] = 0;
         _transferOut(_token, recipient, amount, unwrapVault);
     }
 
