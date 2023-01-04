@@ -310,6 +310,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function swap(bytes memory data, bytes calldata path) public lock returns (uint256 amountOut, uint256 amountIn) {
         (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(data, (bool, address, bool, int256));
 
+        // console.log("Swap");
+        // uint256 gas = gasleft();
         SwapCache memory cache = SwapCache({
             protocolFee: 0,
             feeGrowthGlobalA: zeroForOne ? feeGrowthGlobal1 : feeGrowthGlobal0,
@@ -326,8 +328,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             limitOrderReserve: zeroForOne ? limitOrderReserve0 : limitOrderReserve1
         });
         _updateSecondsPerLiquidity(cache.currentLiquidity);
-        // console.log("WHILE");
-        // uint256 gas = gasleft();
 
         while ((cache.exactIn ? cache.amountIn != 0 : cache.amountOut != 0)) {
             SwapCacheLocal memory swapLocal = SwapCacheLocal({

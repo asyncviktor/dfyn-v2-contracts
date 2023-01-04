@@ -5,8 +5,9 @@ pragma solidity >=0.8.0;
 import "./LimitOrderToken.sol";
 import "../../interfaces/IMasterDeployer.sol";
 import "../../interfaces/ILimitOrder.sol";
-import "../../interfaces/IVaultMinimal.sol";
 import "../../abstract/Multicall.sol";
+
+import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
@@ -17,13 +18,17 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     IVaultMinimal public immutable vault;
     address internal cachedMsgSender = address(1);
     address internal cachedPool = address(1);
+    address internal owner;
     address internal immutable wETH;
     uint256 public limitOrderId;
+    uint24 public limitOrderCharge;
     mapping(uint256 => LimitOrder) public limitOrders;
+    mapping(address => uint128) public totalLimitOrderChargeAmount;
 
     event CreateLImitOrder(address indexed pool, int24 indexed tick, uint256 id);
     event ClaimLimitOrder(address indexed pool, uint256 id, uint256 amount);
     event CancelLimitOrder(address indexed pool, uint256 id, uint256 amount);
+    error OnlyOwner();
 
     constructor(address _masterDeployer, address _weth) {
         limitOrderToken = new LimitOrderToken("DfynLOT", "DLOT");
@@ -32,6 +37,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         _vault.registerProtocol();
         vault = _vault;
         wETH = _weth;
+        owner = msg.sender;
     }
 
     /// @notice Function to create limitorder
@@ -149,9 +155,19 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         if (limitOrder.zeroForOne) {
             limitOrder.claimableGrowth1 = limitTick.token1ClaimableGrowth;
+            if (limitOrderCharge > 0) {
+                uint128 limitOrderChargeAmount = (FullMath.mulDivRoundingUp(amount, limitOrderCharge, 1e6)).toUint128();
+                amount -= limitOrderChargeAmount;
+                totalLimitOrderChargeAmount[_token1] += limitOrderChargeAmount;
+            }
             _transferOut(_token1, recipient, amount, unwrapVault);
         } else {
             limitOrder.claimableGrowth0 = limitTick.token0ClaimableGrowth;
+            if (limitOrderCharge > 0) {
+                uint128 limitOrderChargeAmount = (FullMath.mulDivRoundingUp(amount, limitOrderCharge, 1e6)).toUint128();
+                amount -= limitOrderChargeAmount;
+                totalLimitOrderChargeAmount[_token0] += limitOrderChargeAmount;
+            }
             _transferOut(_token0, recipient, amount, unwrapVault);
         }
         if (limitOrders[tokenId].claimedAmount == limitOrders[tokenId].amountOut) {
@@ -194,6 +210,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         emit CancelLimitOrder(address(limitOrder.pool), tokenId, refundAmount);
     }
 
+    function setLimitOrderCharge(uint24 _limitOrderCharge) external onlyOwner {
+        limitOrderCharge = _limitOrderCharge;
+    }
+
     function getClaimableAmount(uint256 tokenId) public view returns (uint256 amountOut) {
         LimitOrder memory limitOrder = limitOrders[tokenId];
         require(limitOrder.status != LimitOrderStatus.closed, "Limit Order: Inactive");
@@ -214,8 +234,17 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         }
     }
 
-    function getLimitOrderTokenBalance(uint256 owner) public view returns (address) {
-        return limitOrderToken.ownerOf(owner);
+    function claimLimitOrderCharge(
+        address _token,
+        address recipient,
+        bool unwrapVault
+    ) external onlyOwner {
+        uint128 amount = totalLimitOrderChargeAmount[_token];
+        _transferOut(_token, recipient, amount, unwrapVault);
+    }
+
+    function getLimitOrderTokenBalance(uint256 _owner) public view returns (address) {
+        return limitOrderToken.ownerOf(_owner);
     }
 
     function _depositFromUserToVault(
@@ -246,5 +275,14 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         } else {
             vault.transfer(token, address(this), to, shares);
         }
+    }
+
+    modifier onlyOwner() {
+        _onlyOwner();
+        _;
+    }
+
+    function _onlyOwner() internal view {
+        if (msg.sender != owner) revert OnlyOwner();
     }
 }

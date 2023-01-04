@@ -51,6 +51,7 @@
     "mytest": "hardhat test   test/limitOrder/singleTest.test.ts",
     "testOnly": "hardhat test",
     "amountouttest": "hardhat test test/concentrated/ConcentratedLiquidityPoolAmountOut.test.ts",
+    "gastest": "cross-env REPORT_GAS=true hardhat test test/concentrated/gasTest.test.ts ",
     "limitordertest": "hardhat test test/limitOrder/limitOrder.test.ts",
     "quotertest": "hardhat test test/quoter/quoter.test.ts",
     "pricetest": "hardhat test test/limitOrder/priceTest.test.ts",
