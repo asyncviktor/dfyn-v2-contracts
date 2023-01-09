@@ -13,30 +13,35 @@ import {
   LinkedListHelper,
   // swapViaRouter,
   TWO_POW_128,
-} from "../harness/Concentrated";
-
-import {
   swapViaRouter,
   CreateLimitOrderViaManager,
   ClaimLimitOrderViaManager,
   CancelLimitOrderViaManager,
   collectLimitOrderFee,
   updateLimitOrderFee,
-} from "../harness/LimitOrder";
+} from "../harness/Concentrated";
+
+// import {
+//   swapViaRouter,
+//   CreateLimitOrderViaManager,
+//   ClaimLimitOrderViaManager,
+//   CancelLimitOrderViaManager,
+//   collectLimitOrderFee,
+//   updateLimitOrderFee,
+// } from "../harness/LimitOrder";
 import { findUpperValidTick, findUpperAndLower, findLowerValidTick } from "../utilities/ticklogics";
 import { getBigNumber, customError } from "../utilities";
 import { Dfyn } from "../harness/Dfyn";
 
+let _snapshotId: string;
+let snapshotId: string;
+let dfyn: Dfyn;
+let defaultAddress: string;
+const helper = new LinkedListHelper(-887272);
+const step = 10800; // 2^5 * 3^2 * 5^2 (nicely divisible number)
 describe("Limit Order", function () {
-  let _snapshotId: string;
-  let snapshotId: string;
-  let dfyn: Dfyn;
-  let defaultAddress: string;
-  const helper = new LinkedListHelper(-887272);
-  const step = 10800; // 2^5 * 3^2 * 5^2 (nicely divisible number)
-
   before(async () => {
-    _snapshotId = await ethers.provider.send("evm_snapshot", []);
+    // _snapshotId = await ethers.provider.send("evm_snapshot", []);
     dfyn = await Dfyn.Instance.init();
     defaultAddress = dfyn.accounts[0].address;
     snapshotId = await ethers.provider.send("evm_snapshot", []);
@@ -47,10 +52,10 @@ describe("Limit Order", function () {
     snapshotId = await ethers.provider.send("evm_snapshot", []);
   });
 
-  after(async () => {
-    await network.provider.send("evm_revert", [_snapshotId]);
-    _snapshotId = await ethers.provider.send("evm_snapshot", []);
-  });
+  // after(async () => {
+  //   await network.provider.send("evm_revert", [_snapshotId]);
+  //   _snapshotId = await ethers.provider.send("evm_snapshot", []);
+  // });
 
   describe("Valid actions", async () => {
     it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne", async () => {
@@ -1418,7 +1423,7 @@ describe("Limit Order", function () {
         const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(nearestTick);
         const maxDx = await getDx(await pool.liquidity(), lowerPrice, cp, false);
         const maxDxToeth = ethers.utils.formatEther(maxDx.toString());
-        console.log(maxDx.toString());
+        // console.log(maxDx.toString());
         let swapTx = await swapViaRouter({
           pool: pool,
           unwrapVault: true,
@@ -1610,7 +1615,7 @@ describe("Limit Order", function () {
         validTicks.sort(function (a, b) {
           return a - b;
         });
-        console.log(validTicks);
+        // console.log(validTicks);
 
         let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
         let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
@@ -2294,7 +2299,7 @@ describe("Limit Order", function () {
         validTicks.sort(function (a, b) {
           return a - b;
         });
-        console.log(validTicks);
+        // console.log(validTicks);
         let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
         let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
         let tickdata = await pool.ticks(lowerOld);
@@ -2313,7 +2318,7 @@ describe("Limit Order", function () {
         const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
         let currentPrice = (await pool.getPriceAndNearestTicks())._price;
         let nearestTick1 = (await pool.getPriceAndNearestTicks())._nearestTick;
-        console.log("near", nearestTick);
+        // console.log("near", nearestTick);
         let lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(lower);
         let maxDx = await getDx(await pool.liquidity(), lowerPrice, currentPrice, false);
         maxDx = maxDx.add(limitOrderdata.amountOut);
@@ -2327,7 +2332,7 @@ describe("Limit Order", function () {
 
         nearestTick1 = (await pool.getPriceAndNearestTicks())._nearestTick;
         let upper1 = (await pool.ticks(nearestTick1)).nextTick;
-        console.log("near2", nearestTick1);
+        // console.log("near2", nearestTick1);
         let currentprice = (await pool.getPriceAndNearestTicks())._price;
         let upperprice = await dfyn.tickMath.getSqrtRatioAtTick((await pool.ticks(upper1)).nextTick);
 
@@ -2343,7 +2348,7 @@ describe("Limit Order", function () {
 
         nearestTick1 = (await pool.getPriceAndNearestTicks())._nearestTick;
 
-        console.log("near3", nearestTick1);
+        // console.log("near3", nearestTick1);
 
         await dfyn.limitOrderManager.createLimitOrder(
           pool.address,

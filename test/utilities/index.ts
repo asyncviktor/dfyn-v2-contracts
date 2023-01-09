@@ -53,8 +53,8 @@ export function encodedAddress(account) {
   return ethers.utils.defaultAbiCoder.encode(["address"], [account.address]);
 }
 
-export function encodedSwapData(tokenIn, to, unwrapBento) {
-  return ethers.utils.defaultAbiCoder.encode(["address", "address", "bool"], [tokenIn, to, unwrapBento]);
+export function encodedSwapData(tokenIn, to, unwrapVault) {
+  return ethers.utils.defaultAbiCoder.encode(["address", "address", "bool"], [tokenIn, to, unwrapVault]);
 }
 
 export function printHumanReadable(arr) {

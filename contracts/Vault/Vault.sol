@@ -445,7 +445,7 @@ contract Vault is BoringBatchable, MasterContractManager {
         uint256 len = tokens.length;
         for (uint256 i = 0; i < len; i++) {
             uint256 amount = amounts[i];
-            fees[i] = amount.mul(FLASH_LOAN_FEE) / FLASH_LOAN_FEE_PRECISION;
+            fees[i] = whitelist[address(borrower)] ? 0 : amount.mul(FLASH_LOAN_FEE) / FLASH_LOAN_FEE_PRECISION;
 
             tokens[i].safeTransfer(receivers[i], amounts[i]);
         }

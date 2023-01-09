@@ -20,6 +20,7 @@ import {
   DyDxMathMock,
   PoolHelper,
   QuoterV2,
+  Farm,
 } from "../../types";
 import { WETH9_ADDRESS } from "@sushiswap/core-sdk";
 
@@ -51,6 +52,7 @@ export class Dfyn {
   public dydxMathUI!: DyDxMathMock;
   public poolHelper!: PoolHelper;
   public quoter!: QuoterV2;
+  public farm!: Farm;
 
   public static get Instance() {
     return this._instance || (this._instance = new this());
@@ -76,6 +78,7 @@ export class Dfyn {
       Validators,
       PoolHelper,
       FeeHandler,
+      Farm,
     ] = await Promise.all(
       getFactories([
         "ERC20Mock",
@@ -94,6 +97,7 @@ export class Dfyn {
         "Validators",
         "PoolHelper",
         "FeeHandler",
+        "Farm",
       ])
     );
 
@@ -133,7 +137,7 @@ export class Dfyn {
     });
 
     await this.deployTokens(ERC20);
-    await this.deployBento(Vault);
+    await this.deployVault(Vault);
     await this.deployDfynPeriphery(Deployer, ConcentratedPoolDeployer, DfynRouterV2);
     await this.deployConcentratedPeriphery(
       ConcentratedPoolManager,
@@ -144,7 +148,8 @@ export class Dfyn {
       TickMath,
       dfynMathUI,
       DyDxMathUI,
-      Quoter
+      Quoter,
+      Farm
     );
     await this.prepareVault();
     await this.addFactoriesToWhitelist();
@@ -231,7 +236,7 @@ export class Dfyn {
     this.tokens = sortTokens(this.tokens);
   }
 
-  private async deployBento(Vault: ContractFactory) {
+  private async deployVault(Vault: ContractFactory) {
     this.vault = (await Vault.deploy(this.tokens[0].address)) as Vault;
   }
 
@@ -268,7 +273,8 @@ export class Dfyn {
     TickMath: ContractFactory,
     dfynMathUI: ContractFactory,
     dydxMathUI: ContractFactory,
-    quoter: ContractFactory
+    quoter: ContractFactory,
+    farm: ContractFactory
   ) {
     this.concentratedPoolManager = (await ConcentratedPoolManager.deploy(
       this.masterDeployer.address,
@@ -290,6 +296,7 @@ export class Dfyn {
     this.dfynMathUI = (await dfynMathUI.deploy()) as DfynMathMock;
     this.dydxMathUI = (await dydxMathUI.deploy()) as DyDxMathMock;
     this.quoter = (await quoter.deploy(this.concentratedPoolDeployer.address, this.tokens[0].address)) as QuoterV2;
+    this.farm = (await farm.deploy(this.concentratedPoolManager.address)) as Farm;
   }
 
   private async addFactoriesToWhitelist() {
@@ -328,9 +335,12 @@ export class Dfyn {
     await this.vault.whitelistMasterContract(this.router.address, true);
     await this.vault.whitelistMasterContract(this.concentratedPoolManager.address, true);
     await this.vault.whitelistMasterContract(this.limitOrderManager.address, true);
+    await this.vault.whitelistMasterContract(this.farm.address, true);
+
     await this.vaultApproval(this.accounts[0].address, this.router.address);
     await this.vaultApproval(this.accounts[0].address, this.concentratedPoolManager.address);
     await this.vaultApproval(this.accounts[0].address, this.limitOrderManager.address);
+    await this.vaultApproval(this.accounts[0].address, this.farm.address);
   }
 
   private vaultApproval(from, to) {

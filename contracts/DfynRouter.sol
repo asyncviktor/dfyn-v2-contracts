@@ -19,7 +19,7 @@ error IncorrectTokenWithdrawn();
 error InsufficientWETH();
 error InvalidPool();
 
-/// @notice Router contract that helps in swapping across Trident pools.
+/// @notice Router contract that helps in swapping across DFYN pools.
 contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
     using Transfer for address;
 

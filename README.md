@@ -52,7 +52,7 @@ User can create their limitorders via the `LimitOrdermanager` contract.Doing so 
 | price                       | Square root of the current price in terms of token1, multiplied by 2^96. Used to calculate price impact. |
 | feeGrowthGlobal{0,1}        | Swap fee accumulator; fees are divided by the liquidity for the swap                                     |
 | nearestTick                 | Pointer to the tick that is just below the current price.                                                |
-| reserve{0,1}                | BentoBox share balance of the pool for token0 and token1.                                                |
+| reserve{0,1}                | Vault share balance of the pool for token0 and token1.                                                   |
 | ticks                       | (int24 => Tick) mapping for the linked list. Used to update current liquidity when crossing ticks.       |
 | positions                   | (address => (int24 => (int24 => Position))) mapping. Used to keep track of a user's liquidity position.  |
 

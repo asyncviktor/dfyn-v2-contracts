@@ -91,15 +91,15 @@ task("addliquidity")
     //   }
     //   lowerValidTick = validTick
     // }
-    console.log("Valid Even tick", lowerValidTick);
+    // console.log("Valid Even tick", lowerValidTick);
 
     let lowerValidSqrtPrice = await tickMath.getSqrtRatioAtTick(lowerValidTick.toString());
-    console.log("lower price from tick", lowerValidSqrtPrice.toString());
+    // console.log("lower price from tick", lowerValidSqrtPrice.toString());
 
     let validLowerPrice = BigNumber.from(lowerValidSqrtPrice).mul(tenX6).div(twoX96);
 
     const actualLowerPriceInDecimals = validLowerPrice.div(tenX6);
-    console.log("lower price actual ", actualLowerPriceInDecimals.toString());
+    // console.log("lower price actual ", actualLowerPriceInDecimals.toString());
 
     // // Upper Tick Calculation
 
@@ -111,17 +111,17 @@ task("addliquidity")
     );
 
     const desiredUpperTick = await tickMath.getTickAtSqrtRatio(desiredUpperSqrtPrice.toString());
-    console.log("Desired Upper Tick", desiredUpperTick.toString());
+    // console.log("Desired Upper Tick", desiredUpperTick.toString());
 
     let UpperValidTick = await findUpperValidTick(desiredUpperTick, _tickSpacing);
-    console.log("Valid Upper tick", UpperValidTick);
+    // console.log("Valid Upper tick", UpperValidTick);
 
     let UpperSqrtX96Valid = await tickMath.getSqrtRatioAtTick(UpperValidTick.toString());
-    console.log("Upper price from tick", UpperSqrtX96Valid.toString());
+    // console.log("Upper price from tick", UpperSqrtX96Valid.toString());
 
     let validUpperPrice = BigNumber.from(UpperSqrtX96Valid).mul(tenX6).div(twoX96);
     const actualUpperPriceInDecimals = validUpperPrice.div(tenX6);
-    console.log("Upper price actual ", actualUpperPriceInDecimals.toString());
+    // console.log("Upper price actual ", actualUpperPriceInDecimals.toString());
 
     const tickCount = await poolInst.tickCount();
     const validTicksData = await poolHelper.getTickState(pool, tickCount);
@@ -133,15 +133,15 @@ task("addliquidity")
     // console.log(validTicks);
     const lowertickExists = validTicks.includes(lowerValidTick);
     if (!lowertickExists) {
-      console.log("lowervalid", lowerValidTick);
+      // console.log("lowervalid", lowerValidTick);
       validTicks.push(lowerValidTick);
     }
     const upperTickExists = validTicks.includes(UpperValidTick);
     if (!upperTickExists) {
-      console.log("uppervalid", UpperValidTick);
+      // console.log("uppervalid", UpperValidTick);
       validTicks.push(UpperValidTick);
     }
-    console.log("validicks", validTicks);
+    // console.log("validicks", validTicks);
     //Sorting in ascending Order
     validTicks.sort(function (a, b) {
       return a - b;
@@ -152,16 +152,16 @@ task("addliquidity")
 
     const poolManagerContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolManager");
     const poolManagerInst = await poolManagerContract.attach(PoolManager);
-    console.log("pool", pool);
-    console.log("lowerold", lowerOld);
-    console.log("upperold", upperOld);
-    console.log("lowervalidtick", lowerValidTick);
-    console.log("uppervalidtick", UpperValidTick);
-    console.log("amount0", amount0);
-    console.log("amount1", amount1);
-    console.log("native", native);
-    console.log("minliquidity", minliquidity);
-    console.log("positionid", positionid);
+    // console.log("pool", pool);
+    // console.log("lowerold", lowerOld);
+    // console.log("upperold", upperOld);
+    // console.log("lowervalidtick", lowerValidTick);
+    // console.log("uppervalidtick", UpperValidTick);
+    // console.log("amount0", amount0);
+    // console.log("amount1", amount1);
+    // console.log("native", native);
+    // console.log("minliquidity", minliquidity);
+    // console.log("positionid", positionid);
 
     await poolManagerInst.mint(
       pool,

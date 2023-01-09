@@ -18,7 +18,7 @@ contract FlashSwapMock {
         pair.flashSwap(data);
     }
 
-    function tridentSwapCallback(bytes calldata data) external {
+    function dfynSwapCallback(bytes calldata data) external {
         (bool success, address token, bool viaVault) = abi.decode(data, (bool, address, bool));
         if (success) {
             if (viaVault) {

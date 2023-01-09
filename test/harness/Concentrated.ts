@@ -638,6 +638,175 @@ export async function _addLiquidityViaManager(params: {
   );
 }
 
+export async function CreateLimitOrderViaManager(params: {
+  pool: ConcentratedLiquidityPool;
+  ValidTick: BigNumber | number;
+  lowerOld: BigNumber | number;
+  upperOld: BigNumber | number;
+  limitOrdernative: boolean;
+  amountIn: BigNumber;
+  zeroForOne: boolean;
+  recipient: string;
+}) {
+  const { pool, ValidTick, lowerOld, upperOld, limitOrdernative, amountIn, zeroForOne, recipient } = params;
+  const tokens = await Promise.all([(await pool.getImmutables())._token0, (await pool.getImmutables())._token1]);
+  const oldUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, limitOrdernative);
+  const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+  let tokenId = await Dfyn.Instance.limitOrderManager.createLimitOrder(
+    pool.address,
+    ValidTick,
+    lowerOld,
+    upperOld,
+    limitOrdernative,
+    amountIn,
+    zeroForOne
+  );
+  const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, limitOrdernative);
+  const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+
+  // console.log("old pool balance", oldPoolBalances[0].toString());
+  // console.log("new pool balance", newPoolBalances[0].toString());
+
+  // console.log("old pool balance1", oldPoolBalances[1].toString());
+  // console.log("new pool balance1", newPoolBalances[1].toString());
+
+  expect(newUserBalances[0]).to.be.eq(
+    oldUserBalances[0].add(zeroForOne ? amountIn.mul(-1) : BigNumber.from(0)),
+    "CreateLimitOrder:Wrong Token0 User Balance "
+  );
+  expect(newUserBalances[1]).to.be.eq(
+    oldUserBalances[1].add(zeroForOne ? BigNumber.from(0) : amountIn.mul(-1)),
+    "CreateLimitOrder:Wrong Token1 User Balance"
+  );
+  // console.log(newPoolBalances[1]?.toString(),oldPoolBalances[1]?.toString())
+  // console.log(newUserBalances[1]?.toString(),oldUserBalances[1]?.toString())
+
+  expect(newPoolBalances[0]).to.be.eq(
+    oldPoolBalances[0].add(zeroForOne ? amountIn : BigNumber.from(0)),
+    "CreateLimitOrder:Wrong Token0 Pool Balance"
+  );
+  expect(newPoolBalances[1]).to.be.eq(
+    oldPoolBalances[1].add(zeroForOne ? BigNumber.from(0) : amountIn),
+    "CreateLimitOrder:Wrong Token1 Pool Balance"
+  );
+}
+
+export async function ClaimLimitOrderViaManager(params: {
+  pool: ConcentratedLiquidityPool;
+  tokenId: BigNumber;
+  amountToClaim: BigNumber;
+  unwrapClaim: boolean;
+  recipient: string;
+}) {
+  const { pool, tokenId, amountToClaim, unwrapClaim, recipient } = params;
+  const limitOrderFee = await pool.limitOrderFee();
+  const tokens = await Promise.all([(await pool.getImmutables())._token0, (await pool.getImmutables())._token1]);
+  const oldUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
+  const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+  await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
+  const limitOrderData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
+  const zeroForOne = limitOrderData.zeroForOne;
+  const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
+  const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+
+  // expect(newUserBalances[0]).to.be.eq(
+  //   oldUserBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim),
+  //   "Claimable:Wrong Token0 User Balance"
+  // );
+  // expect(newUserBalances[1]).to.be.eq(
+  //   oldUserBalances[1].add(zeroForOne ? amountToClaim : BigNumber.from(0)),
+  //   "Claimable:Wrong Token1 User Balance"
+  // );
+
+  // expect(newPoolBalances[0]).to.be.eq(
+  //   oldPoolBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.mul(-1)),
+  //   "Claimable:Wrong Token0 Pool Balance"
+  // );
+  // expect(newPoolBalances[1]).to.be.eq(
+  //   oldPoolBalances[1].add(zeroForOne ? amountToClaim.mul(-1) : BigNumber.from(0)),
+  //   "Claimable:Wrong Token1 Pool Balance"
+  // );
+}
+
+export async function CancelLimitOrderViaManager(params: {
+  pool: ConcentratedLiquidityPool;
+  tokenId: BigNumber;
+  unwrapCancel: boolean;
+  recipient: string;
+}) {
+  const { pool, tokenId, unwrapCancel, recipient } = params;
+  const tokens = await Promise.all([(await pool.getImmutables())._token0, (await pool.getImmutables())._token1]);
+  const oldUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapCancel);
+  const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+  await Dfyn.Instance.limitOrderManager.cancelLimitOrder(tokenId, unwrapCancel);
+  const limitOrderData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
+  const zeroForOne = limitOrderData.zeroForOne;
+  const refundAmount = limitOrderData.amountIn;
+  const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapCancel);
+  const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+
+  // console.log(newPoolBalances[0]?.toString(),oldPoolBalances[0]?.toString(),refundAmount?.toString())
+  // console.log(newUserBalances[0]?.toString(),oldUserBalances[0]?.toString(),refundAmount?.toString())
+  expect(newUserBalances[0]).to.be.eq(
+    oldUserBalances[0].add(zeroForOne ? refundAmount : BigNumber.from(0)),
+    "Cancel:Wrong Token0 User Balance"
+  );
+  // console.log(newPoolBalances[1]?.toString(),oldPoolBalances[1]?.toString(),refundAmount?.toString())
+  // console.log(newUserBalances[1]?.toString(),oldUserBalances[1]?.toString(),refundAmount?.toString())
+  expect(newUserBalances[1]).to.be.eq(
+    oldUserBalances[1].add(zeroForOne ? BigNumber.from(0) : refundAmount),
+    "Cancel:Wrong Token1 User Balance"
+  );
+
+  expect(newPoolBalances[0]).to.be.eq(
+    oldPoolBalances[0].add(zeroForOne ? refundAmount.mul(-1) : BigNumber.from(0)),
+    "Cancel:Wrong Token0 Pool Balance"
+  );
+  expect(newPoolBalances[1]).to.be.eq(
+    oldPoolBalances[1].add(zeroForOne ? BigNumber.from(0) : refundAmount.mul(-1)),
+    "Cancel:Wrong Token1 Pool Balance"
+  );
+}
+
+export async function updateLimitOrderFee(params: { pool: ConcentratedLiquidityPool; newFees: number }) {
+  const { pool, newFees } = params;
+  await Dfyn.Instance.masterDeployer.setDfynFee(newFees, true);
+  await pool.updateProtocolFee();
+  let newlimitOrderFee = await pool.limitOrderFee();
+  expect(newlimitOrderFee).to.be.eq(newFees, "didn't update limit order fees");
+}
+
+export async function collectLimitOrderFee(params: { pool: ConcentratedLiquidityPool }) {
+  const { pool } = params;
+  const oldToken0LimitOrderFee = await pool.token0LimitOrderFee();
+  const oldToken1LimitOrderFee = await pool.token1LimitOrderFee();
+  await pool.collectLimitOrderFee();
+
+  const newtoken0LimitOrderFee = await pool.token0LimitOrderFee();
+  const newtoken1LimitOrderFee = await pool.token1LimitOrderFee();
+  let token0LimitOrderFee;
+  let token1LimitOrderFee;
+
+  if (!oldToken0LimitOrderFee.isZero()) {
+    expect(newtoken0LimitOrderFee.toString()).to.be.eq("1", "didn't update the protocol fee 0");
+    token0LimitOrderFee = oldToken0LimitOrderFee.sub(1);
+  } else {
+    expect(newtoken0LimitOrderFee.toString()).to.be.eq("0", "didn't update the protocol fee 0");
+    token0LimitOrderFee = oldToken0LimitOrderFee;
+  }
+  if (!oldToken1LimitOrderFee.isZero()) {
+    expect(newtoken1LimitOrderFee.toString()).to.be.eq("1", "didn't update the protocol fee 1");
+    token1LimitOrderFee = oldToken1LimitOrderFee.sub(1);
+  } else {
+    expect(newtoken1LimitOrderFee.toString()).to.be.eq("0", "didn't update the protocol fee 1");
+    token1LimitOrderFee = oldToken1LimitOrderFee;
+  }
+  return {
+    token0LimitOrderFee,
+    token1LimitOrderFee,
+  };
+}
+
 // use solidity here for convenience
 export async function getPrices(pool: ConcentratedLiquidityPool, ticks: Array<BigNumber | number>) {
   const dfyn: Dfyn = Dfyn.Instance;

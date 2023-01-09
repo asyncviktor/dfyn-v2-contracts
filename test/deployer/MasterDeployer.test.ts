@@ -13,37 +13,37 @@ describe("MasterDeployer", function () {
     this.feeTo = await ethers.getNamedSigner("feeTo");
     this.MasterDeployer = await ethers.getContractFactory("MasterDeployer");
     this.ConstantProductPoolFactory = await ethers.getContractFactory("ConstantProductPoolFactory");
-    this.BentoBox = await ethers.getContractFactory("BentoBoxV1");
+    this.Vault = await ethers.getContractFactory("Vault");
     this.ERC20 = await ethers.getContractFactory("ERC20Mock");
-    this.sushi = await this.ERC20.deploy("SushiToken", "SUSHI", ethers.constants.MaxUint256);
-    await this.sushi.deployed();
+    this.dfyn = await this.ERC20.deploy("DFYN Token", "DFYN", ethers.constants.MaxUint256);
+    await this.dfyn.deployed();
     this.WETH9 = await ethers.getContractFactory("WETH9");
     this.weth = await this.WETH9.deploy();
     await this.weth.deployed();
-    this.bentoBox = await this.BentoBox.deploy(this.weth.address);
-    await this.bentoBox.deployed();
+    this.vault = await this.Vault.deploy(this.weth.address);
+    await this.vault.deployed();
   });
 
   it("Reverts on invalid fee", async function () {
-    await expect(
-      this.MasterDeployer.deploy(MAX_FEE.add(1), this.feeTo.address, this.bentoBox.address)
-    ).to.be.revertedWith("InvalidBarFee");
+    await expect(this.MasterDeployer.deploy(MAX_FEE.add(1), this.feeTo.address, this.vault.address)).to.be.revertedWith(
+      "InvalidBarFee"
+    );
   });
 
   it("Reverts on fee to zero address", async function () {
     await expect(
-      this.MasterDeployer.deploy(MAX_FEE, ethers.constants.AddressZero, this.bentoBox.address)
+      this.MasterDeployer.deploy(MAX_FEE, ethers.constants.AddressZero, this.vault.address)
     ).to.be.revertedWith("ZeroAddress");
   });
 
-  it("Reverts on bento zero address", async function () {
+  it("Reverts on vault zero address", async function () {
     await expect(
       this.MasterDeployer.deploy(MAX_FEE, this.feeTo.address, ethers.constants.AddressZero)
     ).to.be.revertedWith("ZeroAddress");
   });
 
   beforeEach(async function () {
-    this.masterDeployer = await this.MasterDeployer.deploy(MAX_FEE, this.feeTo.address, this.bentoBox.address);
+    this.masterDeployer = await this.MasterDeployer.deploy(MAX_FEE, this.feeTo.address, this.vault.address);
     await this.masterDeployer.deployed();
     this.constantProductPoolFactory = await this.ConstantProductPoolFactory.deploy(this.masterDeployer.address);
   });
@@ -52,7 +52,7 @@ describe("MasterDeployer", function () {
     it("Reverts on non-whitelisted factory", async function () {
       const deployData = defaultAbiCoder.encode(
         ["address", "address", "uint256", "bool"],
-        [...[this.weth.address, this.sushi.address].sort(), 30, true]
+        [...[this.weth.address, this.dfyn.address].sort(), 30, true]
       );
 
       await expect(
@@ -65,7 +65,7 @@ describe("MasterDeployer", function () {
 
       const deployData = defaultAbiCoder.encode(
         ["address", "address", "uint256", "bool"],
-        [...[this.weth.address, this.sushi.address].sort(), 30, true]
+        [...[this.weth.address, this.dfyn.address].sort(), 30, true]
       );
 
       await this.masterDeployer.deployPool(this.constantProductPoolFactory.address, deployData);
@@ -74,7 +74,7 @@ describe("MasterDeployer", function () {
     it("Reverts on direct deployment via factory", async function () {
       const deployData = defaultAbiCoder.encode(
         ["address", "address", "uint256", "bool"],
-        [...[this.weth.address, this.sushi.address].sort(), 30, true]
+        [...[this.weth.address, this.dfyn.address].sort(), 30, true]
       );
 
       await expect(this.constantProductPoolFactory.deployPool(deployData)).to.be.revertedWith(
@@ -88,7 +88,7 @@ describe("MasterDeployer", function () {
 
       const deployData = defaultAbiCoder.encode(
         ["address", "address", "uint256", "bool"],
-        [...[this.weth.address, this.sushi.address].sort(), 30, true]
+        [...[this.weth.address, this.dfyn.address].sort(), 30, true]
       );
 
       const INIT_CODE_HASH = keccak256(

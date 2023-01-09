@@ -21,7 +21,7 @@ import "../../libraries/Validators.sol";
 // import "../../libraries/PositionHandler.sol";
 import "../../interfaces/IDfynCallBack.sol";
 
-import "hardhat/console.sol";
+// import "hardhat/console.sol";
 
 /// @notice Dfyn's Concentrated liquidity pool implementation.
 /// @dev Amounts are considered to be in Vault shares

@@ -47,7 +47,6 @@ const config: HardhatUserConfig = {
       "pool/franchised",
       "pool/hybrid",
       "pool/index",
-      "TridentERC721",
     ],
     // onlyCalledMethods: true,
     // showTimeSpent: true,

@@ -1108,16 +1108,6 @@ describe("Concentrated Liquidity Product Pool", function () {
         // console.log(await pool.ticks(upper))
         const lp = await addLiquidityViaManager(addLiquidityParams);
 
-        // await swapViaRouter({
-        //   pool: pool,
-        //   unwrapBento: false,
-        //   zeroForOne: false,
-        //   inAmount: swapTx.output,
-        //   recipient: defaultAddress,
-        // });
-        //     console.log("=====================================================")
-        //  console.log(await pool.ticks(lowernew))
-        //  console.log(await pool.ticks(uppernew))
         await removeLiquidityViaManager({
           pool,
           tokenId: lp.tokenId.toNumber(),
@@ -1125,21 +1115,6 @@ describe("Concentrated Liquidity Product Pool", function () {
           recipient: defaultAddress,
           unwrapVault: true,
         });
-        //  await removeLiquidityViaManager({
-        //   pool,
-        //   tokenId: lp1.tokenId.toNumber(),
-        //   liquidityAmount: lp1.liquidity,
-        //   recipient: defaultAddress,
-        //   unwrapBento: true,
-        // });
-
-        // await swapViaRouter({
-        //   pool: pool,
-        //   unwrapBento: false,
-        //   zeroForOne: false,
-        //   inAmount: swapTx.output,
-        //   recipient: defaultAddress,
-        // });
       }
     });
   });

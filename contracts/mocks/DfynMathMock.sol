@@ -2,7 +2,7 @@
 
 pragma solidity >=0.8.0;
 
-/// @notice Trident sqrt helper library.
+/// @notice DFyn sqrt helper library.
 library DfynMathMock {
     /// @dev Modified from Solmate (https://github.com/Rari-Capital/solmate/blob/main/src/utils/FixedPointMathLib.sol)
     function sqrt(uint256 x) public pure returns (uint256 z) {

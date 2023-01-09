@@ -47,7 +47,7 @@ describe("Dfyn Math", function () {
     "0xffffffffffffffffffffffffffffffff",
   ];
 
-  it("TridentMath.sqrt() returns correct values", async function () {
+  it("DfynMath.sqrt() returns correct values", async function () {
     expect((await dfynMathContract.sqrt(0)).eq(0));
     for (var i = 0; i < 8; i += 1) {
       var testInput = BigNumber.from(arr_input[i]);

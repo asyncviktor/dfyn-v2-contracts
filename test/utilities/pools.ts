@@ -16,8 +16,8 @@ export async function createHybridPool(
   reservesExponents: number[],
   PoolFactory: ContractFactory,
   masterDeployer: Contract,
-  tridentPoolFactory: Contract,
-  bento: Contract,
+  dfynPoolFactory: Contract,
+  vault: Contract,
   alice: SignerWithAddress
 ): Promise<[Contract, sdk.RHybridPool]> {
   const [reserve0, reserve0BN] = getIntegerRandomValueWithMin(reservesExponents[0], minLiquidity, rnd);
@@ -31,12 +31,12 @@ export async function createHybridPool(
 
   const hybridPool: Contract = await PoolFactory.attach(
     (
-      await (await masterDeployer.deployPool(tridentPoolFactory.address, deployData)).wait()
+      await (await masterDeployer.deployPool(dfynPoolFactory.address, deployData)).wait()
     ).events[0].args[1]
   );
 
-  await bento.transfer(tokenA.address, alice.address, hybridPool.address, reserve0BN);
-  await bento.transfer(tokenB.address, alice.address, hybridPool.address, reserve1BN);
+  await vault.transfer(tokenA.address, alice.address, hybridPool.address, reserve0BN);
+  await vault.transfer(tokenB.address, alice.address, hybridPool.address, reserve1BN);
 
   await hybridPool.mint(ethers.utils.defaultAbiCoder.encode(["address"], [alice.address]));
 
@@ -61,8 +61,8 @@ export async function createConstantProductPool(
   reservesExponents: number[],
   PoolFactory: ContractFactory,
   masterDeployer: Contract,
-  tridentPoolFactory: Contract,
-  bento: Contract,
+  dfynPoolFactory: Contract,
+  vault: Contract,
   alice: SignerWithAddress
 ): Promise<[Contract, sdk.RConstantProductPool]> {
   const [reserve0, reserve0BN] = getIntegerRandomValueWithMin(reservesExponents[0], minLiquidity, rnd);
@@ -76,12 +76,12 @@ export async function createConstantProductPool(
 
   const constantProductPool: Contract = await PoolFactory.attach(
     (
-      await (await masterDeployer.deployPool(tridentPoolFactory.address, deployData)).wait()
+      await (await masterDeployer.deployPool(dfynPoolFactory.address, deployData)).wait()
     ).events[0].args[1]
   );
 
-  await bento.transfer(tokenA.address, alice.address, constantProductPool.address, reserve0BN);
-  await bento.transfer(tokenB.address, alice.address, constantProductPool.address, reserve1BN);
+  await vault.transfer(tokenA.address, alice.address, constantProductPool.address, reserve0BN);
+  await vault.transfer(tokenB.address, alice.address, constantProductPool.address, reserve1BN);
 
   await constantProductPool.mint(ethers.utils.defaultAbiCoder.encode(["address"], [alice.address]));
 
