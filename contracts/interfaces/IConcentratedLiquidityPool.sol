@@ -153,6 +153,11 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
     function limitOrderTicks(int24 _tick) external view returns (LimitOrderTickData memory);
 
     // function updateLimitOrderFee(uint24 _barFee) external;
+    function updateLimitOrderFee(
+        uint128 _amount,
+        bool _isToken0,
+        bool _isIncrement
+    ) external;
 
     function createLimitOrder(
         int24 tick,
@@ -166,7 +171,9 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
     function claimLimitOrder(
         uint256 amount,
         int24 tick,
-        bool zeroForOne
+        bool zeroForOne,
+        uint128 fee,
+        uint128 rebate
     ) external;
 
     function cancelLimitOrder(

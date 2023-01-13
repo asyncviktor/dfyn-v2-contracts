@@ -33,6 +33,7 @@ interface ILimitOrderStruct {
         uint256 limitOrderAmountOut;
         uint256 limitOrderAmountIn;
         uint256 limitOrderFee;
+        uint24 limitOrderCharge;
         uint256 token0LimitOrderFee;
         uint256 token1LimitOrderFee;
     }
@@ -54,6 +55,8 @@ interface ILimitOrderStruct {
         LimitOrderStatus status;
         uint256 claimableGrowth0;
         uint256 claimableGrowth1;
+        uint128 chargeAmount;
+        uint128 rebateAmount;
     }
 }
 
