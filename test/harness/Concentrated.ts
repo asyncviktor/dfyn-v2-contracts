@@ -703,29 +703,30 @@ export async function ClaimLimitOrderViaManager(params: {
   const tokens = await Promise.all([(await pool.getImmutables())._token0, (await pool.getImmutables())._token1]);
   const oldUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
   const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
+  const token0rebate = await pool.token0Rebate();
+  const token1rebate = await pool.token1Rebate();
   await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
   const limitOrderData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
   const zeroForOne = limitOrderData.zeroForOne;
   const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
   const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
 
-  // expect(newUserBalances[0]).to.be.eq(
-  //   oldUserBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim),
-  //   "Claimable:Wrong Token0 User Balance"
-  // );
-  // expect(newUserBalances[1]).to.be.eq(
-  //   oldUserBalances[1].add(zeroForOne ? amountToClaim : BigNumber.from(0)),
-  //   "Claimable:Wrong Token1 User Balance"
-  // );
-
-  // expect(newPoolBalances[0]).to.be.eq(
-  //   oldPoolBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.mul(-1)),
-  //   "Claimable:Wrong Token0 Pool Balance"
-  // );
-  // expect(newPoolBalances[1]).to.be.eq(
-  //   oldPoolBalances[1].add(zeroForOne ? amountToClaim.mul(-1) : BigNumber.from(0)),
-  //   "Claimable:Wrong Token1 Pool Balance"
-  // );
+  expect(newUserBalances[0]).to.be.eq(
+    oldUserBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.add(token0rebate)),
+    "Claimable:Wrong Token0 User Balance"
+  );
+  expect(newUserBalances[1]).to.be.eq(
+    oldUserBalances[1].add(zeroForOne ? amountToClaim.add(token1rebate) : BigNumber.from(0)),
+    "Claimable:Wrong Token1 User Balance"
+  );
+  expect(newPoolBalances[0]).to.be.eq(
+    oldPoolBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.mul(-1)),
+    "Claimable:Wrong Token0 Pool Balance"
+  );
+  expect(newPoolBalances[1]).to.be.eq(
+    oldPoolBalances[1].add(zeroForOne ? amountToClaim.mul(-1).sub(token1rebate) : BigNumber.from(0)),
+    "Claimable:Wrong Token1 Pool Balance"
+  );
 }
 
 export async function CancelLimitOrderViaManager(params: {
@@ -782,21 +783,23 @@ export async function collectLimitOrderFee(params: { pool: ConcentratedLiquidity
   const oldToken1LimitOrderFee = await pool.token1LimitOrderFee();
   await pool.collectLimitOrderFee();
 
+  const token0rebate = await pool.token0Rebate();
+  const token1rebate = await pool.token1Rebate();
   const newtoken0LimitOrderFee = await pool.token0LimitOrderFee();
   const newtoken1LimitOrderFee = await pool.token1LimitOrderFee();
   let token0LimitOrderFee;
   let token1LimitOrderFee;
 
   if (!oldToken0LimitOrderFee.isZero()) {
-    expect(newtoken0LimitOrderFee.toString()).to.be.eq("1", "didn't update the protocol fee 0");
-    token0LimitOrderFee = oldToken0LimitOrderFee.sub(1);
+    expect(newtoken0LimitOrderFee.toString()).to.be.eq(token0rebate.toString(), "didn't update the protocol fee 0");
+    token0LimitOrderFee = oldToken0LimitOrderFee.sub(token0rebate);
   } else {
     expect(newtoken0LimitOrderFee.toString()).to.be.eq("0", "didn't update the protocol fee 0");
     token0LimitOrderFee = oldToken0LimitOrderFee;
   }
   if (!oldToken1LimitOrderFee.isZero()) {
-    expect(newtoken1LimitOrderFee.toString()).to.be.eq("1", "didn't update the protocol fee 1");
-    token1LimitOrderFee = oldToken1LimitOrderFee.sub(1);
+    expect(newtoken1LimitOrderFee.toString()).to.be.eq(token1rebate.toString(), "didn't update the protocol fee 1");
+    token1LimitOrderFee = oldToken1LimitOrderFee.sub(token1rebate);
   } else {
     expect(newtoken1LimitOrderFee.toString()).to.be.eq("0", "didn't update the protocol fee 1");
     token1LimitOrderFee = oldToken1LimitOrderFee;

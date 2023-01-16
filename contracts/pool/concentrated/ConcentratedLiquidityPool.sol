@@ -397,8 +397,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                                 token0LimitOrderFee: token0LimitOrderFee,
                                 token1LimitOrderFee: token1LimitOrderFee,
                                 exactIn: cache.exactIn,
-                                limitOrderFee: limitOrderFee,
-                                limitOrderCharge: limitOrderCharge
+                                limitOrderFee: limitOrderFee
                             }),
                             limitOrderTicks,
                             limitOrderLiquidity
@@ -580,12 +579,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function collectLimitOrderFee() public lock returns (uint256 amount0, uint256 amount1) {
         if (token0LimitOrderFee > 1) {
             amount0 = token0LimitOrderFee - token0Rebate;
-            token0LimitOrderFee -= token0Rebate;
+            token0LimitOrderFee = token0Rebate;
             _transfer(token0, amount0, dfynFeeTo, false);
         }
         if (token1LimitOrderFee > 1) {
             amount1 = token1LimitOrderFee - token1Rebate;
-            token1LimitOrderFee -= token1Rebate;
+            token1LimitOrderFee = token1Rebate;
             _transfer(token1, amount1, dfynFeeTo, false);
         }
     }

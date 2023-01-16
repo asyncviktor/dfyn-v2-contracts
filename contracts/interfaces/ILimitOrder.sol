@@ -33,7 +33,6 @@ interface ILimitOrderStruct {
         uint256 limitOrderAmountOut;
         uint256 limitOrderAmountIn;
         uint256 limitOrderFee;
-        uint24 limitOrderCharge;
         uint256 token0LimitOrderFee;
         uint256 token1LimitOrderFee;
     }

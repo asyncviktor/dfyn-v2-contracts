@@ -173,10 +173,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         if (limitOrder.zeroForOne) {
             limitOrder.claimableGrowth1 = limitTick.token1ClaimableGrowth;
-            _transferOut(_token1, recipient, amount, unwrapVault);
+            _transferOut(_token1, recipient, amount + rebate - fee, unwrapVault);
         } else {
             limitOrder.claimableGrowth0 = limitTick.token0ClaimableGrowth;
-            _transferOut(_token0, recipient, amount, unwrapVault);
+            _transferOut(_token0, recipient, amount + rebate - fee, unwrapVault);
         }
         if (limitOrders[tokenId].claimedAmount == limitOrders[tokenId].amountOut) {
             limitOrder.status = LimitOrderStatus.closed;
@@ -220,10 +220,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
     function setLimitOrderCharge(uint24 _limitOrderCharge, bool _isRebate) external onlyOwner {
         if (_isRebate) {
-            if (_limitOrderCharge > limitOrderCharge) revert WrongRate();
+            // if (_limitOrderCharge > limitOrderCharge) revert WrongRate();
             rebateRate = _limitOrderCharge;
         } else {
-            if (_limitOrderCharge > rebateRate) revert WrongRate();
+            // if (_limitOrderCharge > rebateRate) revert WrongRate();
             limitOrderCharge = _limitOrderCharge;
         }
     }
