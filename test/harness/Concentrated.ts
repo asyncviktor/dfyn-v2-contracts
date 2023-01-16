@@ -720,7 +720,7 @@ export async function ClaimLimitOrderViaManager(params: {
     "Claimable:Wrong Token1 User Balance"
   );
   expect(newPoolBalances[0]).to.be.eq(
-    oldPoolBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.mul(-1)),
+    oldPoolBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.mul(-1).sub(token0rebate)),
     "Claimable:Wrong Token0 Pool Balance"
   );
   expect(newPoolBalances[1]).to.be.eq(
