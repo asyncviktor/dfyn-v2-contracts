@@ -54,6 +54,8 @@ interface ILimitOrderStruct {
         LimitOrderStatus status;
         uint256 claimableGrowth0;
         uint256 claimableGrowth1;
+        uint128 chargeAmount;
+        uint128 rebateAmount;
     }
 }
 
