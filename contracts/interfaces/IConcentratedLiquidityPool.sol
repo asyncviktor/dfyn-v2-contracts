@@ -109,6 +109,8 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
 
     function updateProtocolFee() external;
 
+    function limitOrderFee() external returns (uint256);
+
     function collect(int24 lower, int24 upper) external returns (uint256 amount0fees, uint256 amount1fees);
 
     function mint(MintParams memory data) external returns (uint256 liquidityMinted);

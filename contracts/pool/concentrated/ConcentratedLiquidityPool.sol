@@ -520,13 +520,13 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         if (zeroForOne) {
             limitOrderReserve1 -= amountToClaim;
-            token1LimitOrderFee = token1LimitOrderFee + rebate - fee;
+            token1LimitOrderFee = token1LimitOrderFee + fee - rebate;
             amountToClaim = amountToClaim + rebate - fee;
             token1Rebate -= rebate;
             _transferToken(token1, msg.sender, amountToClaim);
         } else {
             limitOrderReserve0 -= amountToClaim;
-            token0LimitOrderFee = token0LimitOrderFee + rebate - fee;
+            token0LimitOrderFee = token0LimitOrderFee + fee - rebate;
             amountToClaim = amountToClaim + rebate - fee;
             token0Rebate -= rebate;
             _transferToken(token0, msg.sender, amountToClaim);

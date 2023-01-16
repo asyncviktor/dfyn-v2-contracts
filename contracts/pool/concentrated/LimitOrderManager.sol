@@ -34,7 +34,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     event ClaimLimitOrder(address indexed pool, uint256 id, uint256 amount);
     event CancelLimitOrder(address indexed pool, uint256 id, uint256 amount);
     error OnlyOwner();
-    error WrongRate();
+    error ExcessRebate();
 
     constructor(address _masterDeployer, address _weth) {
         limitOrderToken = new LimitOrderToken("DfynLOT", "DLOT");
@@ -223,28 +223,17 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     }
 
     function setLimitOrderCharge(
-        uint24 _rate,
-        address pool,
+        uint24 _fee,
+        address _pool,
         bool _isRebate
     ) external onlyOwner {
+        IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(_pool);
         if (_isRebate) {
-            if (_rate > limitOrderCharge[pool] && limitOrderCharge[pool] > 0) revert WrongRate();
-            rebateRate[pool] = _rate;
+            if (_fee > pool.limitOrderFee()) revert ExcessRebate();
+            rebateRate[_pool] = _fee;
         } else {
-            if (_rate < rebateRate[pool] && rebateRate[pool] > 0) revert WrongRate();
-            limitOrderCharge[pool] = _rate;
+            limitOrderCharge[_pool] = _fee;
         }
-    }
-
-    function collectLimitOrderCharge(
-        address pool,
-        address _token,
-        address recipient,
-        bool unwrapVault
-    ) external onlyOwner {
-        uint128 amount = protocolLimitorderCharge[pool][_token];
-        protocolLimitorderCharge[pool][_token] = 0;
-        _transferOut(_token, recipient, amount, unwrapVault);
     }
 
     function getLimitOrderTokenBalance(uint256 _owner) external view returns (address) {

@@ -61,7 +61,8 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
-        await dfyn.limitOrderManager.setLimitOrderCharge(1000, pool.address, true);
+        console.log((await pool.limitOrderFee()).toString());
+        await dfyn.limitOrderManager.setLimitOrderCharge(10, pool.address, true);
         const priceAndTick = await pool.getPriceAndNearestTicks();
         helper.insert(priceAndTick._nearestTick);
         const poolinitcodehash = await Dfyn.Instance.concentratedPoolDeployer.poolInitCode();
