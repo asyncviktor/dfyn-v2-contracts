@@ -21,8 +21,12 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     address internal owner;
     address internal immutable wETH;
     uint256 public limitOrderId;
-    uint24 public limitOrderCharge;
-    uint24 public rebateRate;
+    // uint24 public limitOrderCharge;
+    // uint24 public rebateRate;
+
+    mapping(address => uint24) public limitOrderCharge;
+    mapping(address => uint24) public rebateRate;
+
     mapping(uint256 => LimitOrder) public limitOrders;
     mapping(address => mapping(address => uint128)) public protocolLimitorderCharge;
 
@@ -79,8 +83,8 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             amountOut = (FullMath.mulDiv(amountOut, 2**96, sqrtpriceX96)).toUint128();
         }
 
-        uint128 chargeAmount = (FullMath.mulDivRoundingUp(amountOut, limitOrderCharge, 1e6)).toUint128();
-        uint128 rebateAmount = (FullMath.mulDivRoundingUp(amountOut, rebateRate, 1e6)).toUint128();
+        uint128 chargeAmount = (FullMath.mulDivRoundingUp(amountOut, limitOrderCharge[cachedPool], 1e6)).toUint128();
+        uint128 rebateAmount = (FullMath.mulDivRoundingUp(amountOut, rebateRate[cachedPool], 1e6)).toUint128();
         pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne, rebateAmount);
 
         limitOrderId++;
@@ -218,33 +222,17 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         emit CancelLimitOrder(address(limitOrder.pool), tokenId, refundAmount);
     }
 
-    function setLimitOrderCharge(uint24 _limitOrderCharge, bool _isRebate) external onlyOwner {
+    function setLimitOrderCharge(
+        uint24 _rate,
+        address pool,
+        bool _isRebate
+    ) external onlyOwner {
         if (_isRebate) {
-            // if (_limitOrderCharge > limitOrderCharge) revert WrongRate();
-            rebateRate = _limitOrderCharge;
+            if (_rate > limitOrderCharge[pool] && limitOrderCharge[pool] > 0) revert WrongRate();
+            rebateRate[pool] = _rate;
         } else {
-            // if (_limitOrderCharge > rebateRate) revert WrongRate();
-            limitOrderCharge = _limitOrderCharge;
-        }
-    }
-
-    function getClaimableAmount(uint256 tokenId) public view returns (uint256 amountOut) {
-        LimitOrder memory limitOrder = limitOrders[tokenId];
-        require(limitOrder.status != LimitOrderStatus.closed, "Limit Order: Inactive");
-        uint256 claimableAmount = limitOrder.amountOut - limitOrder.claimedAmount;
-        uint256 totalClaimableAmount;
-        IConcentratedLiquidityPool pool = limitOrder.pool;
-        if (limitOrder.zeroForOne) {
-            totalClaimableAmount = pool.limitOrderTicks(limitOrder.tick).token1Claimable;
-        } else {
-            totalClaimableAmount = pool.limitOrderTicks(limitOrder.tick).token0Claimable;
-        }
-        if (claimableAmount != 0) {
-            if (totalClaimableAmount >= claimableAmount) {
-                amountOut = claimableAmount;
-            } else {
-                amountOut = claimableAmount - totalClaimableAmount;
-            }
+            if (_rate < rebateRate[pool] && rebateRate[pool] > 0) revert WrongRate();
+            limitOrderCharge[pool] = _rate;
         }
     }
 

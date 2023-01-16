@@ -600,16 +600,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         emit SwapFeeUpdated(_swapFee);
     }
 
-    function setLimitOrderCharge(uint24 _limitOrderCharge, bool _isRebate) external onlyOwner {
-        if (_isRebate) {
-            if (_limitOrderCharge <= limitOrderCharge) revert WrongRate();
-            rebateRate = _limitOrderCharge;
-        } else {
-            if (_limitOrderCharge >= rebateRate) revert WrongRate();
-            limitOrderCharge = _limitOrderCharge;
-        }
-    }
-
     /// @dev Generic formula for fee growth inside a range: (globalGrowth - growthBelow - growthAbove)
     /// - available counters: global, outside u, outside v.
 
