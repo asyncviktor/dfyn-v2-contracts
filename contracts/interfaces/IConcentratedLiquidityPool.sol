@@ -165,7 +165,8 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
         int24 upperOld,
         uint256 amountIn,
         bool native,
-        bool zeroForOne
+        bool zeroForOne,
+        uint128 rebate
     ) external;
 
     function claimLimitOrder(
@@ -179,7 +180,8 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
     function cancelLimitOrder(
         uint256 amount,
         int24 tick,
-        bool zeroForOne
+        bool zeroForOne,
+        uint128 rebate
     ) external;
 
     function initialize(

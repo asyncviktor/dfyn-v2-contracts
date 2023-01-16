@@ -68,7 +68,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks();
         uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick);
         IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick);
-        pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne);
         uint128 amountOut;
         if (zeroForOne) {
             require(sqrtpriceX96 > currentPoolPrice, "ISO");
@@ -82,6 +81,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         uint128 chargeAmount = (FullMath.mulDivRoundingUp(amountOut, limitOrderCharge, 1e6)).toUint128();
         uint128 rebateAmount = (FullMath.mulDivRoundingUp(amountOut, rebateRate, 1e6)).toUint128();
+        pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne, rebateAmount);
 
         limitOrderId++;
 
@@ -161,6 +161,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         if (amount == 0) return;
         uint128 fee = (FullMath.mulDiv(amount, limitOrder.chargeAmount, limitOrder.amountOut)).toUint128();
         uint128 rebate = (FullMath.mulDiv(amount, limitOrder.rebateAmount, limitOrder.amountOut)).toUint128();
+
+        limitOrder.chargeAmount -= fee;
+        limitOrder.rebateAmount -= rebate;
+
         limitOrder.pool.claimLimitOrder(amount, limitOrder.tick, limitOrder.zeroForOne, fee, rebate);
 
         limitOrders[tokenId].claimedAmount += amount;
@@ -199,13 +203,13 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             // refundAmount = (totalClaimableAmount * 10**12) / limitOrder.price;
             refundAmount = FullMath.mulDivRoundingUp(totalClaimableAmount, 2**96, limitOrder.sqrtpriceX96);
             refundAmount = FullMath.mulDivRoundingUp(refundAmount, 2**96, limitOrder.sqrtpriceX96);
-            limitOrder.pool.cancelLimitOrder(refundAmount, limitOrder.tick, limitOrder.zeroForOne);
+            limitOrder.pool.cancelLimitOrder(refundAmount, limitOrder.tick, limitOrder.zeroForOne, limitOrder.rebateAmount);
             _transferOut(_token0, msg.sender, refundAmount, unwrapVault);
         } else {
             // refundAmount = (limitOrder.price * totalClaimableAmount) / (10**12);
             refundAmount = FullMath.mulDivRoundingUp(limitOrder.sqrtpriceX96, totalClaimableAmount, 2**96);
             refundAmount = FullMath.mulDivRoundingUp(limitOrder.sqrtpriceX96, refundAmount, 2**96);
-            limitOrder.pool.cancelLimitOrder(refundAmount, limitOrder.tick, limitOrder.zeroForOne);
+            limitOrder.pool.cancelLimitOrder(refundAmount, limitOrder.tick, limitOrder.zeroForOne, limitOrder.rebateAmount);
             _transferOut(_token1, msg.sender, refundAmount, unwrapVault);
         }
         limitOrderToken.burn(tokenId);
