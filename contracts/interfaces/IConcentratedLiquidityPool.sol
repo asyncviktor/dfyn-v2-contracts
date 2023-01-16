@@ -109,6 +109,8 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
 
     function updateProtocolFee() external;
 
+    function limitOrderFee() external returns (uint256);
+
     function collect(int24 lower, int24 upper) external returns (uint256 amount0fees, uint256 amount1fees);
 
     function mint(MintParams memory data) external returns (uint256 liquidityMinted);
@@ -153,6 +155,11 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
     function limitOrderTicks(int24 _tick) external view returns (LimitOrderTickData memory);
 
     // function updateLimitOrderFee(uint24 _barFee) external;
+    function updateLimitOrderFee(
+        uint128 _amount,
+        bool _isToken0,
+        bool _isIncrement
+    ) external;
 
     function createLimitOrder(
         int24 tick,
@@ -160,19 +167,23 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
         int24 upperOld,
         uint256 amountIn,
         bool native,
-        bool zeroForOne
+        bool zeroForOne,
+        uint128 rebate
     ) external;
 
     function claimLimitOrder(
         uint256 amount,
         int24 tick,
-        bool zeroForOne
+        bool zeroForOne,
+        uint128 fee,
+        uint128 rebate
     ) external;
 
     function cancelLimitOrder(
         uint256 amount,
         int24 tick,
-        bool zeroForOne
+        bool zeroForOne,
+        uint128 rebate
     ) external;
 
     function initialize(
