@@ -25,7 +25,7 @@ library TickCounter {
             }
         } else {
             ticksCrossed = tickBefore;
-            while (ticksCrossed <= tickAfter) {
+            while (ticksCrossed >= tickAfter) {
                 ticksCrossed = pool.ticks(ticksCrossed).previousTick;
                 unchecked {
                     count += 1;

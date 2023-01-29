@@ -64,6 +64,7 @@ library SwapExcecuter {
                             FullMath.mulDiv(cache.amountOut, 0x1000000000000000000000000, cache.currentLiquidity);
                     cache.amountIn = DyDxMath.getDx(cache.currentLiquidity, swapExecute.newPrice, cache.currentPrice, false);
                     swapExecute.fee = FullMath.mulDiv(cache.amountIn, swapFee, 1e6 - swapFee);
+                    cache.amountIn = cache.amountIn + swapExecute.fee;
                     return (0, swapExecute.newPrice, false, cache.amountIn, swapExecute.fee);
                 } else {
                     cache.amountOut = cache.amountOut - swapExecute.max;
