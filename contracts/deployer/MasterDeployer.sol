@@ -21,7 +21,7 @@ contract MasterDeployer is Ownable {
 
     uint256 public dfynFee;
     uint256 public limitOrderFee;
-    address public immutable dfynFeeTo;
+    address public dfynFeeTo;
     address public immutable vault;
 
     uint256 internal constant MAX_FEE = 10000; // @dev 100%.
@@ -67,6 +67,10 @@ contract MasterDeployer is Ownable {
         if (!_isLimit) dfynFee = _dfynFee;
         else limitOrderFee = _dfynFee;
         emit DfynFeeUpdated(_dfynFee);
+    }
+
+    function setDfynFeeTo(address _dfynFeeTo) external onlyOwner {
+        dfynFeeTo = _dfynFeeTo;
     }
 
     function protocolFee() external view returns (uint256, uint256) {
