@@ -62,11 +62,15 @@ contract MasterDeployer is Ownable {
         emit RemoveFromWhitelist(_factory);
     }
 
-    function setDfynFee(uint256 _dfynFee, bool _isLimit) external onlyOwner {
-        if (_dfynFee > MAX_FEE) revert InvalidDfynFee();
-        if (!_isLimit) dfynFee = _dfynFee;
-        else limitOrderFee = _dfynFee;
-        emit DfynFeeUpdated(_dfynFee);
+    function setDfynFee(uint256 _fee, bool _isLimit) external onlyOwner {
+        if (_fee > MAX_FEE) revert InvalidDfynFee();
+        if (!_isLimit) {
+            dfynFee = _fee;
+            emit DfynFeeUpdated(_fee);
+        } else {
+            limitOrderFee = _fee;
+            emit LimitOrderFeeUpdated(_fee);
+        }
     }
 
     function setDfynFeeTo(address _dfynFeeTo) external onlyOwner {
