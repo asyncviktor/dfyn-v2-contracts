@@ -87,6 +87,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     uint256 internal unlocked;
 
     uint256 public tickCount;
+    bool private initialized;
 
     mapping(int24 => Tick) public ticks;
     mapping(int24 => LimitOrderTickData) public limitOrderTicks;
@@ -121,6 +122,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     E6-Limitorder:Invalid UpperOld
     E7-Limitorder:Invalid Tick Order
     TM-Token missing
+    AI-Already Initialized
      */
 
     constructor() {
@@ -132,7 +134,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         address _masterDeployer,
         address _limitOrderManager,
         uint160 _price
-    ) external onlyOwner {
+    ) external onlyOwner initializer {
         (token0, token1, tickSpacing) = abi.decode(_deployData, (address, address, uint24));
         if (token0 == address(0) || token1 == address(0)) revert ZeroAddress();
         masterDeployer = IMasterDeployer(_masterDeployer);
@@ -144,6 +146,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         lastObservation = uint32(block.timestamp);
         limitOrderManager = _limitOrderManager;
         tickCount = 3;
+        initialized = true;
     }
 
     /// @dev Only set immutable variables here - state changes made here will not be used.
@@ -806,6 +809,11 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
     modifier onlyLimitOrderManager() {
         _onlyLimitOrderManager();
+        _;
+    }
+
+    modifier initializer() {
+        require(!initialized, "AI");
         _;
     }
 
