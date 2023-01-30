@@ -119,7 +119,7 @@ contract MixedRouteQuoterV1 is IDfynRouter, IDfynCallBack, PeripheryImmutableSta
         int256 amount1Delta,
         bytes memory path
     ) external view {
-        require(amount0Delta > 0 || amount1Delta > 0); // swaps entirely within 0-liquidity regions are not supported
+        require((amount0Delta > 0 && amount1Delta < 0) || (amount1Delta > 0 && amount0Delta < 0)); // swaps entirely within 0-liquidity regions are not supported
         (address tokenIn, address tokenOut, uint24 fee) = path.decodeFirstPool();
         CallbackValidation.verifyCallback(uniswapV3Factory, tokenIn, tokenOut, fee);
 
