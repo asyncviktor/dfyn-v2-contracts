@@ -171,7 +171,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
                 : 0;
         }
         require(amount > 0, "cant claim zero");
-        if (amount == 0) return;
         uint128 fee = (FullMath.mulDiv(amount, limitOrder.chargeAmount, limitOrder.amountOut)).toUint128();
         uint128 rebate = (FullMath.mulDiv(amount, limitOrder.rebateAmount, limitOrder.amountOut)).toUint128();
 
