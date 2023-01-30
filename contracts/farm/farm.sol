@@ -80,7 +80,7 @@ contract Farm {
     }
 
     /// @dev Subscribes a non-fungible position token to an incentive.
-    function subscribe(uint256[] memory positionIds, uint256[] calldata incentiveId) external {
+    function subscribe(uint256[] calldata positionIds, uint256[] calldata incentiveId) external {
         require(positionIds.length == incentiveId.length, "DLM");
         for (uint256 i; i < incentiveId.length; i++) {
             uint256 positionId = positionIds[i];
@@ -100,8 +100,8 @@ contract Farm {
     }
 
     function claimRewards(
-        uint256[] memory positionIds,
-        uint256[] memory incentiveIds,
+        uint256[] calldata positionIds,
+        uint256[] calldata incentiveIds,
         address recipient,
         bool unwrapVault
     ) public {
