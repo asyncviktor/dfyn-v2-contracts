@@ -12,6 +12,13 @@ import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
 contract LimitOrderManager is ILimitOrderStruct, Multicall {
+    /**
+     * Error Codes
+     *
+     * MFL-Max Fee Limit
+     *
+     */
+
     using SafeCast for uint256;
     LimitOrderToken public limitOrderToken;
     IMasterDeployer public immutable masterDeployer;
@@ -21,6 +28,8 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     address internal owner;
     address internal immutable wETH;
     uint256 public limitOrderId;
+    uint24 internal constant MAX_FEE = 100000;
+
     // uint24 public limitOrderCharge;
     // uint24 public rebateRate;
 
@@ -229,9 +238,11 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     ) external onlyOwner {
         IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(_pool);
         if (_isRebate) {
+            require(_fee < MAX_FEE, "MFL");
             if (_fee > pool.limitOrderFee()) revert ExcessRebate();
             rebateRate[_pool] = _fee;
         } else {
+            require(_fee < MAX_FEE, "MFL");
             limitOrderCharge[_pool] = _fee;
         }
     }
