@@ -11,6 +11,12 @@ import "./MasterContractManager.sol";
 import "../libraries/BoringMath.sol";
 
 contract Vault is BoringBatchable, MasterContractManager {
+    /**
+     * 
+    Error Codes
+    DLM-Data Length Mismatch
+     */
+
     using BoringMath for uint256;
     using BoringMath128 for uint128;
     using BoringERC20 for IERC20;
@@ -440,9 +446,10 @@ contract Vault is BoringBatchable, MasterContractManager {
         uint256[] calldata amounts,
         bytes calldata data
     ) public {
+        uint256 len = tokens.length;
+        require(amounts.length == len && receivers.length == len, "DLM");
         uint256[] memory fees = new uint256[](tokens.length);
 
-        uint256 len = tokens.length;
         for (uint256 i = 0; i < len; i++) {
             uint256 amount = amounts[i];
             fees[i] = whitelist[address(borrower)] ? 0 : amount.mul(FLASH_LOAN_FEE) / FLASH_LOAN_FEE_PRECISION;

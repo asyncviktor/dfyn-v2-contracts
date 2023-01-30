@@ -9,6 +9,11 @@ import {IConcentratedLiquidityPoolManager as IPoolManager} from "../interfaces/I
 
 /// @notice Dfyns Concentrated Liquidity Pool periphery contract that combines non-fungible position management and staking.
 contract Farm {
+    /**
+ Error Codes
+ DLM-Data Length Mismatch
+ */
+
     event AddIncentive(IConcentratedLiquidityPool indexed pool, uint256 indexed incentiveId, address indexed rewardToken);
     event Subscribe(uint256 indexed positionId, uint256 indexed incentiveId);
     event ClaimReward(uint256 indexed positionId, uint256 indexed incentiveId, address indexed recipient, uint96 amount);
@@ -76,6 +81,7 @@ contract Farm {
 
     /// @dev Subscribes a non-fungible position token to an incentive.
     function subscribe(uint256[] memory positionIds, uint256[] calldata incentiveId) external {
+        require(positionIds.length == incentiveId.length, "DLM");
         for (uint256 i; i < incentiveId.length; i++) {
             uint256 positionId = positionIds[i];
             require(poolManager.ownerOf(positionId) == msg.sender, "NOT_OWNER");
@@ -99,6 +105,7 @@ contract Farm {
         address recipient,
         bool unwrapVault
     ) public {
+        require(positionIds.length == incentiveIds.length, "DLM");
         for (uint256 i = 0; i < positionIds.length; i++) {
             uint256 positionId = positionIds[i];
             require(poolManager.ownerOf(positionId) == msg.sender, "NOT_OWNER");
