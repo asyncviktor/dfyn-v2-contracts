@@ -109,7 +109,6 @@ contract MixedRouteQuoterV1 is IDfynRouter, IDfynCallBack, PeripheryImmutableSta
                 revert(ptr, 96)
             }
         } else {
-            require(amountIn > 0);
             revert("Exact output quote not supported");
         }
     }
