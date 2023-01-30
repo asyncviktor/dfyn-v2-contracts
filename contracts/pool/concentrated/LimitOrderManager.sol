@@ -247,10 +247,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         }
     }
 
-    function getLimitOrderTokenBalance(uint256 _owner) external view returns (address) {
-        return limitOrderToken.ownerOf(_owner);
-    }
-
     function _depositFromUserToVault(
         address token,
         address sender,
