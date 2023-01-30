@@ -38,7 +38,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     event CancelLimitOrder(int24 tick, uint256 amount, bool zeroForOne);
 
     uint24 internal constant MAX_FEE = 100000; /// @dev Maximum `swapFee` is 10%.
-    uint24 internal constant MIN_FEE = 100; /// @dev Maximum `swapFee` is 10%.
+    uint24 internal constant MIN_FEE = 100; /// @dev Minimum `swapFee` is 0.01%.
     /// @dev Reference: tickSpacing of 100 -> 2% between ticks.
     uint24 internal tickSpacing;
     uint24 internal swapFee;
