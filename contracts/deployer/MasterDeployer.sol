@@ -36,6 +36,7 @@ contract MasterDeployer is Ownable {
         uint256 _limitOrderFee
     ) {
         if (_dfynFee > MAX_FEE) revert InvalidDfynFee();
+        if (_limitOrderFee > MAX_FEE) revert InvalidLimitOrderFee();
         if (_dfynFeeTo == address(0)) revert ZeroAddress();
         if (_vault == address(0)) revert ZeroAddress();
 
