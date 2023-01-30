@@ -12,7 +12,7 @@ contract LimitOrderToken is ERC721, Ownable {
     constructor(string memory _tokenName, string memory _tokensymbol) ERC721(_tokenName, _tokensymbol) {}
 
     function mint(address recipient, uint256 id) external onlyOwner {
-        _mint(recipient, id);
+        _safeMint(recipient, id);
     }
 
     function burn(uint256 tokenId) external onlyOwner {
