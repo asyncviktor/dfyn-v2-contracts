@@ -12,6 +12,8 @@ contract Farm {
     /**
  Error Codes
  DLM-Data Length Mismatch
+ PMNF-Pool Manager Not Found
+ VNF-Vault Not Found
  */
 
     event AddIncentive(IConcentratedLiquidityPool indexed pool, uint256 indexed incentiveId, address indexed rewardToken);
@@ -44,8 +46,10 @@ contract Farm {
     mapping(uint256 => mapping(uint256 => Stake)) public stakes;
 
     constructor(IPoolManager _poolManager) {
+        require(address(_poolManager) != address(0), "PMNF");
         poolManager = _poolManager;
         IVaultMinimal _vault = IVaultMinimal(_poolManager.vault());
+        require(address(_vault) != address(0), "VNF");
         _vault.registerProtocol();
         vault = _vault;
     }
