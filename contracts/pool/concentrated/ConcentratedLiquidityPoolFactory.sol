@@ -9,6 +9,9 @@ import "./ConcentratedPoolDeployer.sol";
 
 /// @notice Contract for deploying Dfyn exchange Concentrated Liquidity Pool with configurations.
 contract ConcentratedLiquidityPoolFactory is Ownable, PoolDeployer {
+    /**
+     * ZTA-Zero Token Address
+     */
     address public deployer;
     address public limitOrderManager;
     uint24 internal constant MIN_SWAP_FEE = 500;
@@ -29,7 +32,7 @@ contract ConcentratedLiquidityPoolFactory is Ownable, PoolDeployer {
         address[] memory tokens;
 
         (address tokenA, address tokenB, uint160 price) = abi.decode(_deployData, (address, address, uint160));
-
+        require(tokenA != address(0) && tokenB != address(0), "ZTA");
         // Revert instead of switching tokens and inverting price.
         if (tokenA > tokenB) revert WrongTokenOrder();
 
