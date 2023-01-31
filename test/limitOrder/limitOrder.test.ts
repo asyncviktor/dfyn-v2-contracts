@@ -62,7 +62,7 @@ describe("Limit Order", function () {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         console.log((await pool.limitOrderFee()).toString());
-        await dfyn.limitOrderManager.setLimitOrderCharge(10, pool.address, true);
+        await dfyn.limitOrderManager.setLimitOrderCharge(5, pool.address, true);
         const priceAndTick = await pool.getPriceAndNearestTicks();
         helper.insert(priceAndTick._nearestTick);
         const poolinitcodehash = await Dfyn.Instance.concentratedPoolDeployer.poolInitCode();

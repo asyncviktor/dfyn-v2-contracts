@@ -16,6 +16,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
      * Error Codes
      *
      * MFL-Max Fee Limit
+     * EXR-Excess Rebate Rate
      *
      */
 
@@ -30,17 +31,12 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     uint256 public limitOrderId;
     uint24 internal constant MAX_FEE = 100000;
 
-    // uint24 public limitOrderCharge;
-    // uint24 public rebateRate;
-
-    mapping(address => uint24) public limitOrderCharge;
-    mapping(address => uint24) public rebateRate;
-
     mapping(uint256 => LimitOrder) public limitOrders;
     mapping(address => mapping(address => uint128)) public protocolLimitorderCharge;
 
     event CreateLImitOrder(address indexed pool, int24 indexed tick, uint256 id);
     event ClaimLimitOrder(address indexed pool, uint256 id, uint256 amount);
+    event LimitOrderChargeUpdated(address indexed pool, bool isRebate, uint24 amount);
     event CancelLimitOrder(address indexed pool, uint256 id, uint256 amount);
     error OnlyOwner();
     error ExcessRebate();
@@ -91,9 +87,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             amountOut = (FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96)).toUint128();
             amountOut = (FullMath.mulDiv(amountOut, 2**96, sqrtpriceX96)).toUint128();
         }
-
-        uint128 chargeAmount = (FullMath.mulDivRoundingUp(amountOut, limitOrderCharge[cachedPool], 1e6)).toUint128();
-        uint128 rebateAmount = (FullMath.mulDivRoundingUp(amountOut, rebateRate[cachedPool], 1e6)).toUint128();
+        (uint128 chargeAmount, uint128 rebateAmount) = getRebateAndCharge(pool, amountOut);
         pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne, rebateAmount);
 
         limitOrderId++;
@@ -118,6 +112,16 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         emit CreateLImitOrder(address(pool), tick, limitOrderId);
         return limitOrderId;
+    }
+
+    function getRebateAndCharge(IConcentratedLiquidityPool pool, uint128 amountOut)
+        internal
+        returns (uint128 chargeAmount, uint128 rebateAmount)
+    {
+        uint24 limitCharge = pool.limitOrderCharge();
+        uint24 rebateRate = pool.rebateRate();
+        chargeAmount = (FullMath.mulDivRoundingUp(amountOut, limitCharge, 1e6)).toUint128();
+        rebateAmount = (FullMath.mulDivRoundingUp(amountOut, rebateRate, 1e6)).toUint128();
     }
 
     /**
@@ -231,19 +235,18 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     }
 
     function setLimitOrderCharge(
-        uint24 _fee,
+        uint24 _rate,
         address _pool,
         bool _isRebate
     ) external onlyOwner {
+        require(_rate < MAX_FEE, "MFL");
         IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(_pool);
+        //  if (_rate > limitOrderFee) revert ExcessRebate();
         if (_isRebate) {
-            require(_fee < MAX_FEE, "MFL");
-            if (_fee > pool.limitOrderFee()) revert ExcessRebate();
-            rebateRate[_pool] = _fee;
-        } else {
-            require(_fee < MAX_FEE, "MFL");
-            limitOrderCharge[_pool] = _fee;
+            require(_rate < pool.limitOrderFee(), "EXR");
         }
+        pool.setLimitOrderCharge(_isRebate, _rate);
+        emit LimitOrderChargeUpdated(_pool, _isRebate, _rate);
     }
 
     function _depositFromUserToVault(

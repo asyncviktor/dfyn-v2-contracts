@@ -111,6 +111,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     error ZeroAmount();
     error OnlyLimitOrderManager();
     error WrongRate();
+    error ExcessRebate();
 
     /*
     Error Codes
@@ -158,6 +159,14 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             Ticks.updateInitialTicks(ticks, limitOrderTicks, currentPriceTick);
             nearestTick = currentPriceTick;
             price = _price;
+        }
+    }
+
+    function setLimitOrderCharge(bool _isRebate, uint24 _rate) external onlyLimitOrderManager {
+        if (_isRebate) {
+            rebateRate = _rate;
+        } else {
+            limitOrderCharge = _rate;
         }
     }
 
@@ -595,6 +604,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     /// @dev Updates `dfynFee` for Dfyn protocol Fee.
     function updateProtocolFee() external {
         (dfynFee, limitOrderFee) = IMasterDeployer(masterDeployer).protocolFee();
+        if (rebateRate > limitOrderFee) revert ExcessRebate();
     }
 
     function updateSwapFee(uint24 _swapFee) external onlyOwner {
