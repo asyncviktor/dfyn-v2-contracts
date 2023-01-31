@@ -24,7 +24,6 @@ interface IDfynRouterV2 {
         bool unWrapVault;
         bytes path;
         address recipient;
-        uint256 deadline;
         uint256 amountIn;
         uint256 amountOutMinimum;
     }
@@ -39,7 +38,6 @@ interface IDfynRouterV2 {
         address tokenIn;
         address tokenOut;
         address recipient;
-        uint256 deadline;
         uint256 amountOut;
         uint256 amountInMaximum;
     }
@@ -53,7 +51,6 @@ interface IDfynRouterV2 {
         bool unWrapVault;
         bytes path;
         address recipient;
-        uint256 deadline;
         uint256 amountOut;
         uint256 amountInMaximum;
     }
