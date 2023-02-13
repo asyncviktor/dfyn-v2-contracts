@@ -445,6 +445,85 @@ describe("Concentrated Liquidity Product Pool", function () {
         });
       }
     });
+    it.only("my test", async () => {
+      for (const pool of dfyn.concentratedPools) {
+        helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
+
+        const tickSpacing = (await pool.getImmutables())._tickSpacing;
+        const tickAtPrice = await getTickAtCurrentPrice(pool);
+        const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
+        const nearestEvenValidTick =
+          (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick + tickSpacing;
+
+        let lower = nearestEvenValidTick - step;
+        let upper = nearestEvenValidTick + step + tickSpacing;
+
+        let addLiquidityParams = {
+          pool: pool,
+          amount0Desired: getBigNumber(100),
+          amount1Desired: getBigNumber(100),
+          native: false,
+          lowerOld: helper.insert(lower),
+          lower,
+          upperOld: helper.insert(upper),
+          upper,
+          positionOwner: dfyn.concentratedPoolManager.address,
+          recipient: defaultAddress,
+        };
+        await addLiquidityViaManager(addLiquidityParams);
+        let lowrT = await pool.ticks(lower);
+        let upprt = await pool.ticks(upper);
+        console.log("Pool's liquidity", (await pool.liquidity()).toString());
+        console.log("--- ADDING LIQ IN RANGE 60 <-> 90")
+        addLiquidityParams.amount0Desired = addLiquidityParams.amount0Desired.mul(2);
+        addLiquidityParams.amount1Desired = addLiquidityParams.amount1Desired.mul(2);
+        addLiquidityParams = helper.setTicks(60, 90, addLiquidityParams);
+        await addLiquidityViaManager(addLiquidityParams);
+        lowrT = await pool.ticks(60);
+        upprt = await pool.ticks(90);
+        console.log("Pool's liquidity", (await pool.liquidity()).toString());
+        console.log('lowrT', lowrT);
+        console.log('upprt', upprt);
+        const currentPrice = (await pool.getPriceAndNearestTicks())._price;
+        const upperPrice = await dfyn.tickMath.getSqrtRatioAtTick(upper);
+        // const maxDy = await getDy(await pool.liquidity(), currentPrice, upperPrice, false);
+        console.log("nearestTick ",((await pool.getPriceAndNearestTicks())._nearestTick).toString());
+        console.log("--- ADDING LIMIT ORDER AT TICK 60")
+        await dfyn.limitOrderManager.createLimitOrder(
+          pool.address,
+          60,
+          0,
+          90,
+          false,
+          getBigNumber(150),
+            true
+          );
+        console.log("price after LO added",((await pool.getPriceAndNearestTicks())._price).toString());
+        console.log("nearestTick after L.O. added",((await pool.getPriceAndNearestTicks())._nearestTick).toString());
+        console.log("60 LO Tick",(await pool.limitOrderTicks(60)).toString());
+        console.log("--- SWAPPING TO CROSS")
+        const swapTx = await swapViaRouter({
+          pool: pool,
+          unwrapVault: true,
+          zeroForOne: false,
+          inAmount: getBigNumber(50),
+          recipient: defaultAddress,
+        });
+        console.log("60 LO Tick",(await pool.limitOrderTicks(60)).toString());
+        console.log("60 normal Tick",(await pool.ticks(60)).toString());
+        console.log("price after swap",((await pool.getPriceAndNearestTicks())._price).toString());
+        console.log("Pool's Liquidity", (await pool.liquidity()).toString());
+        console.log("nearestTick after swap",((await pool.getPriceAndNearestTicks())._nearestTick).toString());
+        console.log("--- lets try to mint");
+        await addLiquidityViaManager(addLiquidityParams);
+        console.log("60 normal Tick after mint",(await pool.ticks(60)).toString());
+        console.log("price after mint",((await pool.getPriceAndNearestTicks())._price).toString());
+        console.log("Pool's Liquidity", (await pool.liquidity()).toString());
+        console.log("nearestTick after mint",((await pool.getPriceAndNearestTicks())._nearestTick).toString());
+      }
+    });
 
     it("Should distribute fees correctly", async () => {
       for (const pool of dfyn.concentratedPools) {
