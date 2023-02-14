@@ -210,7 +210,13 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 reserve1 -= uint128(amount1Fees);
             }
 
-            if (priceLower < currentPrice && currentPrice < priceUpper) liquidity += uint128(liquidityMinted);
+            // if (priceLower < currentPrice && currentPrice < priceUpper) liquidity += uint128(liquidityMinted);
+            uint256 nearestTickPrice = uint256(TickMath.getSqrtRatioAtTick(nearestTick));
+            if (priceLower < currentPrice && currentPrice < priceUpper) {
+                liquidity += uint128(liquidityMinted);
+            } else if ((priceLower <= currentPrice) && (currentPrice < priceUpper) && (currentPrice == nearestTickPrice)) {
+                liquidity += uint128(liquidityMinted);
+            }
         }
 
         (uint128 amount0Actual, uint128 amount1Actual) = DyDxMath.getAmountsForLiquidity(
