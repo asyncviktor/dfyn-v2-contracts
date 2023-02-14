@@ -445,7 +445,7 @@ describe("Concentrated Liquidity Product Pool", function () {
         });
       }
     });
-    it.only("my test", async () => {
+    it("my test", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const priceAndTick = await pool.getPriceAndNearestTicks();
@@ -476,34 +476,26 @@ describe("Concentrated Liquidity Product Pool", function () {
         let lowrT = await pool.ticks(lower);
         let upprt = await pool.ticks(upper);
         console.log("Pool's liquidity", (await pool.liquidity()).toString());
-        console.log("--- ADDING LIQ IN RANGE 60 <-> 90")
-        addLiquidityParams.amount0Desired = addLiquidityParams.amount0Desired.mul(2);
-        addLiquidityParams.amount1Desired = addLiquidityParams.amount1Desired.mul(2);
-        addLiquidityParams = helper.setTicks(60, 90, addLiquidityParams);
-        await addLiquidityViaManager(addLiquidityParams);
-        lowrT = await pool.ticks(60);
+        // console.log("--- ADDING LIQ IN RANGE 60 <-> 90")
+        // addLiquidityParams.amount0Desired = addLiquidityParams.amount0Desired.mul(2);
+        // addLiquidityParams.amount1Desired = addLiquidityParams.amount1Desired.mul(2);
+        // addLiquidityParams = helper.setTicks(60, 90, addLiquidityParams);
+        // await addLiquidityViaManager(addLiquidityParams);
+        lowrT = await pool.ticks(-60);
         upprt = await pool.ticks(90);
         console.log("Pool's liquidity", (await pool.liquidity()).toString());
-        console.log('lowrT', lowrT);
-        console.log('upprt', upprt);
+        console.log("lowrT", lowrT);
+        console.log("upprt", upprt);
         const currentPrice = (await pool.getPriceAndNearestTicks())._price;
         const upperPrice = await dfyn.tickMath.getSqrtRatioAtTick(upper);
         // const maxDy = await getDy(await pool.liquidity(), currentPrice, upperPrice, false);
-        console.log("nearestTick ",((await pool.getPriceAndNearestTicks())._nearestTick).toString());
-        console.log("--- ADDING LIMIT ORDER AT TICK 60")
-        await dfyn.limitOrderManager.createLimitOrder(
-          pool.address,
-          60,
-          0,
-          90,
-          false,
-          getBigNumber(150),
-            true
-          );
-        console.log("price after LO added",((await pool.getPriceAndNearestTicks())._price).toString());
-        console.log("nearestTick after L.O. added",((await pool.getPriceAndNearestTicks())._nearestTick).toString());
-        console.log("60 LO Tick",(await pool.limitOrderTicks(60)).toString());
-        console.log("--- SWAPPING TO CROSS")
+        console.log("nearestTick ", (await pool.getPriceAndNearestTicks())._nearestTick.toString());
+        console.log("--- ADDING LIMIT ORDER AT TICK 60");
+        await dfyn.limitOrderManager.createLimitOrder(pool.address, 60, 0, 10830, false, getBigNumber(150), true);
+        console.log("price after LO added", (await pool.getPriceAndNearestTicks())._price.toString());
+        console.log("nearestTick after L.O. added", (await pool.getPriceAndNearestTicks())._nearestTick.toString());
+        console.log("60 LO Tick", (await pool.limitOrderTicks(60)).toString());
+        console.log("--- SWAPPING TO CROSS");
         const swapTx = await swapViaRouter({
           pool: pool,
           unwrapVault: true,
@@ -511,17 +503,36 @@ describe("Concentrated Liquidity Product Pool", function () {
           inAmount: getBigNumber(50),
           recipient: defaultAddress,
         });
-        console.log("60 LO Tick",(await pool.limitOrderTicks(60)).toString());
-        console.log("60 normal Tick",(await pool.ticks(60)).toString());
-        console.log("price after swap",((await pool.getPriceAndNearestTicks())._price).toString());
+        console.log("60 LO Tick", (await pool.limitOrderTicks(60)).toString());
+        console.log("60 normal Tick", (await pool.ticks(60)).toString());
+        console.log("price after swap", (await pool.getPriceAndNearestTicks())._price.toString());
         console.log("Pool's Liquidity", (await pool.liquidity()).toString());
-        console.log("nearestTick after swap",((await pool.getPriceAndNearestTicks())._nearestTick).toString());
+        console.log("nearestTick after swap", (await pool.getPriceAndNearestTicks())._nearestTick.toString());
+        console.log("--- ADDING LIQ IN RANGE 60 <-> 90");
+        addLiquidityParams.amount0Desired = addLiquidityParams.amount0Desired.mul(2);
+        addLiquidityParams.amount1Desired = addLiquidityParams.amount1Desired.mul(2);
+        addLiquidityParams = helper.setTicks(60, 90, addLiquidityParams);
+        // addLiquidityParams.upperOld=60
+        await addLiquidityViaManager(addLiquidityParams);
+        console.log("Pool's liquidity", (await pool.liquidity()).toString());
+        console.log("nearestTick ", (await pool.getPriceAndNearestTicks())._nearestTick.toString());
         console.log("--- lets try to mint");
         await addLiquidityViaManager(addLiquidityParams);
-        console.log("60 normal Tick after mint",(await pool.ticks(60)).toString());
-        console.log("price after mint",((await pool.getPriceAndNearestTicks())._price).toString());
+        console.log("60 normal Tick after mint", (await pool.ticks(60)).toString());
+        console.log("price after mint", (await pool.getPriceAndNearestTicks())._price.toString());
         console.log("Pool's Liquidity", (await pool.liquidity()).toString());
-        console.log("nearestTick after mint",((await pool.getPriceAndNearestTicks())._nearestTick).toString());
+        console.log("nearestTick after mint", (await pool.getPriceAndNearestTicks())._nearestTick.toString());
+        console.log("60 LO Tick after mint", (await pool.limitOrderTicks(60)).toString());
+        console.log("swapping -------");
+        await swapViaRouter({
+          pool: pool,
+          unwrapVault: true,
+          zeroForOne: false,
+          inAmount: getBigNumber(110),
+          recipient: defaultAddress,
+        });
+        console.log("Pool's Liquidity", (await pool.liquidity()).toString());
+        console.log("nearestTick after mint", (await pool.getPriceAndNearestTicks())._nearestTick.toString());
       }
     });
 

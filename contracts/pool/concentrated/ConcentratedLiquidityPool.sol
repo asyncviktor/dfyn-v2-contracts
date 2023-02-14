@@ -210,7 +210,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 reserve1 -= uint128(amount1Fees);
             }
 
-            if (priceLower <= currentPrice && currentPrice < priceUpper) liquidity += uint128(liquidityMinted);
+            if (priceLower < currentPrice && currentPrice < priceUpper) liquidity += uint128(liquidityMinted);
         }
 
         (uint128 amount0Actual, uint128 amount1Actual) = DyDxMath.getAmountsForLiquidity(
@@ -338,7 +338,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
 
-            if (cache.currentLiquidity != 0) {
+            if (cache.currentLiquidity != 0 && (cache.currentPrice != swapLocal.nextTickPrice)) {
+                //todo: check if curprice == nexttickprice, then don't go inside
                 (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn, swapLocal.fee) = SwapExcecuter
                     ._executeConcentrateLiquidity(cache, zeroForOne, swapLocal.nextTickPrice, swapLocal.cross, swapFee);
 
