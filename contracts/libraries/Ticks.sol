@@ -188,11 +188,11 @@ library Ticks {
             }
         }
 
-        if (data.nearestTick < upper && upper < data.tickAtPrice) {
+        if (data.nearestTick < upper && upper <= data.tickAtPrice) {
             unchecked {
                 data.nearestTick = upper;
             }
-        } else if (data.nearestTick < lower && lower < data.tickAtPrice) {
+        } else if (data.nearestTick < lower && lower <= data.tickAtPrice) {
             unchecked {
                 data.nearestTick = lower;
             }
@@ -321,7 +321,7 @@ library Ticks {
 
             int24 tickAtPrice = TickMath.getTickAtSqrtRatio(params.price);
 
-            if (params.nearestTick < params.tick && params.tick < tickAtPrice) {
+            if (params.nearestTick < params.tick && params.tick <= tickAtPrice) {
                 nearestTick = params.tick;
             }
             unchecked {
