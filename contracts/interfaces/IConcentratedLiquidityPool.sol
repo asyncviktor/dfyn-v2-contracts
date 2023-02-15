@@ -47,6 +47,7 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 feeGrowthGlobalA;
         uint256 feeGrowthGlobalB;
         uint256 currentPrice;
+        uint256 nearestPriceCached;
         uint256 currentLiquidity;
         uint256 limitOrderAmountOut;
         uint256 limitOrderAmountIn;

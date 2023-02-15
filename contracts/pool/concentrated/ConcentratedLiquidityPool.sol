@@ -317,6 +317,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             feeGrowthGlobalA: zeroForOne ? feeGrowthGlobal1 : feeGrowthGlobal0,
             feeGrowthGlobalB: zeroForOne ? feeGrowthGlobal0 : feeGrowthGlobal1,
             currentPrice: uint256(price),
+            nearestPriceCached: uint256(nearestPrice),
             currentLiquidity: uint256(liquidity),
             amountIn: quantity > 0 ? uint256(quantity) : 0,
             amountOut: quantity > 0 ? 0 : uint256(-quantity),
@@ -362,7 +363,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 cache.currentPrice = uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross));
                 swapLocal.cross = true;
             }
-            nearestPrice = uint160(cache.currentPrice);
+            cache.nearestPriceCached = cache.currentPrice;
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
             if (swapLocal.cross) {
                 {
@@ -409,12 +410,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                             tickSpacing: tickSpacing
                         })
                     );
-                } else nearestPrice = zeroForOne ? uint160(cache.currentPrice + 1) : uint160(cache.currentPrice - 1);
+                } else cache.nearestPriceCached = zeroForOne ? cache.currentPrice + 1 : cache.currentPrice - 1;
             }
         }
 
         price = uint160(cache.currentPrice);
-
+        nearestPrice = uint160(cache.nearestPriceCached);
         int24 newNearestTick = zeroForOne ? cache.nextTickToCross : ticks[cache.nextTickToCross].previousTick;
 
         if (nearestTick != newNearestTick) {
