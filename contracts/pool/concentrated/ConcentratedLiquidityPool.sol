@@ -343,7 +343,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             nextTickToCross: zeroForOne ? nearestTick : ticks[nearestTick].nextTick,
             limitOrderAmountOut: 0, //amount of output given by limitorder
             limitOrderAmountIn: 0, //amount of input limitorder consumed
-            limitOrderReserve: zeroForOne ? limitOrderReserve0 : limitOrderReserve1
+            limitOrderReserve: zeroForOne ? limitOrderReserve0 : limitOrderReserve1,
+            limitOrderFeeGrowth: zeroForOne ? token0LimitOrderFee : token1LimitOrderFee
         });
         _updateSecondsPerLiquidity(cache.currentLiquidity);
 
@@ -472,9 +473,9 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                     ((zeroForOne ? reserve0 : reserve1) + (zeroForOne ? limitOrderReserve0 : limitOrderReserve1)),
             "TM"
         );
+        amountIn -= zeroForOne ? (token0LimitOrderFee - cache.limitOrderFeeGrowth) : (token1LimitOrderFee - cache.limitOrderFeeGrowth);
         _updateFees(zeroForOne, cache.feeGrowthGlobalB, uint128(cache.protocolFee));
         _updateReserves(zeroForOne, uint128(amountIn), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
-        // adding limitOrder liquidity with normal liquidity
     }
 
     // --------------------------LimitOrder Functions----------------------------------- //

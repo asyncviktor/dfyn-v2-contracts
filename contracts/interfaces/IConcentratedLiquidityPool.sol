@@ -54,6 +54,7 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 amountIn;
         uint256 amountOut;
         uint256 totalAmount;
+        uint256 limitOrderFeeGrowth;
     }
 
     struct SwapCacheLocal {
