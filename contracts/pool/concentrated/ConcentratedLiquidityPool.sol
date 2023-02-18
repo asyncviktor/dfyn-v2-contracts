@@ -470,12 +470,18 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         require(
             amountIn ==
                 _balance(zeroForOne ? token0 : token1) -
-                    ((zeroForOne ? reserve0 : reserve1) + (zeroForOne ? limitOrderReserve0 : limitOrderReserve1)),
+                    (
+                        zeroForOne
+                            ? reserve0 + limitOrderReserve0 + cache.limitOrderFeeGrowth
+                            : reserve1 + limitOrderReserve1 + cache.limitOrderFeeGrowth
+                    ),
             "TM"
         );
-        amountIn -= zeroForOne ? (token0LimitOrderFee - cache.limitOrderFeeGrowth) : (token1LimitOrderFee - cache.limitOrderFeeGrowth);
+        cache.amountIn =
+            amountIn -
+            (zeroForOne ? (token0LimitOrderFee - cache.limitOrderFeeGrowth) : (token1LimitOrderFee - cache.limitOrderFeeGrowth));
         _updateFees(zeroForOne, cache.feeGrowthGlobalB, uint128(cache.protocolFee));
-        _updateReserves(zeroForOne, uint128(amountIn), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
+        _updateReserves(zeroForOne, uint128(cache.amountIn), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
     }
 
     // --------------------------LimitOrder Functions----------------------------------- //

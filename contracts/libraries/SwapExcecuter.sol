@@ -221,12 +221,11 @@ library SwapExcecuter {
             response.limitOrderAmountIn,
             response.cross
         ) = Ticks.excecuteLimitOrder(limitOrderTicks, data, limitOrderLiquidity);
-        (response.token0LimitOrderFee, response.token1LimitOrderFee) = FeeHandler.handleLimitOrderFees(
-            data.zeroForOne,
-            feeAmount,
-            data.token0LimitOrderFee,
-            data.token1LimitOrderFee
-        );
+        if (data.zeroForOne) {
+            response.token0LimitOrderFee = data.token0LimitOrderFee + feeAmount;
+        } else {
+            response.token1LimitOrderFee = data.token1LimitOrderFee + feeAmount;
+        }
     }
 
     function updatePosition(

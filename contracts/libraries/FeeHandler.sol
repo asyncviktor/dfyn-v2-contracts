@@ -36,21 +36,6 @@ library FeeHandler {
         return (request.protocolFee, request.feeGrowthGlobal);
     }
 
-    function handleLimitOrderFees(
-        bool zeroForOne,
-        uint256 feeAmount,
-        uint256 totalLimitOrderFeeToken0,
-        uint256 totalLimitOrderFeeToken1
-    ) internal pure returns (uint256, uint256) {
-        if (zeroForOne) {
-            totalLimitOrderFeeToken0 += feeAmount;
-        } else {
-            totalLimitOrderFeeToken1 += feeAmount;
-        }
-
-        return (totalLimitOrderFeeToken0, totalLimitOrderFeeToken1);
-    }
-
     function rangeFeeGrowth(
         mapping(int24 => IConcentratedLiquidityPoolStruct.Tick) storage ticks,
         int24 lowerTick,
