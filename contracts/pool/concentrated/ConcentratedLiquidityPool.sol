@@ -82,6 +82,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     uint256 public limitOrderReserve1;
 
     uint160 internal price; /// @dev Sqrt of price aka. √(y/x), multiplied by 2^96.
+    uint160 public nearestPrice; // todo make internal later
     int24 public nearestTick; /// @dev Tick that is just below the current price.
 
     uint256 internal unlocked;
@@ -159,6 +160,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             Ticks.updateInitialTicks(ticks, limitOrderTicks, currentPriceTick);
             nearestTick = currentPriceTick;
             price = _price;
+            nearestPrice = _price;
         }
     }
 
@@ -176,7 +178,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         uint256 priceLower = uint256(TickMath.getSqrtRatioAtTick(mintParams.lower));
 
         uint256 priceUpper = uint256(TickMath.getSqrtRatioAtTick(mintParams.upper));
-        uint256 currentPrice = uint256(price);
+        uint256 currentPrice = uint256(nearestPrice);
 
         liquidityMinted = DyDxMath.getLiquidityForAmounts(
             priceLower,
@@ -327,13 +329,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function swap(bytes memory data, bytes calldata path) public lock returns (uint256 amountOut, uint256 amountIn) {
         (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(data, (bool, address, bool, int256));
 
-        // console.log("Swap");
-        // uint256 gas = gasleft();
         SwapCache memory cache = SwapCache({
             protocolFee: 0,
             feeGrowthGlobalA: zeroForOne ? feeGrowthGlobal1 : feeGrowthGlobal0,
             feeGrowthGlobalB: zeroForOne ? feeGrowthGlobal0 : feeGrowthGlobal1,
             currentPrice: uint256(price),
+            nearestPriceCached: uint256(nearestPrice),
             currentLiquidity: uint256(liquidity),
             amountIn: quantity > 0 ? uint256(quantity) : 0,
             amountOut: quantity > 0 ? 0 : uint256(-quantity),
@@ -357,7 +358,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
             require(cache.nextTickToCross != TickMath.MIN_TICK && cache.nextTickToCross != TickMath.MAX_TICK, "E4");
             if (cache.currentLiquidity != 0) {
-                // uint256 gasswap = gasleft();
                 (cache.amountOut, cache.currentPrice, swapLocal.cross, cache.amountIn, swapLocal.fee) = SwapExcecuter
                     ._executeConcentrateLiquidity(
                         ConcStruct({
@@ -388,7 +388,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 cache.currentPrice = uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross));
                 swapLocal.cross = true;
             }
-
+            cache.nearestPriceCached = cache.currentPrice;
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
             if (swapLocal.cross) {
                 {
@@ -428,7 +428,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                         (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
                     }
                 }
-                if (swapLocal.cross)
+                if (swapLocal.cross) {
                     (cache.currentLiquidity, cache.nextTickToCross) = Ticks.cross(
                         ticks,
                         Ticks.TickCrossRequest({nextTickToCross: cache.nextTickToCross, currentLiquidity: cache.currentLiquidity}),
@@ -438,13 +438,16 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                         zeroForOne,
                         tickSpacing
                     );
+                } else {
+                    cache.nearestPriceCached = zeroForOne ? cache.currentPrice + 1 : cache.currentPrice - 1;
+                }
             }
         }
         // console.log(gas - gasleft());
         // console.log("WHILE END");
 
         price = uint160(cache.currentPrice);
-
+        nearestPrice = uint160(cache.nearestPriceCached);
         int24 newNearestTick = zeroForOne ? cache.nextTickToCross : ticks[cache.nextTickToCross].previousTick;
 
         if (nearestTick != newNearestTick) {
@@ -493,7 +496,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 upperOld: upperOld,
                 zeroForOne: zeroForOne,
                 amountIn: amountIn,
-                price: price,
+                price: nearestPrice,
                 nearestTick: nearestTick,
                 tickCount: tickCount
             }),
