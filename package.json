@@ -54,6 +54,7 @@
     "farmtest": "hardhat test test/farm/farm.test.ts",
     "quotertest": "hardhat test test/quoter/quoter.test.ts",
     "pricetest": "hardhat test test/limitOrder/priceTest.test.ts",
+    "audittest": "hardhat test test/audit/audit.test.ts",
     "test:debug": "mocha --inspect-brk",
     "test:trace": "yarn test --logs",
     "test:coverage": "COVERAGE=true hardhat coverage --testfiles \"{test/_/*.ts,test/abstract/*.test.ts,test/concentrated/*.test.ts,test/limitOrder/*.test.ts}\"",

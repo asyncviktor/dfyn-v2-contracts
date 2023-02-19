@@ -618,7 +618,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     }
 
     function updateSwapFee(uint24 _swapFee) external onlyOwner {
-        if (_swapFee > MAX_FEE || _swapFee < MIN_FEE) revert InvalidFee();
+        if (_swapFee >= MAX_FEE || _swapFee <= MIN_FEE) revert InvalidFee();
         swapFee = _swapFee;
         emit SwapFeeUpdated(_swapFee);
     }

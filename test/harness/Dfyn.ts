@@ -246,7 +246,7 @@ export class Dfyn {
     DfynRouter: ContractFactory
   ) {
     this.masterDeployer = (await Deployer.deploy(
-      randBetween(1, 9999),
+      10,
       // 0,
       this.accounts[1].address,
       this.vault.address,

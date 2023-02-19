@@ -35,8 +35,8 @@ contract MasterDeployer is Ownable {
         address _vault,
         uint256 _limitOrderFee
     ) {
-        if (_dfynFee > MAX_FEE) revert InvalidDfynFee();
-        if (_limitOrderFee > MAX_FEE) revert InvalidLimitOrderFee();
+        if (_dfynFee >= MAX_FEE) revert InvalidDfynFee();
+        if (_limitOrderFee >= MAX_FEE) revert InvalidLimitOrderFee();
         if (_dfynFeeTo == address(0)) revert ZeroAddress();
         if (_vault == address(0)) revert ZeroAddress();
 
@@ -64,7 +64,7 @@ contract MasterDeployer is Ownable {
     }
 
     function setDfynFee(uint256 _fee, bool _isLimit) external onlyOwner {
-        if (_fee > MAX_FEE) revert InvalidDfynFee();
+        if (_fee >= MAX_FEE) revert InvalidDfynFee();
         if (!_isLimit) {
             dfynFee = _fee;
             emit DfynFeeUpdated(_fee);
