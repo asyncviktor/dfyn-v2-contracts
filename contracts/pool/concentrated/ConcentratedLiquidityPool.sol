@@ -172,6 +172,10 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         }
     }
 
+    function setDfynTo() external {
+        dfynFeeTo = IMasterDeployer(masterDeployer).dfynFeeTo();
+    }
+
     /// @dev Mints LP tokens - should be called via the CL pool manager contract.
     function mint(MintParams memory mintParams) public lock returns (uint256 liquidityMinted) {
         Validators._ensureTickSpacing(mintParams.lower, mintParams.upper, tickSpacing);
