@@ -448,9 +448,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 }
             }
         }
-        // console.log(gas - gasleft());
-        // console.log("WHILE END");
-
         price = uint160(cache.currentPrice);
         nearestPrice = uint160(cache.nearestPriceCached);
         int24 newNearestTick = zeroForOne ? cache.nextTickToCross : ticks[cache.nextTickToCross].previousTick;
@@ -603,12 +600,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
     /// @dev Collects LimitOrder Fee for dfyn protocol.
     function collectLimitOrderFee() public lock returns (uint256 amount0, uint256 amount1) {
-        if (token0LimitOrderFee > 1) {
+        if (token0LimitOrderFee > token0Rebate) {
             amount0 = token0LimitOrderFee - token0Rebate;
             token0LimitOrderFee = token0Rebate;
             _transfer(token0, amount0, dfynFeeTo, false);
         }
-        if (token1LimitOrderFee > 1) {
+        if (token1LimitOrderFee > token1Rebate) {
             amount1 = token1LimitOrderFee - token1Rebate;
             token1LimitOrderFee = token1Rebate;
             _transfer(token1, amount1, dfynFeeTo, false);
