@@ -46,7 +46,7 @@ abstract contract DfynLPToken is ERC721 {
     }
 
     function mint(address recipient) internal {
-        _mint(recipient, nftCount.minted++);
+        _safeMint(recipient, nftCount.minted++);
     }
 
     function burn(uint256 tokenId) internal {
