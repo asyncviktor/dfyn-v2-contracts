@@ -32,7 +32,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     uint24 internal constant MAX_FEE = 100000;
 
     mapping(uint256 => LimitOrder) public limitOrders;
-    mapping(address => mapping(address => uint128)) public protocolLimitorderCharge;
 
     event CreateLImitOrder(address indexed pool, int24 indexed tick, uint256 id);
     event ClaimLimitOrder(address indexed pool, uint256 id, uint256 amount);
