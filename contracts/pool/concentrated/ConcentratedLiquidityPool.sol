@@ -30,7 +30,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     event Mint(address indexed owner, uint256 amount0, uint256 amount1, int24 tickLower, int24 tickUpper);
     event Burn(address indexed owner, uint256 amount0, uint256 amount1, int24 tickLower, int24 tickUpper);
     event Collect(address indexed sender, uint256 amount0, uint256 amount1);
-    event Swap(address indexed recipient, uint256 amountIn, uint256 amountOut, bool zeroForOne, int24 tick);
+    event Swap(address indexed recipient, uint256 amountIn, uint256 amountOut, bool zeroForOne, int24 tick, uint160 price);
     event SwapFeeUpdated(uint256 newSwapFee);
     event LimitOrderFeeUpdated(uint256 newLimitOrderFee);
     event CreateLimitOrder(int24 tick, uint256 amount, bool zeroForOne);
@@ -464,7 +464,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         } else {
             _transfer(token0, amountOut, recipient, unwrapVault);
         }
-        emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross);
+        emit Swap(recipient, amountIn, amountOut, zeroForOne, cache.nextTickToCross, price);
 
         IDfynCallBack(msg.sender).swapCallBack(cache.exactIn, unwrapVault, amountIn, amountOut, path);
 
