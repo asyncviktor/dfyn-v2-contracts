@@ -399,6 +399,7 @@ contract Vault is BoringBatchable, MasterContractManager {
             uint256 add = uint256(balanceChange);
             totalElastic = totalElastic.add(add);
             totals[token].elastic = totalElastic.to128();
+            data.balance = data.balance.add(add.to128());
             emit LogStrategyProfit(token, add);
         } else if (balanceChange < 0) {
             // C1 - All math done through BoringMath (SWC-101)
