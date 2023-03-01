@@ -348,7 +348,9 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             limitOrderAmountOut: 0, //amount of output given by limitorder
             limitOrderAmountIn: 0, //amount of input limitorder consumed
             limitOrderReserve: zeroForOne ? limitOrderReserve0 : limitOrderReserve1,
-            limitOrderFeeGrowth: zeroForOne ? token0LimitOrderFee : token1LimitOrderFee
+            limitOrderFeeGrowth: zeroForOne ? token0LimitOrderFee : token1LimitOrderFee,
+            token0LimitOrderFee: token0LimitOrderFee,
+            token1LimitOrderFee: token1LimitOrderFee
         });
         _updateSecondsPerLiquidity(cache.currentLiquidity);
 
@@ -423,8 +425,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                         cache.amountIn = response.amountIn;
                         cache.amountOut = response.amountOut;
                         swapLocal.cross = response.cross;
-                        token0LimitOrderFee = response.token0LimitOrderFee;
-                        token1LimitOrderFee = response.token1LimitOrderFee;
+                        cache.token0LimitOrderFee = response.token0LimitOrderFee;
+                        cache.token1LimitOrderFee = response.token1LimitOrderFee;
                         cache.limitOrderAmountOut = response.limitOrderAmountOut;
                         cache.limitOrderAmountIn = response.limitOrderAmountIn;
 
@@ -451,7 +453,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         price = uint160(cache.currentPrice);
         nearestPrice = uint160(cache.nearestPriceCached);
         int24 newNearestTick = zeroForOne ? cache.nextTickToCross : ticks[cache.nextTickToCross].previousTick;
-
+        token0LimitOrderFee = cache.token0LimitOrderFee;
+        token1LimitOrderFee = cache.token1LimitOrderFee;
         if (nearestTick != newNearestTick) {
             nearestTick = newNearestTick;
             liquidity = uint128(cache.currentLiquidity);
