@@ -41,9 +41,6 @@ contract MixedRouteQuoterV1 is IDfynRouter, IDfynCallBack, PeripheryImmutableSta
     uint24 private constant flagBitmask = 8388608;
     uint24 private constant flagBitmask2 = 4194304;
 
-    /// @dev Transient storage variable used to check a safety condition in exact output swaps.
-    uint256 private amountOutCached;
-
     constructor(
         address _dfynV2Factory,
         address _dfynV1Factory,

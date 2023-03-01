@@ -3,7 +3,7 @@
 pragma solidity >=0.5.0;
 
 library PoolHelper {
-    bytes32 internal constant POOL_INIT_CODE_HASH = 0x747095011130d4ca9bc7ebebfafc18096954224493f433bfb2ba4817c7429e95;
+    bytes32 internal constant POOL_INIT_CODE_HASH = 0xa840d895647b478ec9f6508049bc0f6711c1e601576cdb57ade053202bd29913;
 
     function computeAddress(
         address factory,
