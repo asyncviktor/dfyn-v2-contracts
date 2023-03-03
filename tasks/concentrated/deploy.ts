@@ -170,25 +170,26 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
 task("deploymaincontracts").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
   const weth = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
-  // await hre.run("deployvault", { weth: weth });
-  // await hre.run("deploymasterdeployer", { weth: weth, protocolfee: "1000", limitorderfee: "100" });
-  // await hre.run("deploydydx", {});
-  // await hre.run("deployticks", {});
-  // await hre.run("deployswapexcecuter", {});
-  // await hre.run("deployvalidators", {});
-  // await hre.run("deploypooldeployer", {});
-  // await hre.run("deploypoolmanager", {});
-  // await hre.run("limitordermanager", {});
-  // await hre.run("deployfactory", {});
-  // await hre.run("deployrouter", {});
-  // await hre.run("deploytickmath", {});
-  // await hre.run("deployconcentratedpoolhelper", {});
-  // await hre.run("deploydydxmath", {});
-  // await hre.run("deploydfynmath", {});
-  // await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
-  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
-  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
-  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
+  await hre.run("deployvault", { weth: weth });
+  await hre.run("deploymasterdeployer", { weth: weth, protocolfee: "1000", limitorderfee: "100" });
+  await hre.run("deploydydx", {});
+  await hre.run("deployticks", {});
+  await hre.run("deploytickmath", {});
+  await hre.run("deployswapexcecuter", {});
+  await hre.run("deployfeehandler", {});
+  await hre.run("deployvalidators", {});
+  await hre.run("deploypooldeployer", {});
+  await hre.run("deploypoolmanager", {});
+  await hre.run("limitordermanager", {});
+  await hre.run("deployfactory", {});
+  await hre.run("deployrouter", {});
+  await hre.run("deployconcentratedpoolhelper", {});
+  await hre.run("deploydydxmath", {});
+  await hre.run("deploydfynmath", {});
+  await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
 
   console.log(deployedContracts[chainId]);
 });
@@ -288,11 +289,7 @@ subtask("deployswapexcecuter", "swapexcecuter").setAction(async (taskArgs, hre) 
   deployedContracts = require(fileName);
   const chainId = await hre.getChainId();
   console.log("---------------------Deploying Swap Executer-------------------------");
-  const swapExcecuterContract = await hre.ethers.getContractFactory("SwapExcecuter", {
-    libraries: {
-      Ticks: deployedContracts[chainId].ticks,
-    },
-  });
+  const swapExcecuterContract = await hre.ethers.getContractFactory("SwapExcecuter");
   const swapExcecuter = await swapExcecuterContract.deploy();
   await swapExcecuter.deployed();
   console.log("Swap Excecuter deployed at", swapExcecuter.address);
@@ -300,6 +297,26 @@ subtask("deployswapexcecuter", "swapexcecuter").setAction(async (taskArgs, hre) 
     deployedContracts[chainId].swapExcecuter = swapExcecuter.address;
   } else {
     deployedContracts[chainId] = { swapExcecuter: swapExcecuter.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
+subtask("deployfeehandler", "feehandler").setAction(async (taskArgs, hre) => {
+  deployedContracts = require(fileName);
+  const chainId = await hre.getChainId();
+  console.log("---------------------Deploying FeeHandler-------------------------");
+  const feeHandlerContract = await hre.ethers.getContractFactory("FeeHandler");
+  const feeHandler = await feeHandlerContract.deploy();
+  await feeHandler.deployed();
+  console.log("FeeHandler deployed at", feeHandler.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].feeHandler = feeHandler.address;
+  } else {
+    deployedContracts[chainId] = { feeHandler: feeHandler.address };
   }
   try {
     fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
@@ -338,6 +355,8 @@ subtask("deploypooldeployer", "pool deployer").setAction(async (taskArgs, hre) =
       Validators: deployedContracts[chainId].validators,
       DyDxMath: deployedContracts[chainId].dydx,
       Ticks: deployedContracts[chainId].ticks,
+      TickMath: deployedContracts[chainId].tickMath,
+      FeeHandler: deployedContracts[chainId].feeHandler,
     },
   });
   const poolDeployer = await ConcentratedPoolDeployerContract.deploy();

@@ -659,7 +659,8 @@ export async function CreateLimitOrderViaManager(params: {
     upperOld,
     limitOrdernative,
     amountIn,
-    zeroForOne
+    zeroForOne,
+    recipient
   );
   const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, limitOrdernative);
   const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
@@ -739,8 +740,8 @@ export async function CancelLimitOrderViaManager(params: {
   const tokens = await Promise.all([(await pool.getImmutables())._token0, (await pool.getImmutables())._token1]);
   const oldUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapCancel);
   const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
-  await Dfyn.Instance.limitOrderManager.cancelLimitOrder(tokenId, unwrapCancel);
   const limitOrderData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
+  await Dfyn.Instance.limitOrderManager.cancelLimitOrder(tokenId, unwrapCancel);
   const zeroForOne = limitOrderData.zeroForOne;
   const refundAmount = limitOrderData.amountIn;
   const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapCancel);
