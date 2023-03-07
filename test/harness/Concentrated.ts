@@ -705,9 +705,13 @@ export async function ClaimLimitOrderViaManager(params: {
   const oldUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
   const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
   const token0rebate = await pool.token0Rebate();
+  console.log(token0rebate.toString())
+  console.log(amountToClaim.toString())
   const token1rebate = await pool.token1Rebate();
   await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
   const limitOrderData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
+  const forwarderMeta = (await Dfyn.Instance.limitOrderManager.forwarderMeta(tokenId)).forwarderRebateAmount;
+  console.log(forwarderMeta.toString())
   const zeroForOne = limitOrderData.zeroForOne;
   const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
   const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);

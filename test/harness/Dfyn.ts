@@ -251,7 +251,7 @@ export class Dfyn {
       this.accounts[1].address,
       this.vault.address,
       // randBetween(1, 9999)
-      10
+      1000
     )) as MasterDeployer;
     this.masterDeployer.setDfynFee(5, false);
     this.concentratedPoolDeployer = (await ConcentratedPoolDeployer.deploy()) as ConcentratedPoolDeployer;

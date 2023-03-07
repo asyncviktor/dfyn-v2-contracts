@@ -34,7 +34,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     address internal immutable wETH;
     uint256 public limitOrderId;
     uint24 internal constant MAX_FEE = 100000;
-    // uint24 internal MIN_PROTOCOL_FEE = 200;
+    uint24 internal MIN_PROTOCOL_FEE = 200;
 
     mapping(uint256 => LimitOrder) public limitOrders;
     mapping(uint256 => ForwarderMeta) public forwarderMeta;
@@ -159,8 +159,8 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         rebateData.chargeAmount = (FullMath.mulDivRoundingUp(amountOut, limitCharge, 1e6)).toUint128();
         if (forwarder[caller].isWhitelisted) {
             rebateData.forwarderRebate = (FullMath.mulDivRoundingUp(amountOut, forwarder[caller].fee, 1e6)).toUint128();
-            if ((forwarder[caller].fee + rebateRate + 200) > limitOrderFee) {
-                rebateRate = limitOrderFee - forwarder[caller].fee - 200;
+            if ((forwarder[caller].fee + rebateRate + MIN_PROTOCOL_FEE) > limitOrderFee) {
+                rebateRate = limitOrderFee - forwarder[caller].fee - MIN_PROTOCOL_FEE;
             }
         }
         rebateData.rebateAmount = (FullMath.mulDivRoundingUp(amountOut, rebateRate, 1e6)).toUint128();
