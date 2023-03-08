@@ -280,7 +280,7 @@ describe("Limit Order", function () {
     //     await ClaimLimitOrderViaManager(claimParams);
     //   }
     // });
-    it.only("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne-False", async () => {
+    it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne-False", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const priceAndTick = await pool.getPriceAndNearestTicks();
@@ -334,31 +334,33 @@ describe("Limit Order", function () {
         let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
         let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
         let tickdata = await pool.ticks(lowerOld);
-        // await dfyn.limitOrderManager.authorizeForwarder(dfyn.accounts[1].address, "500", true);
-        
+        await dfyn.limitOrderManager.authorizeForwarder(dfyn.accounts[1].address, "500", true);
+
         const token = await dfyn.limitOrderManager.limitOrderToken();
         const LimitOrderToken = await ethers.getContractFactory("LimitOrderToken");
         await dfyn.limitOrderManager.setLimitOrderCharge("300", pool.address, true);
         await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
-        
+
         console.log((await pool.limitOrderFee()).toString());
         console.log((await pool.rebateRate()).toString());
         console.log((await pool.limitOrderCharge()).toString());
         console.log(dfyn.accounts[1].address);
         //   Add Limit Order Liquidity
-        await dfyn.limitOrderManager.connect(dfyn.accounts[1]).createLimitOrder(
-          pool.address,
-          ValidTick,
-          lowerOld,
-          upperOld,
-          limitOrdernative,
-          amountIn,
-          zeroForOne,
-          defaultAddress
-        );
-        
+        await dfyn.limitOrderManager
+          .connect(dfyn.accounts[1])
+          .createLimitOrder(
+            pool.address,
+            ValidTick,
+            lowerOld,
+            upperOld,
+            limitOrdernative,
+            amountIn,
+            zeroForOne,
+            defaultAddress
+          );
+
         const tokenId = await dfyn.limitOrderManager.limitOrderId();
-        console.log(await (LimitOrderToken.attach(token)).ownerOf(tokenId));
+        console.log(await LimitOrderToken.attach(token).ownerOf(tokenId));
         const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
         let currentPrice = (await pool.getPriceAndNearestTicks())._price;
         let nearestTick = await pool.nearestTick();
@@ -454,17 +456,32 @@ describe("Limit Order", function () {
         let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
         let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
         let tickdata = await pool.ticks(lowerOld);
+
+        await dfyn.limitOrderManager.authorizeForwarder(dfyn.accounts[1].address, "400", true);
+
+        const token = await dfyn.limitOrderManager.limitOrderToken();
+        const LimitOrderToken = await ethers.getContractFactory("LimitOrderToken");
+        await dfyn.limitOrderManager.setLimitOrderCharge("400", pool.address, true);
+        await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
+
+        console.log((await pool.limitOrderFee()).toString());
+        console.log((await pool.rebateRate()).toString());
+        console.log((await pool.limitOrderCharge()).toString());
+        console.log("forwarder", dfyn.accounts[1].address);
+
         //Add Limit Order Liquidity
-        await dfyn.limitOrderManager.createLimitOrder(
-          pool.address,
-          ValidTick,
-          lowerOld,
-          upperOld,
-          limitOrdernative,
-          amountIn,
-          zeroForOne,
-          defaultAddress
-        );
+        await dfyn.limitOrderManager
+          .connect(dfyn.accounts[1])
+          .createLimitOrder(
+            pool.address,
+            ValidTick,
+            lowerOld,
+            upperOld,
+            limitOrdernative,
+            amountIn,
+            zeroForOne,
+            defaultAddress
+          );
         const tokenId = await dfyn.limitOrderManager.limitOrderId();
         const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
 
