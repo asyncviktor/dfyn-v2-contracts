@@ -704,32 +704,31 @@ export async function ClaimLimitOrderViaManager(params: {
   const tokens = await Promise.all([(await pool.getImmutables())._token0, (await pool.getImmutables())._token1]);
   const oldUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
   const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
-  const token0rebate = await pool.token0Rebate();
-  console.log(token0rebate.toString())
-  console.log(amountToClaim.toString())
-  const token1rebate = await pool.token1Rebate();
+  const limitOrderPositionData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
+  const rebate = amountToClaim.mul(limitOrderPositionData.rebateAmount).div(limitOrderPositionData.amountOut);
+  const chargeAmount = amountToClaim.mul(limitOrderPositionData.chargeAmount).div(limitOrderPositionData.amountOut);
   await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
   const limitOrderData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
   const forwarderMeta = (await Dfyn.Instance.limitOrderManager.forwarderMeta(tokenId)).forwarderRebateAmount;
-  console.log(forwarderMeta.toString())
+  console.log(forwarderMeta.toString());
   const zeroForOne = limitOrderData.zeroForOne;
   const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
   const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
 
   expect(newUserBalances[0]).to.be.eq(
-    oldUserBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.add(token0rebate)),
+    oldUserBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.add(rebate).sub(chargeAmount)),
     "Claimable:Wrong Token0 User Balance"
   );
   expect(newUserBalances[1]).to.be.eq(
-    oldUserBalances[1].add(zeroForOne ? amountToClaim.add(token1rebate) : BigNumber.from(0)),
+    oldUserBalances[1].add(zeroForOne ? amountToClaim.add(rebate).sub(chargeAmount) : BigNumber.from(0)),
     "Claimable:Wrong Token1 User Balance"
   );
   expect(newPoolBalances[0]).to.be.eq(
-    oldPoolBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.mul(-1).sub(token0rebate)),
+    oldPoolBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.add(rebate).sub(chargeAmount).mul(-1)),
     "Claimable:Wrong Token0 Pool Balance"
   );
   expect(newPoolBalances[1]).to.be.eq(
-    oldPoolBalances[1].add(zeroForOne ? amountToClaim.mul(-1).sub(token1rebate) : BigNumber.from(0)),
+    oldPoolBalances[1].add(zeroForOne ? amountToClaim.add(rebate).sub(chargeAmount).mul(-1) : BigNumber.from(0)),
     "Claimable:Wrong Token1 Pool Balance"
   );
 }
