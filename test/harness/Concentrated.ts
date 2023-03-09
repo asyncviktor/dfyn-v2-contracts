@@ -707,19 +707,27 @@ export async function ClaimLimitOrderViaManager(params: {
   const oldForwarderBalances = await Dfyn.Instance.getTokenBalance(tokens, forwarder, true);
   const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
   const limitOrderPositionData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
+  console.log("amttoclaim", amountToClaim.toString());
   const rebate = amountToClaim.mul(limitOrderPositionData.rebateAmount).div(limitOrderPositionData.amountOut);
   const chargeAmount = amountToClaim.mul(limitOrderPositionData.chargeAmount).div(limitOrderPositionData.amountOut);
-  await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
+  console.log("claiming ----");
+  let tx = await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
+  const result = await tx.wait();
+  const event = result.events?.filter((x) => {
+    return x.event == "ClaimLimitOrder";
+  }) as any;
+  console.log(event?.args);
+  console.log("----");
   const limitOrderData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
   const forwarderAmt = amountToClaim
     .mul((await Dfyn.Instance.limitOrderManager.forwarderMeta(tokenId)).forwarderRebateAmount)
     .div(limitOrderPositionData.amountOut);
-  console.log(forwarderAmt.toString());
-  console.log("forwr", forwarder);
-  console.log(oldForwarderBalances[0].toString());
-  console.log(oldForwarderBalances[1].toString());
+  // console.log(forwarderAmt.toString());
+  // console.log("forwr", forwarder);
+  // console.log(oldForwarderBalances[0].toString());
+  // console.log(oldForwarderBalances[1].toString());
 
-  console.log("unwrapclaim", unwrapClaim);
+  // console.log("unwrapclaim", unwrapClaim);
 
   const zeroForOne = limitOrderData.zeroForOne;
   const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
@@ -732,6 +740,11 @@ export async function ClaimLimitOrderViaManager(params: {
     oldUserBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.add(rebate).sub(chargeAmount)),
     "Claimable:Wrong Token0 User Balance"
   );
+  console.log(newUserBalances[1].toString());
+  console.log(oldUserBalances[1].toString());
+  console.log(rebate.toString());
+  console.log(chargeAmount.toString());
+  console.log(amountToClaim.add(rebate).sub(chargeAmount).toString());
   expect(newUserBalances[1]).to.be.eq(
     oldUserBalances[1].add(zeroForOne ? amountToClaim.add(rebate).sub(chargeAmount) : BigNumber.from(0)),
     "Claimable:Wrong Token1 User Balance"
@@ -751,11 +764,11 @@ export async function ClaimLimitOrderViaManager(params: {
   if (!forwarderAmt.eq(0)) {
     expect(newForwarderBalances[0]).to.be.eq(
       oldForwarderBalances[0].add(zeroForOne ? BigNumber.from(0) : forwarderAmt),
-      "Claimable:Wrong Token0 User Balance"
+      "Claimable:Wrong Token0 Forwarder Balance"
     );
     expect(newForwarderBalances[1]).to.be.eq(
       oldForwarderBalances[1].add(zeroForOne ? forwarderAmt : BigNumber.from(0)),
-      "Claimable:Wrong Token0 User Balance"
+      "Claimable:Wrong Token1 Forwarder Balance"
     );
   }
 }

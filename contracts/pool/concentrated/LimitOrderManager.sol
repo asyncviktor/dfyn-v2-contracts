@@ -11,6 +11,8 @@ import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
+import "hardhat/console.sol";
+
 contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /**
      * Error Codes
@@ -220,6 +222,9 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
                 : 0;
         }
         require(amount > 0, "cant claim zero");
+        console.log("amoount", amount);
+        console.log("totalclaim", totalClaimableAmount);
+        console.log("amoountOUT", limitOrder.amountOut);
         uint128 fee = (FullMath.mulDiv(amount, limitOrder.chargeAmount, limitOrder.amountOut)).toUint128();
         uint128 rebate = (FullMath.mulDiv(amount, limitOrder.rebateAmount, limitOrder.amountOut)).toUint128();
 
@@ -227,6 +232,8 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         limitOrder.chargeAmount -= fee;
         limitOrder.rebateAmount -= rebate;
+        console.log(fee);
+        console.log(rebate);
         forwarderData.forwarderRebateAmount -= forwarderRebate;
 
         limitOrder.pool.claimLimitOrder(amount, limitOrder.tick, limitOrder.zeroForOne, fee, rebate + forwarderRebate);

@@ -120,17 +120,27 @@ describe("Limit Order", function () {
         let lowerOld = findUpperAndLower(validTicks, ValidTick).lower;
         let upperOld = findUpperAndLower(validTicks, ValidTick).upper;
         let tickdata = await pool.ticks(lowerOld);
+
+        await dfyn.limitOrderManager.authorizeForwarder(dfyn.accounts[1].address, "500", true);
+
+        const token = await dfyn.limitOrderManager.limitOrderToken();
+        const LimitOrderToken = await ethers.getContractFactory("LimitOrderToken");
+        await dfyn.limitOrderManager.setLimitOrderCharge("300", pool.address, true);
+        await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
+
         //Add Limit Order Liquidity
-        await dfyn.limitOrderManager.createLimitOrder(
-          pool.address,
-          ValidTick,
-          lowerOld,
-          upperOld,
-          limitOrdernative,
-          amountIn,
-          zeroForOne,
-          defaultAddress
-        );
+        await dfyn.limitOrderManager
+          .connect(dfyn.accounts[1])
+          .createLimitOrder(
+            pool.address,
+            ValidTick,
+            lowerOld,
+            upperOld,
+            limitOrdernative,
+            amountIn,
+            zeroForOne,
+            defaultAddress
+          );
         const tokenId = await dfyn.limitOrderManager.limitOrderId();
         const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
         const currentPrice = (await pool.getPriceAndNearestTicks())._price;
