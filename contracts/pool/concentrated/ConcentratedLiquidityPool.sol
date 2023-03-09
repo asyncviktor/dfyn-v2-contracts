@@ -395,7 +395,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 cache.currentPrice = uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross));
                 swapLocal.cross = true;
             }
-            cache.nearestPriceCached = cache.currentPrice;
+            if (!swapLocal.cross && cache.currentPrice == swapLocal.nextTickPrice && !zeroForOne) cache.nearestPriceCached = cache.currentPrice - 1;
+            else cache.nearestPriceCached = cache.currentPrice;
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
             if (swapLocal.cross) {
                 {
