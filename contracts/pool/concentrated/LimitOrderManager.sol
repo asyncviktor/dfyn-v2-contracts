@@ -102,7 +102,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         require(masterDeployer.pools(address(pool)), "INVALID_POOL");
         require(amountIn != 0, "Amount:Zero");
         cachedPool = address(pool);
-        cachedMsgSender = recepient;
+        cachedMsgSender = msg.sender;
         (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks();
         uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick);
         IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick);
@@ -209,8 +209,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         require(limitOrder.status != LimitOrderStatus.closed, "Limit Order: Inactive");
 
-        uint256 totalClaimableAmount = ((limitOrder.amountOut + limitOrder.rebateAmount) - limitOrder.chargeAmount) -
-            limitOrder.claimedAmount;
+        //  uint256 totalClaimableAmount = ((limitOrder.amountOut + limitOrder.rebateAmount) - limitOrder.chargeAmount) -
+        //             limitOrder.claimedAmount;
+
+        uint256 totalClaimableAmount = ((limitOrder.amountOut)) - limitOrder.claimedAmount;
         uint256 amount;
         if (limitOrder.zeroForOne) {
             amount = limitTick.token1ClaimableGrowth > limitOrder.claimableGrowth1
@@ -222,9 +224,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
                 : 0;
         }
         require(amount > 0, "cant claim zero");
-        console.log("amoount", amount);
-        console.log("totalclaim", totalClaimableAmount);
-        console.log("amoountOUT", limitOrder.amountOut);
+
         uint128 fee = (FullMath.mulDiv(amount, limitOrder.chargeAmount, limitOrder.amountOut)).toUint128();
         uint128 rebate = (FullMath.mulDiv(amount, limitOrder.rebateAmount, limitOrder.amountOut)).toUint128();
 
@@ -232,8 +232,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         limitOrder.chargeAmount -= fee;
         limitOrder.rebateAmount -= rebate;
-        console.log(fee);
-        console.log(rebate);
         forwarderData.forwarderRebateAmount -= forwarderRebate;
 
         limitOrder.pool.claimLimitOrder(amount, limitOrder.tick, limitOrder.zeroForOne, fee, rebate + forwarderRebate);

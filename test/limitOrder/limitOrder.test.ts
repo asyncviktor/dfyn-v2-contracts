@@ -61,7 +61,7 @@ describe("Limit Order", function () {
     it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
-        console.log((await pool.limitOrderFee()).toString());
+        // console.log((await pool.limitOrderFee()).toString());
         await dfyn.limitOrderManager.setLimitOrderCharge(5, pool.address, true);
         const priceAndTick = await pool.getPriceAndNearestTicks();
         helper.insert(priceAndTick._nearestTick);
@@ -127,7 +127,25 @@ describe("Limit Order", function () {
         const LimitOrderToken = await ethers.getContractFactory("LimitOrderToken");
         await dfyn.limitOrderManager.setLimitOrderCharge("300", pool.address, true);
         await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
+        const forwarder = dfyn.accounts[1];
+        const managerAddress = await Dfyn.Instance.limitOrderManager.address;
 
+        const tokens = await pool.getAssets();
+
+        const lmtoken = zeroForOne ? tokens[0] : tokens[1];
+
+        await Dfyn.Instance.vault.transfer(lmtoken, dfyn.accounts[0].address, dfyn.accounts[1].address, amountIn);
+
+        await Dfyn.Instance.vault
+          .connect(forwarder)
+          .setMasterContractApproval(
+            forwarder.address,
+            managerAddress,
+            true,
+            "0",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          );
         //Add Limit Order Liquidity
         await dfyn.limitOrderManager
           .connect(dfyn.accounts[1])
@@ -355,6 +373,26 @@ describe("Limit Order", function () {
         console.log((await pool.rebateRate()).toString());
         console.log((await pool.limitOrderCharge()).toString());
         console.log(dfyn.accounts[1].address);
+
+        const forwarder = dfyn.accounts[1];
+        const managerAddress = await Dfyn.Instance.limitOrderManager.address;
+
+        const tokens = await pool.getAssets();
+
+        const lmtoken = zeroForOne ? tokens[0] : tokens[1];
+
+        await Dfyn.Instance.vault.transfer(lmtoken, dfyn.accounts[0].address, dfyn.accounts[1].address, amountIn);
+
+        await Dfyn.Instance.vault
+          .connect(forwarder)
+          .setMasterContractApproval(
+            forwarder.address,
+            managerAddress,
+            true,
+            "0",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          );
         //   Add Limit Order Liquidity
         await dfyn.limitOrderManager
           .connect(dfyn.accounts[1])
@@ -478,6 +516,26 @@ describe("Limit Order", function () {
         console.log((await pool.rebateRate()).toString());
         console.log((await pool.limitOrderCharge()).toString());
         console.log("forwarder", dfyn.accounts[1].address);
+
+        const forwarder = dfyn.accounts[1];
+        const managerAddress = await Dfyn.Instance.limitOrderManager.address;
+
+        const tokens = await pool.getAssets();
+
+        const lmtoken = zeroForOne ? tokens[0] : tokens[1];
+
+        await Dfyn.Instance.vault.transfer(lmtoken, dfyn.accounts[0].address, dfyn.accounts[1].address, amountIn);
+
+        await Dfyn.Instance.vault
+          .connect(forwarder)
+          .setMasterContractApproval(
+            forwarder.address,
+            managerAddress,
+            true,
+            "0",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          );
 
         //Add Limit Order Liquidity
         await dfyn.limitOrderManager
