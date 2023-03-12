@@ -160,7 +160,9 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint256 limitOrderFee = pool.limitOrderFee();
         rebateData.chargeAmount = (FullMath.mulDivRoundingUp(amountOut, limitCharge, 1e6)).toUint128();
         if (forwarder[caller].isWhitelisted) {
-            rebateData.forwarderRebate = (FullMath.mulDivRoundingUp(amountOut, forwarder[caller].fee, 1e6)).toUint128();
+            if (limitOrderFee > forwarder[caller].fee) {
+                rebateData.forwarderRebate = (FullMath.mulDivRoundingUp(amountOut, forwarder[caller].fee, 1e6)).toUint128();
+            }
             if ((forwarder[caller].fee + rebateRate + MIN_PROTOCOL_FEE) > limitOrderFee) {
                 rebateRate = limitOrderFee - forwarder[caller].fee - MIN_PROTOCOL_FEE;
             }
