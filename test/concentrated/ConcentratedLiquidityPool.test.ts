@@ -24,7 +24,7 @@ describe("Concentrated Liquidity Product Pool", function () {
   let defaultAddress: string;
   const helper = new LinkedListHelper(-887272);
   const step = 10800; // 2^5 * 3^2 * 5^2 (nicely divisible number)
-
+  const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
   before(async () => {
     _snapshotId = await ethers.provider.send("evm_snapshot", []);
     dfyn = await Dfyn.Instance.init();
@@ -132,6 +132,56 @@ describe("Concentrated Liquidity Product Pool", function () {
         };
 
         await addLiquidityViaManager(addLiquidityParams);
+      }
+    });
+    it("should add liquidity and rescue from vault", async () => {
+      for (const pool of dfyn.concentratedPools) {
+        helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
+
+        const tickSpacing = (await pool.getImmutables())._tickSpacing;
+        const tickAtPrice = await getTickAtCurrentPrice(pool);
+        const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
+        const nearestEvenValidTick =
+          (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick + tickSpacing;
+
+        let lower = nearestEvenValidTick - step;
+        let upper = nearestEvenValidTick + step + tickSpacing;
+
+        let addLiquidityParams = {
+          pool: pool,
+          amount0Desired: getBigNumber(1000),
+          amount1Desired: getBigNumber(1000),
+          native: false,
+          lowerOld: helper.insert(lower),
+          lower,
+          upperOld: helper.insert(upper),
+          upper,
+          positionOwner: dfyn.concentratedPoolManager.address,
+          recipient: defaultAddress,
+        };
+
+        await addLiquidityViaManager(addLiquidityParams);
+        expect(await dfyn.vault.rescuer()).to.be.eq(defaultAddress);
+        const balBeforeRescue = await Dfyn.Instance.getTokenBalance(
+          [dfyn.tokens[0].address, dfyn.tokens[1].address],
+          defaultAddress,
+          true
+        );
+        const amt = 1000;
+        await dfyn.vault.rescue(Dfyn.Instance.tokens[0].address, pool.address, defaultAddress, amt, 0);
+        const balAfterRescue = await Dfyn.Instance.getTokenBalance(
+          [dfyn.tokens[0].address, dfyn.tokens[1].address],
+          defaultAddress,
+          true
+        );
+        expect(balAfterRescue[0].sub(balBeforeRescue[0])).to.be.eq(1000);
+        await dfyn.vault.revokeRescuer();
+        expect(await dfyn.vault.rescuer()).to.be.eq(ZERO_ADDRESS);
+        await expect(
+          dfyn.vault.rescue(Dfyn.Instance.tokens[0].address, pool.address, defaultAddress, amt, 0)
+        ).to.be.revertedWith("Rescue:Not Rescuer");
       }
     });
 
