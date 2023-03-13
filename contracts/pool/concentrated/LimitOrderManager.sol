@@ -210,10 +210,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         IConcentratedLiquidityPoolStruct.LimitOrderTickData memory limitTick = limitOrder.pool.limitOrderTicks(limitOrder.tick);
 
         require(limitOrder.status != LimitOrderStatus.closed, "Limit Order: Inactive");
-
-        //  uint256 totalClaimableAmount = ((limitOrder.amountOut + limitOrder.rebateAmount) - limitOrder.chargeAmount) -
-        //             limitOrder.claimedAmount;
-
         uint256 totalClaimableAmount = ((limitOrder.amountOut)) - limitOrder.claimedAmount;
         uint256 amount;
         if (limitOrder.zeroForOne) {
@@ -328,6 +324,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint24 _fee,
         bool _authorize
     ) external onlyOwner {
+        require(_fee < MAX_FEE, "MFL");
         forwarder[_forwarder] = ForwarderData({isWhitelisted: _authorize, fee: _fee});
     }
 
