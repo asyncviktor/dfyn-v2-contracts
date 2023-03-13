@@ -237,7 +237,7 @@ export class Dfyn {
   }
 
   private async deployVault(Vault: ContractFactory) {
-    this.vault = (await Vault.deploy(this.tokens[0].address)) as Vault;
+    this.vault = (await Vault.deploy(this.tokens[0].address, this.accounts[0].address)) as Vault;
   }
 
   private async deployDfynPeriphery(

@@ -42,8 +42,7 @@ contract Vault is BoringBatchable, MasterContractManager {
     event LogStrategyLoss(IERC20 indexed token, uint256 amount);
 
     IERC20 private immutable wethToken;
-    address private immutable rescuer;
-    bool public revokeRescue;
+    address public rescuer;
 
     // *************** //
     // *** STRUCTS *** //
@@ -107,17 +106,12 @@ contract Vault is BoringBatchable, MasterContractManager {
     }
 
     modifier onlyRescuer() {
-        _onlyRescuer();
+        require(msg.sender == rescuer, "Rescue:Not Rescuer");
         _;
     }
 
-    function _onlyRescuer() internal view {
-        require(msg.sender == rescuer, "Rescue:Not Rescuer");
-        require(!revokeRescue, "Rescue:Revoked");
-    }
-
     function revokeRescuer() external onlyRescuer {
-        revokeRescue = true;
+        rescuer = address(0);
     }
 
     // ************************** //
