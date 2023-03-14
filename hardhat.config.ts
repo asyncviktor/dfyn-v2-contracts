@@ -165,7 +165,7 @@ const config: HardhatUserConfig = {
     },
     polygon: {
       url: `https://polygon-rpc.com/`,
-      accounts: [PVT_KEY],
+      accounts,
       chainId: 137,
       live: true,
       gasPrice: 300000000000,

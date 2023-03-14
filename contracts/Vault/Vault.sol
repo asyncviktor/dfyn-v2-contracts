@@ -29,6 +29,7 @@ contract Vault is BoringBatchable, MasterContractManager {
     event LogDeposit(IERC20 indexed token, address indexed from, address indexed to, uint256 amount, uint256 share);
     event WhitelistFee(address indexed whitelistAddress, bool approved);
     event LogWithdraw(IERC20 indexed token, address indexed from, address indexed to, uint256 amount, uint256 share);
+    event Rescue(IERC20 indexed token, address indexed from, address indexed to, uint256 amount, uint256 share);
     event LogTransfer(IERC20 indexed token, address indexed from, address indexed to, uint256 share);
     event LogFlashLoan(address indexed borrower, IERC20 indexed token, uint256 amount, uint256 feeAmount, address indexed receiver);
 
@@ -41,6 +42,7 @@ contract Vault is BoringBatchable, MasterContractManager {
     event LogStrategyLoss(IERC20 indexed token, uint256 amount);
 
     IERC20 private immutable wethToken;
+    address public rescuer;
 
     // *************** //
     // *** STRUCTS *** //
@@ -78,8 +80,9 @@ contract Vault is BoringBatchable, MasterContractManager {
     // *** CONSTRUCTOR *** //
     // ******************* //
 
-    constructor(IERC20 wethToken_) {
+    constructor(IERC20 wethToken_, address _rescuer) {
         wethToken = wethToken_;
+        rescuer = _rescuer;
     }
 
     // ***************** //
@@ -100,6 +103,15 @@ contract Vault is BoringBatchable, MasterContractManager {
             require(masterContractApproved[masterContract][from], "Transfer not approved");
         }
         _;
+    }
+
+    modifier onlyRescuer() {
+        require(msg.sender == rescuer, "Rescue:Not Rescuer");
+        _;
+    }
+
+    function revokeRescuer() external onlyRescuer {
+        rescuer = address(0);
     }
 
     // ************************** //
@@ -274,8 +286,51 @@ contract Vault is BoringBatchable, MasterContractManager {
         // Effects
         balanceOf[token][from] = balanceOf[token][from].sub(share);
         balanceOf[token][to] = balanceOf[token][to].add(share);
-
         emit LogTransfer(token, from, to, share);
+    }
+
+    function rescue(
+        IERC20 token_,
+        address from,
+        address to,
+        uint256 amount,
+        uint256 share
+    ) external onlyRescuer returns (uint256 amountOut, uint256 shareOut) {
+        require(to != address(0), "to address not set"); // To avoid a bad UI from burning funds
+
+        // Effects
+        IERC20 token = token_ == USE_ETHEREUM ? wethToken : token_;
+        Rebase memory total = totals[token];
+        if (share == 0) {
+            // value of the share paid could be lower than the amount paid due to rounding, in that case, add a share (Always round up)
+            share = total.toBase(amount, true);
+        } else {
+            // amount may be lower than the value of share due to rounding, that's ok
+            amount = total.toElastic(share, false);
+        }
+
+        balanceOf[token][from] = balanceOf[token][from].sub(share);
+        total.elastic = total.elastic.sub(amount.to128());
+        total.base = total.base.sub(share.to128());
+        // There have to be at least 1000 shares left to prevent reseting the share/amount ratio (unless it's fully emptied)
+        require(total.base >= MINIMUM_SHARE_BALANCE || total.base == 0, "cannot be empty");
+        totals[token] = total;
+
+        // Interactions
+        if (token_ == USE_ETHEREUM) {
+            // X2, X3: A revert or big gas usage in the WETH contract could block withdrawals, but WETH9 is fine.
+            IWETH(address(wethToken)).withdraw(amount);
+            // X2, X3: A revert or big gas usage could block, however, the to address is under control of the caller.
+            (bool success, ) = to.call{value: amount}("");
+            require(success, "ETH transfer failed");
+        } else {
+            // X2, X3: A malicious token could block withdrawal of just THAT token.
+            //         masterContracts may want to take care not to rely on withdraw always succeeding.
+            token.safeTransfer(to, amount);
+        }
+        emit Rescue(token, from, to, amount, share);
+        amountOut = amount;
+        shareOut = share;
     }
 
     /// @notice Transfer shares from a user account to multiple other ones.

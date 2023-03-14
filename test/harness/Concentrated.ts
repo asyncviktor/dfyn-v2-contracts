@@ -707,23 +707,50 @@ export async function ClaimLimitOrderViaManager(params: {
   const oldForwarderBalances = await Dfyn.Instance.getTokenBalance(tokens, forwarder, true);
   const oldPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
   const limitOrderPositionData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
+
+  // uint256 totalClaimableAmount = ((limitOrder.amountOut + limitOrder.rebateAmount) - limitOrder.chargeAmount) -
+  //           limitOrder.claimedAmount;
+  //       uint256 amount;
+  //       if (limitOrder.zeroForOne) {
+  //           amount = limitTick.token1ClaimableGrowth > limitOrder.claimableGrowth1
+  //               ? (limitTick.token1Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token1Claimable)
+  //               : 0;
+  //       } else {
+  //           amount = limitTick.token0ClaimableGrowth > limitOrder.claimableGrowth0
+  //               ? (limitTick.token0Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token0Claimable)
+  //               : 0;
+  //       }
+
   const rebate = amountToClaim.mul(limitOrderPositionData.rebateAmount).div(limitOrderPositionData.amountOut);
   const chargeAmount = amountToClaim.mul(limitOrderPositionData.chargeAmount).div(limitOrderPositionData.amountOut);
-  await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
+
+  let tx = await Dfyn.Instance.limitOrderManager.claimLimitOrder(tokenId, unwrapClaim);
+  const result = await tx.wait();
+  const event = result.events?.filter((x) => {
+    return x.event == "ClaimLimitOrder";
+  }) as any;
+
   const limitOrderData = await Dfyn.Instance.limitOrderManager.limitOrders(tokenId);
   const forwarderAmt = amountToClaim
     .mul((await Dfyn.Instance.limitOrderManager.forwarderMeta(tokenId)).forwarderRebateAmount)
     .div(limitOrderPositionData.amountOut);
 
+
   const zeroForOne = limitOrderData.zeroForOne;
   const newUserBalances = await Dfyn.Instance.getTokenBalance(tokens, recipient, unwrapClaim);
   const newForwarderBalances = await Dfyn.Instance.getTokenBalance(tokens, forwarder, true);
+
   const newPoolBalances = await Dfyn.Instance.getTokenBalance(tokens, pool.address, false);
 
   expect(newUserBalances[0]).to.be.eq(
     oldUserBalances[0].add(zeroForOne ? BigNumber.from(0) : amountToClaim.add(rebate).sub(chargeAmount)),
     "Claimable:Wrong Token0 User Balance"
   );
+  // console.log(newUserBalances[1].toString());
+  // console.log(oldUserBalances[1].toString());
+  // console.log(rebate.toString());
+  // console.log(chargeAmount.toString());
+  // console.log(amountToClaim.add(rebate).sub(chargeAmount).toString());
   expect(newUserBalances[1]).to.be.eq(
     oldUserBalances[1].add(zeroForOne ? amountToClaim.add(rebate).sub(chargeAmount) : BigNumber.from(0)),
     "Claimable:Wrong Token1 User Balance"

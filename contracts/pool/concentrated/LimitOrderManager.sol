@@ -11,6 +11,8 @@ import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
+import "hardhat/console.sol";
+
 contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /**
      * Error Codes
@@ -100,7 +102,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         require(masterDeployer.pools(address(pool)), "INVALID_POOL");
         require(amountIn != 0, "Amount:Zero");
         cachedPool = address(pool);
-        cachedMsgSender = recepient;
+        cachedMsgSender = msg.sender;
         (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks();
         uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick);
         IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick);
@@ -158,7 +160,9 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint256 limitOrderFee = pool.limitOrderFee();
         rebateData.chargeAmount = (FullMath.mulDivRoundingUp(amountOut, limitCharge, 1e6)).toUint128();
         if (forwarder[caller].isWhitelisted) {
-            rebateData.forwarderRebate = (FullMath.mulDivRoundingUp(amountOut, forwarder[caller].fee, 1e6)).toUint128();
+            if (limitOrderFee > forwarder[caller].fee) {
+                rebateData.forwarderRebate = (FullMath.mulDivRoundingUp(amountOut, forwarder[caller].fee, 1e6)).toUint128();
+            }
             if ((forwarder[caller].fee + rebateRate + MIN_PROTOCOL_FEE) > limitOrderFee) {
                 rebateRate = limitOrderFee - forwarder[caller].fee - MIN_PROTOCOL_FEE;
             }
@@ -206,9 +210,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         IConcentratedLiquidityPoolStruct.LimitOrderTickData memory limitTick = limitOrder.pool.limitOrderTicks(limitOrder.tick);
 
         require(limitOrder.status != LimitOrderStatus.closed, "Limit Order: Inactive");
-
-        uint256 totalClaimableAmount = ((limitOrder.amountOut + limitOrder.rebateAmount) - limitOrder.chargeAmount) -
-            limitOrder.claimedAmount;
+        uint256 totalClaimableAmount = ((limitOrder.amountOut)) - limitOrder.claimedAmount;
         uint256 amount;
         if (limitOrder.zeroForOne) {
             amount = limitTick.token1ClaimableGrowth > limitOrder.claimableGrowth1
@@ -220,6 +222,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
                 : 0;
         }
         require(amount > 0, "cant claim zero");
+
         uint128 fee = (FullMath.mulDiv(amount, limitOrder.chargeAmount, limitOrder.amountOut)).toUint128();
         uint128 rebate = (FullMath.mulDiv(amount, limitOrder.rebateAmount, limitOrder.amountOut)).toUint128();
 
@@ -321,6 +324,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint24 _fee,
         bool _authorize
     ) external onlyOwner {
+        require(_fee < MAX_FEE, "MFL");
         forwarder[_forwarder] = ForwarderData({isWhitelisted: _authorize, fee: _fee});
     }
 
