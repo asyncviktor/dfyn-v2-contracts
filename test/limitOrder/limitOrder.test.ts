@@ -369,6 +369,7 @@ describe("Limit Order", function () {
         await dfyn.limitOrderManager.setLimitOrderCharge("300", pool.address, true);
         await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
 
+
         console.log((await pool.limitOrderFee()).toString());
         console.log((await pool.rebateRate()).toString());
         console.log((await pool.limitOrderCharge()).toString());
@@ -393,6 +394,7 @@ describe("Limit Order", function () {
             "0x0000000000000000000000000000000000000000000000000000000000000000",
             "0x0000000000000000000000000000000000000000000000000000000000000000"
           );
+
         //   Add Limit Order Liquidity
         await dfyn.limitOrderManager
           .connect(dfyn.accounts[1])
@@ -408,7 +410,7 @@ describe("Limit Order", function () {
           );
 
         const tokenId = await dfyn.limitOrderManager.limitOrderId();
-        console.log(await LimitOrderToken.attach(token).ownerOf(tokenId));
+
         const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
         let currentPrice = (await pool.getPriceAndNearestTicks())._price;
         let nearestTick = await pool.nearestTick();
@@ -512,6 +514,7 @@ describe("Limit Order", function () {
         await dfyn.limitOrderManager.setLimitOrderCharge("400", pool.address, true);
         await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
 
+
         console.log((await pool.limitOrderFee()).toString());
         console.log((await pool.rebateRate()).toString());
         console.log((await pool.limitOrderCharge()).toString());
@@ -536,6 +539,7 @@ describe("Limit Order", function () {
             "0x0000000000000000000000000000000000000000000000000000000000000000",
             "0x0000000000000000000000000000000000000000000000000000000000000000"
           );
+
 
         //Add Limit Order Liquidity
         await dfyn.limitOrderManager
