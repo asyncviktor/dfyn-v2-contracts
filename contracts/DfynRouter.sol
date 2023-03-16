@@ -186,20 +186,6 @@ contract DfynRouter is IDfynRouter, SelfPermit, Multicall {
         }
     }
 
-    /// @notice Recover mistakenly sent tokens.
-    function sweep(
-        address token,
-        uint256 amount,
-        address recipient,
-        bool onVault
-    ) external payable {
-        if (onVault) {
-            vault.transfer(token, address(this), recipient, amount);
-        } else {
-            token == USE_NATIVE ? recipient.safeTransferETH(address(this).balance) : token.safeTransfer(recipient, amount);
-        }
-    }
-
     /// @notice Deposit from the user's wallet into Vault.
     /// @dev Amount is the native token amount. We let Vault do the conversion into shares.
     function _depositToVault(
