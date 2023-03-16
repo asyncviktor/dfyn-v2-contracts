@@ -395,7 +395,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 cache.currentPrice = uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross));
                 swapLocal.cross = true;
             }
-            if (!swapLocal.cross && cache.currentPrice == swapLocal.nextTickPrice && !zeroForOne) cache.nearestPriceCached = cache.currentPrice - 1;
+            if (!swapLocal.cross && cache.currentPrice == swapLocal.nextTickPrice && !zeroForOne)
+                cache.nearestPriceCached = cache.currentPrice - 1;
             else cache.nearestPriceCached = cache.currentPrice;
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
             if (swapLocal.cross) {
@@ -619,7 +620,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     /// @dev Updates `dfynFee` for Dfyn protocol Fee.
     function updateProtocolFee() external {
         (dfynFee, limitOrderFee) = IMasterDeployer(masterDeployer).protocolFee();
-        if (rebateRate > limitOrderFee) revert ExcessRebate();
+        if (rebateRate >= limitOrderFee) revert ExcessRebate();
     }
 
     function updateSwapFee(uint24 _swapFee) external onlyOwner {
