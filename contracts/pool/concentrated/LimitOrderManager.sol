@@ -6,12 +6,9 @@ import "./LimitOrderToken.sol";
 import "../../interfaces/IMasterDeployer.sol";
 import "../../interfaces/ILimitOrder.sol";
 import "../../abstract/Multicall.sol";
-
 import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
-
-import "hardhat/console.sol";
 
 contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /**

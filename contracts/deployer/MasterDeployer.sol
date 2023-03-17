@@ -25,7 +25,7 @@ contract MasterDeployer is Ownable {
     address public immutable vault;
 
     uint256 internal constant MAX_DFYN_FEE = 10000; // @dev 1%.
-    uint256 internal constant MAX_LIMIT_FEE = 1000; // @dev 0.1%.
+    uint256 internal constant MAX_LIMIT_FEE = 10000; // @dev 1%.
 
     mapping(address => bool) public pools;
     mapping(address => bool) public whitelistedFactories;

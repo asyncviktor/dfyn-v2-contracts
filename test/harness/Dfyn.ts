@@ -246,12 +246,12 @@ export class Dfyn {
     DfynRouter: ContractFactory
   ) {
     this.masterDeployer = (await Deployer.deploy(
-      10,
+      0,
       // 0,
       this.accounts[1].address,
       this.vault.address,
       // randBetween(1, 9999)
-      100
+      1000
     )) as MasterDeployer;
     this.masterDeployer.setDfynFee(5, false);
     this.concentratedPoolDeployer = (await ConcentratedPoolDeployer.deploy()) as ConcentratedPoolDeployer;

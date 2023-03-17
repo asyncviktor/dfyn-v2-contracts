@@ -170,38 +170,39 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
 task("deploymaincontracts").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
   const weth = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
-  await hre.run("deployvault", { weth: weth });
-  await hre.run("deploymasterdeployer", { weth: weth, protocolfee: "1000", limitorderfee: "100" });
-  await hre.run("deploydydx", {});
-  await hre.run("deployticks", {});
-  await hre.run("deploytickmath", {});
-  await hre.run("deployswapexcecuter", {});
-  await hre.run("deployfeehandler", {});
-  await hre.run("deployvalidators", {});
-  await hre.run("deploypooldeployer", {});
-  await hre.run("deploypoolmanager", {});
-  await hre.run("limitordermanager", {});
-  await hre.run("deployfactory", {});
-  await hre.run("deployrouter", {});
-  await hre.run("deployconcentratedpoolhelper", {});
-  await hre.run("deploydydxmath", {});
-  await hre.run("deploydfynmath", {});
-  await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
-  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
-  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
-  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
-
+  const controller = "0x3f18df1fd80Ed2D33170Ce16cf94c7E463f91111";
+  // await hre.run("deployvault", { weth: weth,rescuer:controller});
+  // await hre.run("deploymasterdeployer", { weth: weth, protocolfee: "0", limitorderfee: "1000",protocolfeeto:controller });
+  // await hre.run("deploydydx", {});
+  // await hre.run("deployticks", {});
+  // await hre.run("deploytickmath", {});
+  // await hre.run("deployswapexcecuter", {});
+  // await hre.run("deployfeehandler", {});
+  // await hre.run("deployvalidators", {});
+  // await hre.run("deploypooldeployer", {});
+  // await hre.run("deploypoolmanager", {});
+  // await hre.run("limitordermanager", {});
+  // await hre.run("deployfactory", {});
+  // await hre.run("deployrouter", {});
+  // await hre.run("deployconcentratedpoolhelper", {});
+  // await hre.run("deploydydxmath", {});
+  // await hre.run("deploydfynmath", {});
+  // await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
+  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
+  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
+  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
   console.log(deployedContracts[chainId]);
 });
 
 subtask("deployvault", "deployvault")
   .addParam("weth", "weth address")
+  .addParam("rescuer", "rescuer address")
   .setAction(async (taskArgs, hre) => {
     const chainId = await hre.getChainId();
     console.log(chainId);
     console.log("----------------------Deploying vault----------------------");
     const vaultContract = await hre.ethers.getContractFactory("Vault");
-    const vault = await vaultContract.deploy(taskArgs.weth);
+    const vault = await vaultContract.deploy(taskArgs.weth, taskArgs.rescuer);
     await vault.deployed();
     console.log("vault deployed at", vault.address);
     if (deployedContracts[chainId]) {
@@ -220,6 +221,7 @@ subtask("deploymasterdeployer", "deploymasterdeployer")
   .addParam("weth", "weth address")
   .addParam("protocolfee", "protocolFee")
   .addParam("limitorderfee", "limitorderfee")
+  .addParam("protocolfeeto", "protocolfeeto address")
   .setAction(async (taskArgs, hre) => {
     deployedContracts = require(fileName);
     const chainId = await hre.getChainId();
@@ -228,7 +230,7 @@ subtask("deploymasterdeployer", "deploymasterdeployer")
     const barFee = taskArgs.protocolfee;
     const limitOrderFee = taskArgs.limitorderfee;
     const vaultAdress = deployedContracts[chainId].vault;
-    const barFeeTo = "0xa354708467397E3479431bd2f056fdCeac12b00b";
+    const barFeeTo = taskArgs.protocolfeeto;
     const masterDeployer = await masterDeployerContract.deploy(barFee, barFeeTo, vaultAdress, limitOrderFee);
     await masterDeployer.deployed();
     console.log("MasterDeployer deployed at", masterDeployer.address);
@@ -570,6 +572,19 @@ subtask("vaultwhitelisting", "vault whitelisting")
     const vault = await vaultContract.attach(vaultAddress);
     await vault.whitelistMasterContract(contractAddress, true);
   });
+
+// subtask("setrebate", "set limitorder rebate")
+// .addParam("rate", "rebate rate")
+// .setAction(async (taskArgs, hre) => {
+//   const chainId = await hre.getChainId();
+
+//   const limitOrderManagerContract = await hre.ethers.getContractFactory("LimitOrderManager");
+//   const limitOrderManagerAddress = deployedContracts[chainId].limitOrderManager;
+//   const rate = taskArgs.rate;
+//   console.log("----------------------Setting Rebate Rate--------------------------");
+//   const limitOrderManager = await limitOrderManagerContract.attach(limitOrderManagerAddress);
+//   await limitOrderManager.setLimitOrderCharge(rate,);
+// });
 
 task("whitelistcontract", "vault whitelisting")
   .addParam("contractaddress", "contract address")

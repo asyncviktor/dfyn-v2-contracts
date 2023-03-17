@@ -14,8 +14,8 @@ contract ConcentratedLiquidityPoolFactory is Ownable, PoolDeployer {
      */
     address public deployer;
     address public limitOrderManager;
-    uint24 internal constant MIN_SWAP_FEE = 500;
-    uint24 internal constant TICK_SPACING = 30;
+    uint24 internal constant MIN_SWAP_FEE = 1500;
+    uint24 internal constant TICK_SPACING = 10;
 
     constructor(
         address _masterDeployer,
