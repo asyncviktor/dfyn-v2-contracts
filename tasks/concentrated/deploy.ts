@@ -469,7 +469,7 @@ subtask("deploytickmath", "tickmath").setAction(async (taskArgs, hre) => {
   deployedContracts = require(fileName);
   const chainId = await hre.getChainId();
   console.log("----------------------Deploying TickMath-------------------------------");
-  const tickMathContract = await hre.ethers.getContractFactory("TickMathMock");
+  const tickMathContract = await hre.ethers.getContractFactory("TickMath");
   const tickMath = await tickMathContract.deploy();
   await tickMath.deployed();
   console.log("tickMath deployed at ", tickMath.address);
@@ -615,9 +615,9 @@ task("getfees", "get fees")
 task("deploytoken").setAction(async function (taskArguments: TaskArguments, hre) {
   console.log("----------------------Deploying Weth:----------------------");
   const tokenContract = await hre.ethers.getContractFactory("ERC20Mock");
-  const tokenName = "LODU2";
-  const tokenSymbol = "LD2";
-  const totalSupply = getBigNumber("10000000");
+  const tokenName = "JOJO";
+  const tokenSymbol = "JJ";
+  const totalSupply = getBigNumber("1000000000");
   const token = await tokenContract.deploy(tokenName, tokenSymbol, totalSupply);
   await token.deployed();
   console.log("Deployed at", token.address);

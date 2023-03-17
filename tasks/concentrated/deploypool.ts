@@ -17,9 +17,9 @@ task("checkpool")
     // console.log("Finding Pool");
     const factoryContract = await hre.ethers.getContractFactory("ConcentratedLiquidityPoolFactory");
     const factory = await factoryContract.attach(factoryAddress);
-    const poolsCount = await factory.poolsCount(tokenA, tokenB);
+    // const poolsCount = await factory.poolsCount(tokenA, tokenB);
     // console.log("Pool count", poolsCount.toString());
-    const poolAddress = await factory.getPools(tokenA, tokenB, 0, poolsCount.toString());
+    const poolAddress = await factory.getPools(tokenA, tokenB);
     console.log("PoolAddress:", poolAddress);
   });
 
@@ -32,29 +32,35 @@ task("deploypool")
     let token0 = taskArguments.token0;
     let token1 = taskArguments.token1;
 
-    let tokenA;
-    let tokenB;
+    // let tokenA;
+    // let tokenB;
 
-    if (token0 < token1) {
-      tokenA = token0;
-      tokenB = token1;
-    } else {
-      tokenA = token1;
-      tokenB = token0;
-    }
+    // if (token0 < token1) {
+    //   tokenA = token0;
+    //   tokenB = token1;
+    // } else {
+    //   tokenA = token1;
+    //   tokenB = token0;
+    // }
 
     let masterDeployerAddress = contractDetail.masterDeployer;
     let factoryAddress = contractDetail.factory;
     console.log("Deploying Pool");
-    const tickSpacing = 60;
     const TWO_POW_96 = BigNumber.from(2).pow(96);
-    const price = TWO_POW_96.mul(10);
+    const price = TWO_POW_96;
+
+    console.log(token0);
+    console.log(token1);
+    console.log(price);
 
     const deployData = await hre.ethers.utils.defaultAbiCoder.encode(
-      ["address", "address", "uint160", "uint24"],
-      [tokenA, tokenB, price, tickSpacing]
+      ["address", "address", "uint160"],
+      [token0.toString(), token1.toString(), price]
     );
     const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
     const masterDeployerInst = await masterDeployerContract.attach(masterDeployerAddress);
     let pool = await masterDeployerInst.deployPool(factoryAddress, deployData);
+    //   console.log(factoryAddress)
+    //  const iswh= await masterDeployerInst.whitelistedFactories(factoryAddress)
+    //  console.log(iswh)
   });
