@@ -642,6 +642,25 @@ task("deployhelper").setAction(async function (taskArguments: TaskArguments, hre
   }
 });
 
+task("deploytickmathmock").setAction(async function (taskArguments: TaskArguments, hre) {
+  const chainId = await hre.getChainId();
+  console.log("----------------------Deploying tickmathMock:----------------------");
+  const tickMathMockContract = await hre.ethers.getContractFactory("TickMathMock");
+  const tickMathMock = await tickMathMockContract.deploy();
+  await tickMathMock.deployed();
+  console.log("Deployed at", tickMathMock.address);
+  if (deployedContracts[chainId]) {
+    deployedContracts[chainId].tickMathMock = tickMathMock.address;
+  } else {
+    deployedContracts[chainId] = { tickMathMock: tickMathMock.address };
+  }
+  try {
+    fs.writeFileSync("contractdetail.json", JSON.stringify(deployedContracts));
+  } catch (err) {
+    console.log("error", err);
+  }
+});
+
 task("deployquoter").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
 
