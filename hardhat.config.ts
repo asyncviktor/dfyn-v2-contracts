@@ -1,9 +1,11 @@
+//@ts-nocheck
 import "dotenv/config";
 import "@nomiclabs/hardhat-etherscan";
 import "@nomiclabs/hardhat-solhint";
 import "@nomiclabs/hardhat-waffle";
 import "@nomiclabs/hardhat-ethers";
-import "@tenderly/hardhat-tenderly";
+// import "@tenderly/hardhat-tenderly";
+import * as tdly from "@tenderly/hardhat-tenderly";
 import "@typechain/hardhat";
 import "hardhat-contract-sizer";
 import "hardhat-deploy";
@@ -15,16 +17,15 @@ import "hardhat-tracer";
 import "hardhat-watcher";
 import "solidity-coverage";
 import "./tasks";
-import "@tenderly/hardhat-tenderly";
+// import "@tenderly/hardhat-tenderly";
 import "hardhat-contract-sizer";
 
 import { HardhatUserConfig } from "hardhat/config";
 import { removeConsoleLog } from "hardhat-preprocessor";
-
+tdly.setup({ automaticVerifications: false });
 // const accounts = [process.env.DEPLOYER_KEY || "0x00"];
 const accounts = {
-  mnemonic:
-    process.env.MNEMONIC || "novel kitchen glove elephant text asset embark pattern soul deliver hockey network",
+  mnemonic: process.env.MNEMONIC || "test test test test test test test test test test test junk",
 };
 
 let PVT_KEY: string = process.env.PVT_KEY ?? "";
@@ -47,6 +48,7 @@ const config: HardhatUserConfig = {
       "pool/franchised",
       "pool/hybrid",
       "pool/index",
+      "TridentERC721",
     ],
     // onlyCalledMethods: true,
     // showTimeSpent: true,
@@ -168,7 +170,7 @@ const config: HardhatUserConfig = {
       accounts: [PVT_KEY],
       chainId: 137,
       live: true,
-      gasPrice: 200000000000,
+      gasPrice: 300000000000,
       // gasMultiplier: 2,
       saveDeployments: true,
     },
@@ -348,8 +350,9 @@ const config: HardhatUserConfig = {
     ],
   },
   tenderly: {
-    project: process.env.TENDERLY_PROJECT || "actions-demo",
-    username: process.env.TENDERLY_USERNAME || "dfyn",
+    project: "dfynv2-mainnet",
+    username: "router",
+    privateVerification: true,
   },
   typechain: {
     outDir: "types",
