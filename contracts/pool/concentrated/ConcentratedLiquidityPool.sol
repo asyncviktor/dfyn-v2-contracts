@@ -249,12 +249,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         if (amount0Actual != 0) {
             reserve0 += amount0Actual;
-            if (reserve0 + limitOrderReserve0 > _balance(token0)) revert Token0Missing();
+            if (reserve0 + limitOrderReserve0 + token0LimitOrderFee > _balance(token0)) revert Token0Missing();
         }
 
         if (amount1Actual != 0) {
             reserve1 += amount1Actual;
-            if (reserve1 + limitOrderReserve1 > _balance(token1)) revert Token1Missing();
+            if (reserve1 + limitOrderReserve1 + token1LimitOrderFee > _balance(token1)) revert Token1Missing();
         }
 
         emit Mint(msg.sender, amount0Actual, amount1Actual, mintParams.lower, mintParams.upper);
@@ -415,8 +415,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                                 limitOrderAmountOut: cache.limitOrderAmountOut,
                                 limitOrderAmountIn: cache.limitOrderAmountIn,
                                 cross: swapLocal.cross,
-                                token0LimitOrderFee: token0LimitOrderFee,
-                                token1LimitOrderFee: token1LimitOrderFee,
+                                token0LimitOrderFee: cache.token0LimitOrderFee,
+                                token1LimitOrderFee: cache.token1LimitOrderFee,
                                 exactIn: cache.exactIn,
                                 limitOrderFee: limitOrderFee
                             }),
@@ -474,7 +474,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         IDfynCallBack(msg.sender).swapCallBack(cache.exactIn, unwrapVault, amountIn, amountOut, path);
 
         require(
-            amountIn ==
+            amountIn <=
                 _balance(zeroForOne ? token0 : token1) -
                     (
                         zeroForOne
@@ -520,11 +520,11 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         if (zeroForOne) {
             limitOrderReserve0 += amountIn;
             token1Rebate += rebate;
-            if (reserve0 + limitOrderReserve0 > _balance(token0)) revert Token0Missing();
+            if (reserve0 + limitOrderReserve0 + token0LimitOrderFee > _balance(token0)) revert Token0Missing();
         } else {
             limitOrderReserve1 += amountIn;
             token0Rebate += rebate;
-            if (reserve1 + limitOrderReserve1 > _balance(token1)) revert Token1Missing();
+            if (reserve1 + limitOrderReserve1 + token1LimitOrderFee > _balance(token1)) revert Token1Missing();
         }
         emit CreateLimitOrder(tick, amountIn, zeroForOne);
     }

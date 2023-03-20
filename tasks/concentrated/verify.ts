@@ -3,18 +3,21 @@ import { task } from "hardhat/config";
 import { TaskArguments } from "hardhat/types";
 
 task("verify2").setAction(async function (taskArguments: TaskArguments, hre) {
-  const address = "0x276f8cf73edeb658c1fce55ab0e958fa74948d32";
+  const address = "0x39d8b81cac073aba292297f55c8e43666115b787";
   await hre.tenderly.verify({
     address,
     name: "ConcentratedLiquidityPool",
     libraries: {
-      SwapExcecuter: "0x7b50F6290391D97eAE03C7bD04200e5DdC412305",
-      Validators: "0x23fE8a985D8707f9692305820c6cFCd2AE005f78",
-      DyDxMath: "0xeb56fe80b7db378fc53631744b1136e5c3af64ca",
-      Ticks: "0xd52A1a185A4704339d57edd59CF7282fDBa5822c",
+      SwapExcecuter: "0xC3b8475ec01efEBc2290744f2e348f3e43402ACd",
+      Validators: "0x228c6Ad8a491A99f5Cd16F86Cf9ad789DDFC8f1C",
+      DyDxMath: "0x990A787b02af5ac5A0c13bc10d910d83315810b9",
+      Ticks: "0xd29c4fE35B12eDe54eD8DCDbA3FFd96658fB992c",
+      TickMath: "0x67a265048F6E72AE2d2e1aB92b5eb6A000a6DD5f",
+      FeeHandler: "0x8A1AEbB294a861ed5Be23eE9AD6328534e1cFC28",
     },
   });
 });
+
 task("verify4").setAction(async function (taskArguments: TaskArguments, hre) {
   const address = "0x875A5B78F98519e3B81Cd80dceAd5afE7bb54586";
   await hre.tenderly.verify({
