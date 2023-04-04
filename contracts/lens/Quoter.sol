@@ -144,6 +144,11 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
         }
     }
 
+    struct QuoteExactData {
+        address tokenIn;
+        address tokenOut;
+    }
+
     function quoteExactInput(bytes memory path, uint256 amountIn)
         public
         returns (
@@ -153,22 +158,22 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
             uint256 gasEstimate
         )
     {
+        QuoteExactData memory x;
         sqrtPriceX96AfterList = new uint160[](path.numPools());
         initializedTicksCrossedList = new uint32[](path.numPools());
-        // (bool zeroForOne, address recipient, bool unwrapVault, uint256 amountIn) = abi.decode(data, (bool, address, bool, uint256));
-        // (address tkIn,) = path.decodeFirstPool();
-        // amountIn = vault.toShare(tkIn, amountIn, false);
+        (x.tokenIn, ) = path.decodeFirstPool();
+        amountIn = vault.toShare(x.tokenIn, amountIn, false);
         uint256 i = 0;
         while (true) {
             {
-                (address tokenIn, address tokenOut) = path.decodeFirstPool();
+                (x.tokenIn, x.tokenOut) = path.decodeFirstPool();
                 // console.log("Token addresses in Quoter", tokenIn, tokenOut);
                 // the outputs of prior swaps become the inputs to subsequent ones
                 // bool zeroForOne = tokenIn < tokenOut;
                 Response memory response = quoteExactInputSingle(
-                    tokenIn,
-                    tokenOut,
-                    abi.encode(tokenIn < tokenOut, address(this), true, amountIn.toInt256()),
+                    x.tokenIn,
+                    x.tokenOut,
+                    abi.encode(x.tokenIn < x.tokenOut, address(this), true, amountIn.toInt256()),
                     path
                 );
                 sqrtPriceX96AfterList[i] = response.sqrtPriceX96After;
@@ -193,9 +198,8 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
         bytes memory path
     ) public returns (Response memory response) {
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
-        // console.log("Pool address in Quoter: ", address(pool));
-        // IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(params.pool);
-        // params.zeroForOne = tokenIn < tokenOut;
+        (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(params, (bool, address, bool, int256));
+        params = abi.encode(zeroForOne, recipient, unwrapVault, -(vault.toShare(tokenOut, uint256(quantity), false)).toInt256()); //@note not sure how negative int256 to uint256 will work
         uint256 gasBefore = gasleft();
         try IPool(address(pool)).swap(params, path) {} catch (bytes memory reason) {
             uint256 gasEstimate = gasBefore - gasleft();
@@ -212,18 +216,20 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
             uint256 gasEstimate
         )
     {
+        QuoteExactData memory x;
         sqrtPriceX96AfterList = new uint160[](path.numPools());
         initializedTicksCrossedList = new uint32[](path.numPools());
-
+        (x.tokenOut, ) = path.decodeFirstPool();
+        amountOut = vault.toShare(x.tokenOut, amountOut, false);
         uint256 i = 0;
         while (true) {
-            (address tokenOut, address tokenIn) = path.decodeFirstPool();
+            (x.tokenOut, x.tokenIn) = path.decodeFirstPool();
             amountOutCached = amountOut;
             // the inputs of prior swaps become the outputs of subsequent ones
             Response memory response = quoteExactOutputSingle(
-                tokenIn,
-                tokenOut,
-                abi.encode(tokenIn < tokenOut, address(this), true, -amountOut.toInt256()),
+                x.tokenIn,
+                x.tokenOut,
+                abi.encode(x.tokenIn < x.tokenOut, address(this), true, -amountOut.toInt256()),
                 path
             );
 

@@ -22,7 +22,7 @@ import "hardhat-contract-sizer";
 
 import { HardhatUserConfig } from "hardhat/config";
 import { removeConsoleLog } from "hardhat-preprocessor";
-tdly.setup({ automaticVerifications: false });
+// tdly.setup({ automaticVerifications: false });
 // const accounts = [process.env.DEPLOYER_KEY || "0x00"];
 const accounts = {
   mnemonic: process.env.MNEMONIC || "test test test test test test test test test test test junk",
