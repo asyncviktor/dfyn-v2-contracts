@@ -6,6 +6,7 @@ import "../libraries/PoolHelper.sol";
 import "../base/PeripheryImmutableState.sol";
 import "../interfaces/IConcentratedLiquidityPool.sol";
 import "../interfaces/IDfynCallBack.sol";
+import "../interfaces/IVaultMinimal.sol";
 import "../libraries/PathLib.sol";
 import "../libraries/SafeCast.sol";
 //import "../interfaces/IQuoterV2.sol";
@@ -20,14 +21,19 @@ import "../libraries/TickCounter.sol";
 /// @dev These functions are not gas efficient and should _not_ be called on chain. Instead, optimistically execute
 /// the swap and check the amounts in the callback.
 contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
+    IVaultMinimal immutable vault;
     using PathLib for bytes;
     using SafeCast for uint256;
 
     //   using PoolTicksCounter for IConcentratedLiquidityPool;
     uint256 private amountOutCached;
 
-    constructor(address _factory, address _WETH9) PeripheryImmutableState(_factory, _WETH9) {
-        // console.log("Calling constructor");
+    constructor(
+        address _factory,
+        address _WETH9,
+        address _vault
+    ) PeripheryImmutableState(_factory, _WETH9) {
+        vault = IVaultMinimal(_vault);
     }
 
     struct Response {
@@ -129,9 +135,8 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
         bytes memory path
     ) public returns (Response memory response) {
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
-        // console.log("Pool address in Quoter: ", address(pool));
-        // IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(params.pool);
-        // params.zeroForOne = tokenIn < tokenOut;
+        (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(params, (bool, address, bool, int256));
+        params = abi.encode(zeroForOne, recipient, unwrapVault, vault.toShare(tokenIn, uint256(quantity), false));
         uint256 gasBefore = gasleft();
         try IPool(address(pool)).swap(params, path) {} catch (bytes memory reason) {
             uint256 gasEstimate = gasBefore - gasleft();
@@ -151,7 +156,8 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
         sqrtPriceX96AfterList = new uint160[](path.numPools());
         initializedTicksCrossedList = new uint32[](path.numPools());
         // (bool zeroForOne, address recipient, bool unwrapVault, uint256 amountIn) = abi.decode(data, (bool, address, bool, uint256));
-
+        // (address tkIn,) = path.decodeFirstPool();
+        // amountIn = vault.toShare(tkIn, amountIn, false);
         uint256 i = 0;
         while (true) {
             {
