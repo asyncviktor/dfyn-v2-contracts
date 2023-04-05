@@ -142,6 +142,7 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
             uint256 gasEstimate = gasBefore - gasleft();
             response = handleRevert(reason, pool, gasEstimate);
         }
+        response.amount = vault.toAmount(tokenOut, response.amount, false);
     }
 
     struct QuoteExactData {
@@ -185,7 +186,8 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
                 }
 
                 // decide whether to continue or terminate
-                if (!path.hasMultiplePools()) return (amountIn, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
+                if (!path.hasMultiplePools())
+                    return (vault.toAmount(x.tokenOut, amountIn, false), sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
                 path = path.skipToken();
             }
         }
@@ -205,6 +207,7 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
             uint256 gasEstimate = gasBefore - gasleft();
             response = handleRevert(reason, pool, gasEstimate);
         }
+        response.amount = vault.toAmount(tokenIn, response.amount, false);
     }
 
     function quoteExactOutput(bytes memory path, uint256 amountOut)
@@ -243,7 +246,7 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
             if (path.hasMultiplePools()) {
                 path = path.skipToken();
             } else {
-                return (amountOut, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
+                return (vault.toAmount(x.tokenIn, amountOut, false), sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
             }
         }
     }
