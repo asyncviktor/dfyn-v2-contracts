@@ -226,7 +226,7 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
         uint256 i = 0;
         while (true) {
             (x.tokenOut, x.tokenIn) = path.decodeFirstPool();
-            amountOutCached = amountOut;
+            amountOutCached = vault.toShare(x.tokenOut, amountOut, false);
             // the inputs of prior swaps become the outputs of subsequent ones
             Response memory response = quoteExactOutputSingle(
                 x.tokenIn,
