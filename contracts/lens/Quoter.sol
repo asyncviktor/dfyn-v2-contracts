@@ -162,8 +162,8 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
         QuoteExactData memory x;
         sqrtPriceX96AfterList = new uint160[](path.numPools());
         initializedTicksCrossedList = new uint32[](path.numPools());
-        (x.tokenIn, ) = path.decodeFirstPool();
-        amountIn = vault.toShare(x.tokenIn, amountIn, false);
+        // (x.tokenIn, ) = path.decodeFirstPool();
+        // amountIn = vault.toShare(x.tokenIn, amountIn, false);
         uint256 i = 0;
         while (true) {
             {
@@ -186,8 +186,7 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
                 }
 
                 // decide whether to continue or terminate
-                if (!path.hasMultiplePools())
-                    return (vault.toAmount(x.tokenOut, amountIn, false), sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
+                if (!path.hasMultiplePools()) return (amountIn, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
                 path = path.skipToken();
             }
         }
@@ -222,8 +221,8 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
         QuoteExactData memory x;
         sqrtPriceX96AfterList = new uint160[](path.numPools());
         initializedTicksCrossedList = new uint32[](path.numPools());
-        (x.tokenOut, ) = path.decodeFirstPool();
-        amountOut = vault.toShare(x.tokenOut, amountOut, false);
+        // (x.tokenOut, ) = path.decodeFirstPool();
+        // amountOut = vault.toShare(x.tokenOut, amountOut, false);
         uint256 i = 0;
         while (true) {
             (x.tokenOut, x.tokenIn) = path.decodeFirstPool();
@@ -246,7 +245,7 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
             if (path.hasMultiplePools()) {
                 path = path.skipToken();
             } else {
-                return (vault.toAmount(x.tokenIn, amountOut, false), sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
+                return (amountOut, sqrtPriceX96AfterList, initializedTicksCrossedList, gasEstimate);
             }
         }
     }
