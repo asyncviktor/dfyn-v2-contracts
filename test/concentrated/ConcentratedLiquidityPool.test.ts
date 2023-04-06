@@ -1167,5 +1167,81 @@ describe("Concentrated Liquidity Product Pool", function () {
         });
       }
     });
+
+    it.only("Should add liquidity and swap after flashloan", async () => {
+      for (const pool of dfyn.concentratedPools) {
+        helper.reset();
+        const priceAndTick = await pool.getPriceAndNearestTicks();
+        helper.insert(priceAndTick._nearestTick);
+        const tickSpacing = (await pool.getImmutables())._tickSpacing;
+        const tokens = await pool.getAssets();
+        const tickAtPrice = await getTickAtCurrentPrice(pool);
+        const nearestValidTick = tickAtPrice - (tickAtPrice % tickSpacing);
+        const nearestEvenValidTick =
+          (nearestValidTick / tickSpacing) % 2 == 0 ? nearestValidTick : nearestValidTick - tickSpacing;
+
+        let lower = nearestEvenValidTick - 2 * tickSpacing;
+        let upper = nearestEvenValidTick + 3 * tickSpacing;
+
+        let addLiquidityParams = {
+          pool: pool,
+          amount0Desired: getBigNumber(100),
+          amount1Desired: getBigNumber(100),
+          native: false,
+          lowerOld: helper.insert(lower),
+          lower,
+          upperOld: helper.insert(upper),
+          upper,
+          positionOwner: dfyn.concentratedPoolManager.address,
+          recipient: defaultAddress,
+        };
+
+        await addLiquidityViaManager(addLiquidityParams);
+
+        addLiquidityParams = helper.setTicks(lower - 10 * step, upper + 10 * step, addLiquidityParams);
+
+        const lp = await addLiquidityViaManager(addLiquidityParams);
+
+        // swap accross the range and back
+        //                       ▼ - - - - - - -> ▼
+        // ----------------|xxxxxxxxxxx|-------------------------------
+        // ----|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|-----
+        const poolTraderAddress = await Dfyn.Instance.poolTrader.address;
+        const flashloanAddress = await Dfyn.Instance.flashLoan.address;
+        const traderAmount = getBigNumber("100");
+        const flashloanAmount = getBigNumber("1000");
+        const profitAmount = getBigNumber("10");
+
+        const deployData = await ethers.utils.defaultAbiCoder.encode(
+          ["address", "uint256", "uint256", "address"],
+          [poolTraderAddress, profitAmount, "100", tokens[1]]
+        );
+        //Deposit Funds To pool Trader
+        await Dfyn.Instance.vault.withdraw(tokens[0], defaultAddress, poolTraderAddress, traderAmount, "0");
+        await Dfyn.Instance.vault.withdraw(tokens[1], defaultAddress, poolTraderAddress, "100", "0");
+
+        const poolbal1 = await Dfyn.Instance.getTokenBalance(tokens, await Dfyn.Instance.vault.address, true);
+        // await Dfyn.Instance.vault.flashLoan(flashloanAddress,flashloanAddress,tokens[0],flashloanAmount,deployData);
+        const poolbal2 = await Dfyn.Instance.getTokenBalance(tokens, await Dfyn.Instance.vault.address, true);
+
+        console.log("Pool bal before flashloan", poolbal1[0].toString());
+        console.log("Pool bal after flashloan", poolbal2[0].toString());
+        const currentPrice = (await pool.getPriceAndNearestTicks())._price;
+        const upperPrice = await dfyn.tickMath.getSqrtRatioAtTick(upper);
+        const maxDy = await getDy(await pool.liquidity(), currentPrice, upperPrice, false);
+        const bal1 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, true);
+        let swapTx = await swapViaRouter({
+          pool: pool,
+          unwrapVault: true,
+          zeroForOne: false,
+          inAmount: maxDy.mul(2),
+          recipient: defaultAddress,
+        });
+        const bal2 = await Dfyn.Instance.getTokenBalance(tokens, defaultAddress, true);
+        console.log("static bal", swapTx.output.toString());
+        console.log("User bal before swap", bal1[0].toString());
+        console.log("User bal after swap", bal2[0].toString());
+      }
+    });
   });
 });

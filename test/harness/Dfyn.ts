@@ -21,6 +21,8 @@ import {
   PoolHelper,
   QuoterV2,
   Farm,
+  FlashLoan,
+  PoolTrader,
 } from "../../types";
 import { WETH9_ADDRESS } from "@sushiswap/core-sdk";
 
@@ -53,6 +55,8 @@ export class Dfyn {
   public poolHelper!: PoolHelper;
   public quoter!: QuoterV2;
   public farm!: Farm;
+  public flashLoan!: FlashLoan;
+  public poolTrader!: PoolTrader;
 
   public static get Instance() {
     return this._instance || (this._instance = new this());
@@ -79,6 +83,8 @@ export class Dfyn {
       PoolHelper,
       FeeHandler,
       Farm,
+      FlashLoan,
+      PoolTrader,
     ] = await Promise.all(
       getFactories([
         "ERC20Mock",
@@ -98,6 +104,8 @@ export class Dfyn {
         "PoolHelper",
         "FeeHandler",
         "Farm",
+        "FlashLoan",
+        "PoolTrader",
       ])
     );
 
@@ -149,7 +157,9 @@ export class Dfyn {
       dfynMathUI,
       DyDxMathUI,
       Quoter,
-      Farm
+      Farm,
+      FlashLoan,
+      PoolTrader
     );
     await this.prepareVault();
     await this.addFactoriesToWhitelist();
@@ -274,7 +284,9 @@ export class Dfyn {
     dfynMathUI: ContractFactory,
     dydxMathUI: ContractFactory,
     quoter: ContractFactory,
-    farm: ContractFactory
+    farm: ContractFactory,
+    flashLoan: ContractFactory,
+    poolTrader: ContractFactory
   ) {
     this.concentratedPoolManager = (await ConcentratedPoolManager.deploy(
       this.masterDeployer.address,
@@ -295,8 +307,14 @@ export class Dfyn {
     this.tickMath = (await TickMath.deploy()) as TickMathMock;
     this.dfynMathUI = (await dfynMathUI.deploy()) as DfynMathMock;
     this.dydxMathUI = (await dydxMathUI.deploy()) as DyDxMathMock;
-    this.quoter = (await quoter.deploy(this.concentratedPoolDeployer.address, this.tokens[0].address)) as QuoterV2;
+    this.quoter = (await quoter.deploy(
+      this.concentratedPoolDeployer.address,
+      this.tokens[0].address,
+      this.vault.address
+    )) as QuoterV2;
     this.farm = (await farm.deploy(this.concentratedPoolManager.address)) as Farm;
+    this.flashLoan = (await flashLoan.deploy(this.vault.address)) as FlashLoan;
+    this.poolTrader = (await poolTrader.deploy()) as PoolTrader;
   }
 
   private async addFactoriesToWhitelist() {

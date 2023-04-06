@@ -1,0 +1,1657 @@
+{
+	"compiler": {
+		"version": "0.8.18+commit.87f61d96"
+	},
+	"language": "Solidity",
+	"output": {
+		"abi": [
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "wethToken_",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "_rescuer",
+						"type": "address"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "constructor"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "masterContract",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "bytes",
+						"name": "data",
+						"type": "bytes"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "cloneAddress",
+						"type": "address"
+					}
+				],
+				"name": "LogDeploy",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"name": "LogDeposit",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "borrower",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "feeAmount",
+						"type": "uint256"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "receiver",
+						"type": "address"
+					}
+				],
+				"name": "LogFlashLoan",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "protocol",
+						"type": "address"
+					}
+				],
+				"name": "LogRegisterProtocol",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "masterContract",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "user",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "bool",
+						"name": "approved",
+						"type": "bool"
+					}
+				],
+				"name": "LogSetMasterContractApproval",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "LogStrategyDivest",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "LogStrategyInvest",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "LogStrategyLoss",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "LogStrategyProfit",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "contract IStrategy",
+						"name": "strategy",
+						"type": "address"
+					}
+				],
+				"name": "LogStrategyQueued",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "contract IStrategy",
+						"name": "strategy",
+						"type": "address"
+					}
+				],
+				"name": "LogStrategySet",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "targetPercentage",
+						"type": "uint256"
+					}
+				],
+				"name": "LogStrategyTargetPercentage",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"name": "LogTransfer",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "masterContract",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "bool",
+						"name": "approved",
+						"type": "bool"
+					}
+				],
+				"name": "LogWhiteListMasterContract",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"name": "LogWithdraw",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "previousOwner",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "newOwner",
+						"type": "address"
+					}
+				],
+				"name": "OwnershipTransferred",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"name": "Rescue",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "whitelistAddress",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "bool",
+						"name": "approved",
+						"type": "bool"
+					}
+				],
+				"name": "WhitelistFee",
+				"type": "event"
+			},
+			{
+				"inputs": [],
+				"name": "DOMAIN_SEPARATOR",
+				"outputs": [
+					{
+						"internalType": "bytes32",
+						"name": "",
+						"type": "bytes32"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "balanceOf",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "bytes[]",
+						"name": "calls",
+						"type": "bytes[]"
+					},
+					{
+						"internalType": "bool",
+						"name": "revertOnFail",
+						"type": "bool"
+					}
+				],
+				"name": "batch",
+				"outputs": [],
+				"stateMutability": "payable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IBatchFlashBorrower",
+						"name": "borrower",
+						"type": "address"
+					},
+					{
+						"internalType": "address[]",
+						"name": "receivers",
+						"type": "address[]"
+					},
+					{
+						"internalType": "contract IERC20[]",
+						"name": "tokens",
+						"type": "address[]"
+					},
+					{
+						"internalType": "uint256[]",
+						"name": "amounts",
+						"type": "uint256[]"
+					},
+					{
+						"internalType": "bytes",
+						"name": "data",
+						"type": "bytes"
+					}
+				],
+				"name": "batchFlashLoan",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "claimOwnership",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"name": "clonesOf",
+				"outputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "masterContract",
+						"type": "address"
+					}
+				],
+				"name": "clonesOfCount",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "cloneCount",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "masterContract",
+						"type": "address"
+					},
+					{
+						"internalType": "bytes",
+						"name": "data",
+						"type": "bytes"
+					},
+					{
+						"internalType": "bool",
+						"name": "useCreate2",
+						"type": "bool"
+					}
+				],
+				"name": "deploy",
+				"outputs": [
+					{
+						"internalType": "address",
+						"name": "cloneAddress",
+						"type": "address"
+					}
+				],
+				"stateMutability": "payable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token_",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"name": "deposit",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "amountOut",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "shareOut",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "payable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IFlashBorrower",
+						"name": "borrower",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "receiver",
+						"type": "address"
+					},
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bytes",
+						"name": "data",
+						"type": "bytes"
+					}
+				],
+				"name": "flashLoan",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "bool",
+						"name": "balance",
+						"type": "bool"
+					},
+					{
+						"internalType": "uint256",
+						"name": "maxChangeAmount",
+						"type": "uint256"
+					}
+				],
+				"name": "harvest",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "masterContractApproved",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "masterContractOf",
+				"outputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "nonces",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "owner",
+				"outputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "pendingOwner",
+				"outputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "pendingStrategy",
+				"outputs": [
+					{
+						"internalType": "contract IStrategy",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "deadline",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint8",
+						"name": "v",
+						"type": "uint8"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "r",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "s",
+						"type": "bytes32"
+					}
+				],
+				"name": "permitToken",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "registerProtocol",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token_",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"name": "rescue",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "amountOut",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "shareOut",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "rescuer",
+				"outputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "revokeRescuer",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "user",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "masterContract",
+						"type": "address"
+					},
+					{
+						"internalType": "bool",
+						"name": "approved",
+						"type": "bool"
+					},
+					{
+						"internalType": "uint8",
+						"name": "v",
+						"type": "uint8"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "r",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "s",
+						"type": "bytes32"
+					}
+				],
+				"name": "setMasterContractApproval",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "contract IStrategy",
+						"name": "newStrategy",
+						"type": "address"
+					}
+				],
+				"name": "setStrategy",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "uint64",
+						"name": "targetPercentage_",
+						"type": "uint64"
+					}
+				],
+				"name": "setStrategyTargetPercentage",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "strategy",
+				"outputs": [
+					{
+						"internalType": "contract IStrategy",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "strategyData",
+				"outputs": [
+					{
+						"internalType": "uint64",
+						"name": "strategyStartDate",
+						"type": "uint64"
+					},
+					{
+						"internalType": "uint64",
+						"name": "targetPercentage",
+						"type": "uint64"
+					},
+					{
+						"internalType": "uint128",
+						"name": "balance",
+						"type": "uint128"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bool",
+						"name": "roundUp",
+						"type": "bool"
+					}
+				],
+				"name": "toAmount",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bool",
+						"name": "roundUp",
+						"type": "bool"
+					}
+				],
+				"name": "toShare",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "totals",
+				"outputs": [
+					{
+						"internalType": "uint128",
+						"name": "elastic",
+						"type": "uint128"
+					},
+					{
+						"internalType": "uint128",
+						"name": "base",
+						"type": "uint128"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"name": "transfer",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address[]",
+						"name": "tos",
+						"type": "address[]"
+					},
+					{
+						"internalType": "uint256[]",
+						"name": "shares",
+						"type": "uint256[]"
+					}
+				],
+				"name": "transferMultiple",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "newOwner",
+						"type": "address"
+					},
+					{
+						"internalType": "bool",
+						"name": "direct",
+						"type": "bool"
+					},
+					{
+						"internalType": "bool",
+						"name": "renounce",
+						"type": "bool"
+					}
+				],
+				"name": "transferOwnership",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "whitelist",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "whitelistAddress",
+						"type": "address"
+					},
+					{
+						"internalType": "bool",
+						"name": "approved",
+						"type": "bool"
+					}
+				],
+				"name": "whitelistFee",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "masterContract",
+						"type": "address"
+					},
+					{
+						"internalType": "bool",
+						"name": "approved",
+						"type": "bool"
+					}
+				],
+				"name": "whitelistMasterContract",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "whitelistedMasterContracts",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract IERC20",
+						"name": "token_",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "share",
+						"type": "uint256"
+					}
+				],
+				"name": "withdraw",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "amountOut",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "shareOut",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"stateMutability": "payable",
+				"type": "receive"
+			}
+		],
+		"devdoc": {
+			"kind": "dev",
+			"methods": {
+				"batch(bytes[],bool)": {
+					"params": {
+						"calls": "An array of inputs for each call.",
+						"revertOnFail": "If True then reverts after a failed call and stops doing further calls."
+					}
+				},
+				"clonesOfCount(address)": {
+					"params": {
+						"masterContract": "The address of the master contract."
+					},
+					"returns": {
+						"cloneCount": "total number of clones for the masterContract."
+					}
+				},
+				"deploy(address,bytes,bool)": {
+					"params": {
+						"data": "Additional abi encoded calldata that is passed to the new clone via `IMasterContract.init`.",
+						"masterContract": "The address of the contract to clone.",
+						"useCreate2": "Creates the clone by using the CREATE2 opcode, in this case `data` will be used as salt."
+					},
+					"returns": {
+						"cloneAddress": "Address of the created clone contract."
+					}
+				},
+				"deposit(address,address,address,uint256,uint256)": {
+					"params": {
+						"amount": "Token amount in native representation to deposit.",
+						"from": "which account to pull the tokens.",
+						"share": "Token amount represented in shares to deposit. Takes precedence over `amount`.",
+						"to": "which account to push the tokens.",
+						"token_": "The ERC-20 token to deposit."
+					},
+					"returns": {
+						"amountOut": "The amount deposited.",
+						"shareOut": "The deposited amount represented in shares."
+					}
+				},
+				"flashLoan(address,address,address,uint256,bytes)": {
+					"params": {
+						"amount": "of the tokens to receive.",
+						"borrower": "The address of the contract that implements and conforms to `IFlashBorrower` and handles the flashloan.",
+						"data": "The calldata to pass to the `borrower` contract.",
+						"receiver": "Address of the token receiver.",
+						"token": "The address of the token to receive."
+					}
+				},
+				"setMasterContractApproval(address,address,bool,uint8,bytes32,bytes32)": {
+					"params": {
+						"approved": "If True approves access. If False revokes access.",
+						"masterContract": "The address who gains or loses access.",
+						"r": "Part of the signature. (See EIP-191)",
+						"s": "Part of the signature. (See EIP-191)",
+						"user": "The address of the user that approves or revokes access.",
+						"v": "Part of the signature. (See EIP-191)"
+					}
+				},
+				"toAmount(address,uint256,bool)": {
+					"details": "Helper function represent shares back into the `token` amount.",
+					"params": {
+						"roundUp": "If the result should be rounded up.",
+						"share": "The amount of shares.",
+						"token": "The ERC-20 token."
+					},
+					"returns": {
+						"amount": "The share amount back into native representation."
+					}
+				},
+				"toShare(address,uint256,bool)": {
+					"details": "Helper function to represent an `amount` of `token` in shares.",
+					"params": {
+						"amount": "The `token` amount.",
+						"roundUp": "If the result `share` should be rounded up.",
+						"token": "The ERC-20 token."
+					},
+					"returns": {
+						"share": "The token amount represented in shares."
+					}
+				},
+				"transfer(address,address,address,uint256)": {
+					"params": {
+						"from": "which user to pull the tokens.",
+						"share": "The amount of `token` in shares.",
+						"to": "which user to push the tokens.",
+						"token": "The ERC-20 token to transfer."
+					}
+				},
+				"transferMultiple(address,address,address[],uint256[])": {
+					"params": {
+						"from": "which user to pull the tokens.",
+						"shares": "The amount of `token` in shares for each receiver in `tos`.",
+						"token": "The ERC-20 token to transfer.",
+						"tos": "The receivers of the tokens."
+					}
+				},
+				"transferOwnership(address,bool,bool)": {
+					"params": {
+						"direct": "True if `newOwner` should be set immediately. False if `newOwner` needs to use `claimOwnership`.",
+						"newOwner": "Address of the new owner.",
+						"renounce": "Allows the `newOwner` to be `address(0)` if `direct` and `renounce` is True. Has no effect otherwise."
+					}
+				},
+				"withdraw(address,address,address,uint256,uint256)": {
+					"params": {
+						"amount": "of tokens. Either one of `amount` or `share` needs to be supplied.",
+						"from": "which user to pull the tokens.",
+						"share": "Like above, but `share` takes precedence over `amount`.",
+						"to": "which user to push the tokens.",
+						"token_": "The ERC-20 token to withdraw."
+					}
+				}
+			},
+			"version": 1
+		},
+		"userdoc": {
+			"kind": "user",
+			"methods": {
+				"batch(bytes[],bool)": {
+					"notice": "Allows batched call to self (this contract)."
+				},
+				"claimOwnership()": {
+					"notice": "Needs to be called by `pendingOwner` to claim ownership."
+				},
+				"clonesOf(address,uint256)": {
+					"notice": "Mapping from masterContract to an array of all clones On mainnet events can be used to get this list, but events aren't always easy to retrieve and barely work on sidechains. While this adds gas, it makes enumerating all clones much easier."
+				},
+				"clonesOfCount(address)": {
+					"notice": "Returns the count of clones that exists for a specific masterContract"
+				},
+				"deploy(address,bytes,bool)": {
+					"notice": "Deploys a given master Contract as a clone. Any ETH transferred with this call is forwarded to the new clone. Emits `LogDeploy`."
+				},
+				"deposit(address,address,address,uint256,uint256)": {
+					"notice": "Deposit an amount of `token` represented in either `amount` or `share`."
+				},
+				"flashLoan(address,address,address,uint256,bytes)": {
+					"notice": "Flashloan ability."
+				},
+				"masterContractApproved(address,address)": {
+					"notice": "masterContract to user to approval state"
+				},
+				"masterContractOf(address)": {
+					"notice": "Mapping from clone contracts to their masterContract."
+				},
+				"nonces(address)": {
+					"notice": "user nonces for masterContract approvals"
+				},
+				"permitToken(address,address,address,uint256,uint256,uint8,bytes32,bytes32)": {
+					"notice": "Call wrapper that performs `ERC20.permit` on `token`. Lookup `IERC20.permit`."
+				},
+				"registerProtocol()": {
+					"notice": "Other contracts need to register with this master contract so that users can approve them for the Vault."
+				},
+				"setMasterContractApproval(address,address,bool,uint8,bytes32,bytes32)": {
+					"notice": "Approves or revokes a `masterContract` access to `user` funds."
+				},
+				"transfer(address,address,address,uint256)": {
+					"notice": "Transfer shares from a user account to another one."
+				},
+				"transferMultiple(address,address,address[],uint256[])": {
+					"notice": "Transfer shares from a user account to multiple other ones."
+				},
+				"transferOwnership(address,bool,bool)": {
+					"notice": "Transfers ownership to `newOwner`. Either directly or claimable by the new pending owner. Can only be invoked by the current `owner`."
+				},
+				"whitelistMasterContract(address,bool)": {
+					"notice": "Enables or disables a contract for approval without signed message."
+				},
+				"whitelistedMasterContracts(address)": {
+					"notice": "masterContract to whitelisted state for approval without signed message"
+				},
+				"withdraw(address,address,address,uint256,uint256)": {
+					"notice": "Withdraws an amount of `token` from a user account."
+				}
+			},
+			"version": 1
+		}
+	},
+	"settings": {
+		"compilationTarget": {
+			"contracts/Vault/Vault.sol": "Vault"
+		},
+		"evmVersion": "paris",
+		"libraries": {},
+		"metadata": {
+			"bytecodeHash": "ipfs"
+		},
+		"optimizer": {
+			"enabled": false,
+			"runs": 200
+		},
+		"remappings": []
+	},
+	"sources": {
+		"@boringcrypto/boring-solidity/contracts/BoringBatchable.sol": {
+			"keccak256": "0xe8f4ad3aba82d2fe9e2636582380abaed252f0f5c11ba422c371e61534824ac0",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://30d4f3e4d5c5484430b101d0ac2bbbecd34f0e22ad8ea4cb198e91eedefed61c",
+				"dweb:/ipfs/QmVwmrNCjGqhCxiwKsTPV1ebpAWfG8TiG2zATXFDtsoXJ4"
+			]
+		},
+		"@boringcrypto/boring-solidity/contracts/BoringFactory.sol": {
+			"keccak256": "0xddd40c9d94bd2c3b3a727ba40b05fbb6733b4919e9c0f04a3aac54029994f97e",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://588c17d85012435c5af9d93107cd902ed2c4f4c40a94a5329ffe8549af471919",
+				"dweb:/ipfs/QmacbQx3YCM1pLLoxkZJfrVDGVsqsGZqsjpzsrPcDbTSzH"
+			]
+		},
+		"@boringcrypto/boring-solidity/contracts/BoringOwnable.sol": {
+			"keccak256": "0x5c95af9d26812f279c232d8908c3e2e4ab5054ec1a76275589be4b40857a281c",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://73b1d2da3eade6bbe73a7bbcdbd7e956b5cf802b4a12b18506fb43ae119c321c",
+				"dweb:/ipfs/QmNoq9bH5gn76mVqmJ17vAkaTpkAqygh7MkvTgbfuV3ku7"
+			]
+		},
+		"@boringcrypto/boring-solidity/contracts/interfaces/IERC20.sol": {
+			"keccak256": "0x685e48fafa746587daf71f2a100bcd9dac53699f761fa2c7e80870b02ffd0b69",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://906a395e7eef4531177fc39be63d3c9b03bd7ccbf5bb2364f7a255bd7fe6c8fc",
+				"dweb:/ipfs/QmPQ5aEmX8c6C9dpJ1vAVPxT4uiFfGfwEfXZfoTym6J89o"
+			]
+		},
+		"@boringcrypto/boring-solidity/contracts/interfaces/IMasterContract.sol": {
+			"keccak256": "0x54db8bd51a4eadfa0334e7dbb83aed2c092a62624c7c99383ad508e28d1ca6c4",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://c595395b324c60847799684675941a1fe38ba096af51f1694614c977dc41d6d3",
+				"dweb:/ipfs/QmcdViR6gQ5KGoCyD1igNC6yACgMm6eyuaK1t7Rey2XgLz"
+			]
+		},
+		"@boringcrypto/boring-solidity/contracts/libraries/BoringERC20.sol": {
+			"keccak256": "0x02455f438e52510042f9f063cd94bb63c9fc950c0f3e8e7545fbd641053c88df",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://37fca439d43aaec459889b1b28bb5e00d408f7a4e72f65a2318812f8f98a924e",
+				"dweb:/ipfs/QmWwmNpmuPUod7AefhsSKcP6iTLovwqgbGQ6xqdNjwiorU"
+			]
+		},
+		"@boringcrypto/boring-solidity/contracts/libraries/BoringRebase.sol": {
+			"keccak256": "0xab7934a6d32828cf4e4e0fda96594298fd1be56841932dbe7998858cabcb1ce3",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://c405dd99f43c3efc9b622124497ce0bff4e13aa8ef02b4174b6660170b5fd91b",
+				"dweb:/ipfs/QmTDTsHTSGPvvmAihZiyncNd9VDYwtUXibV8qm6E2tbDFd"
+			]
+		},
+		"contracts/Vault/MasterContractManager.sol": {
+			"keccak256": "0x45265a057e8942241341b41dbff4c0f04e8048399fa7b145ae8db95fcedaccc3",
+			"license": "GPL-3.0-or-later",
+			"urls": [
+				"bzz-raw://1f60aadb166a905ce6339c9d0f50b34b987a304901be5448787094f1c06dd8dc",
+				"dweb:/ipfs/QmUpDVEARkdrP92i9zYUUTE28cUH1h6syw8vGjvrsRR8gK"
+			]
+		},
+		"contracts/Vault/Vault.sol": {
+			"keccak256": "0x62f8c11fa08e541dc31faa72e104826114715d39dc661c4f60bf8b3e61245d23",
+			"license": "GPL-3.0-or-later",
+			"urls": [
+				"bzz-raw://c1b4af4a95e728415b0d666b83f994003fa0cb6c42ccec291ba840dedee137dd",
+				"dweb:/ipfs/QmRaLDMFaGBXyyLGS2cErrpyyT3TdWZzxgfELm1Gp5YBiU"
+			]
+		},
+		"contracts/interfaces/IFlashLoan.sol": {
+			"keccak256": "0x1bf1c409eeb331d6ec98924c4213d09bd06e7c6f5aae3bee8d07b950fad6aae6",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://782ffb78773a8d71ec8045f8d3003ff60ba06a9f1b44fc43e62954a7984e870a",
+				"dweb:/ipfs/QmURbAfz9Ki5K2eqVipQhHWg96AZi9uKbz6DSc8PSSRehW"
+			]
+		},
+		"contracts/interfaces/IStrategy.sol": {
+			"keccak256": "0xd71629ee5cde84f6e163576eb0c64b7adc5884e2f5a6ded6f3358739f0dac1a5",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://66f077b22d4719bf96346072bc246988b5ce1d1901b654e1696f2f5c1b59893f",
+				"dweb:/ipfs/QmQkMn3dZN5d15eZGgQ2ULucozbdjFZK4Y2JiSuXYi5Wwh"
+			]
+		},
+		"contracts/interfaces/IWETH.sol": {
+			"keccak256": "0x5dafc02410ac12632bcb20cd9cdac8aa656e3ff202b751b60dc4a10198bcb966",
+			"license": "GPL-3.0-or-later",
+			"urls": [
+				"bzz-raw://5eab4c7b16dd52457ba4e2d5a37db1832d8ec190f006b1195d1832c3f6d5fb5d",
+				"dweb:/ipfs/QmavYKnpp1Trnv9ypoi4VygqrsbcTUMYXZJGN33m3QmkXo"
+			]
+		},
+		"contracts/libraries/BoringMath.sol": {
+			"keccak256": "0x1760a426ff3aa10a50abc89a75e17375ea93781c1a2940acb20c492164218c32",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://29e2cab1df28836f5a416add6b9876b3a2bedf970843e713d049fb22315f2829",
+				"dweb:/ipfs/QmSSrvAVAyzCA2CNUkkKUMgeSzEgZLURkQg7xzRQMTsyc2"
+			]
+		}
+	},
+	"version": 1
+}
