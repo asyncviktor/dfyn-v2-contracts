@@ -201,7 +201,7 @@ contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
     ) public returns (Response memory response) {
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
         (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(params, (bool, address, bool, int256));
-        params = abi.encode(zeroForOne, recipient, unwrapVault, -(vault.toShare(tokenOut, uint256(quantity), false)).toInt256()); //@note not sure how negative int256 to uint256 will work
+        params = abi.encode(zeroForOne, recipient, unwrapVault, -(vault.toShare(tokenOut, uint256(-quantity), false)).toInt256()); //@note not sure how negative int256 to uint256 will work
         uint256 gasBefore = gasleft();
         try IPool(address(pool)).swap(params, path) {} catch (bytes memory reason) {
             uint256 gasEstimate = gasBefore - gasleft();
