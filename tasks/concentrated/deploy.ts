@@ -671,7 +671,8 @@ task("deployquoter").setAction(async function (taskArguments: TaskArguments, hre
     },
   });
   const factory = deployedContracts[chainId].poolDeployer;
-  const quoter = await quoterContract.deploy(factory, weth);
+  const vault = deployedContracts[chainId].vault;
+  const quoter = await quoterContract.deploy(factory, weth, vault);
   await quoter.deployed();
   console.log("Deployed at", quoter.address);
 
