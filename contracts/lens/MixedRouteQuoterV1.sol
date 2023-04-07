@@ -19,6 +19,7 @@ import "../libraries/TickCounter.sol";
 import "../interfaces/IDfynRouter.sol";
 import "../libraries/UniswapV2Library.sol";
 import "../interfaces/IMixedRouteQuoterV1.sol";
+import "../interfaces/IVaultMinimal.sol";
 
 /// @title Provides on chain quotes for V3, V2, V2Dfyn, and MixedRoute exact input swaps
 /// @notice Allows getting the expected amount out for a given swap without executing the swap
@@ -35,6 +36,7 @@ contract MixedRouteQuoterV1 is IDfynRouter, IDfynCallBack, PeripheryImmutableSta
 
     address public immutable uniswapV3Factory;
 
+    IVaultMinimal public immutable vault;
     /// @dev Value to bit mask with path fee to determine if V2 or V3 route
     // max V3 fee:           000011110100001001000000 (24 bits)
     // mask:       1 << 23 = 100000000000000000000000 = decimal value 8388608
@@ -45,10 +47,12 @@ contract MixedRouteQuoterV1 is IDfynRouter, IDfynCallBack, PeripheryImmutableSta
         address _dfynV2Factory,
         address _dfynV1Factory,
         address _uniswapV3Factory,
-        address _WETH9
+        address _WETH9,
+        address _vault
     ) PeripheryImmutableStateV1(_dfynV2Factory, _WETH9) {
         dfynV1Factory = _dfynV1Factory;
         uniswapV3Factory = _uniswapV3Factory;
+        vault = IVaultMinimal(_vault);
     }
 
     struct Response {
@@ -247,14 +251,14 @@ contract MixedRouteQuoterV1 is IDfynRouter, IDfynCallBack, PeripheryImmutableSta
         bytes memory path
     ) public returns (Response memory response) {
         IConcentratedLiquidityPool pool = getPool(tokenIn, tokenOut);
-        // console.log("Pool address in Quoter: ", address(pool));
-        // IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(params.pool);
-        // params.zeroForOne = tokenIn < tokenOut;
+        (bool zeroForOne, address recipient, bool unwrapVault, int256 quantity) = abi.decode(params, (bool, address, bool, int256));
+        params = abi.encode(zeroForOne, recipient, unwrapVault, vault.toShare(tokenIn, uint256(quantity), false));
         uint256 gasBefore = gasleft();
         try IPool(address(pool)).swap(params, path) {} catch (bytes memory reason) {
             uint256 gasEstimate = gasBefore - gasleft();
             response = handleV2DfynRevert(reason, pool, gasEstimate);
         }
+        response.amountOut = vault.toAmount(tokenOut, response.amountOut, false);
     }
 
     /// @dev Fetch an exactIn quote for a Dfyn V1 pair on chain

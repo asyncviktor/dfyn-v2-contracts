@@ -21,7 +21,7 @@ import "../libraries/TickCounter.sol";
 /// @dev These functions are not gas efficient and should _not_ be called on chain. Instead, optimistically execute
 /// the swap and check the amounts in the callback.
 contract QuoterV2 is IDfynCallBack, IDfynRouter, PeripheryImmutableState {
-    IVaultMinimal immutable vault;
+    IVaultMinimal public immutable vault;
     using PathLib for bytes;
     using SafeCast for uint256;
 
