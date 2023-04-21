@@ -48,9 +48,6 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 currentPrice;
         uint256 nearestPriceCached;
         uint256 currentLiquidity;
-        uint256 limitOrderAmountOut;
-        uint256 limitOrderAmountIn;
-        uint256 limitOrderReserve;
         uint256 amountIn;
         uint256 amountOut;
         uint256 totalAmount;
@@ -175,14 +172,14 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
         int24 tick,
         int24 lowerOld,
         int24 upperOld,
-        uint256 amountIn,
+        uint128 amountIn,
         bool native,
         bool zeroForOne,
         uint128 rebate
     ) external;
 
     function claimLimitOrder(
-        uint256 amount,
+        uint128 amount,
         int24 tick,
         bool zeroForOne,
         uint128 fee,
@@ -190,7 +187,7 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
     ) external;
 
     function cancelLimitOrder(
-        uint256 amount,
+        uint128 amount,
         int24 tick,
         bool zeroForOne,
         uint128 rebate

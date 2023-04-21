@@ -50,9 +50,9 @@
     {
       "inputs": [
         {
-          "internalType": "uint256",
+          "internalType": "uint128",
           "name": "amount",
-          "type": "uint256"
+          "type": "uint128"
         },
         {
           "internalType": "int24",
@@ -78,9 +78,9 @@
     {
       "inputs": [
         {
-          "internalType": "uint256",
+          "internalType": "uint128",
           "name": "amount",
-          "type": "uint256"
+          "type": "uint128"
         },
         {
           "internalType": "int24",
@@ -155,9 +155,9 @@
           "type": "int24"
         },
         {
-          "internalType": "uint256",
+          "internalType": "uint128",
           "name": "amountIn",
-          "type": "uint256"
+          "type": "uint128"
         },
         {
           "internalType": "bool",

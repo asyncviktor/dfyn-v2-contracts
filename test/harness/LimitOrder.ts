@@ -161,8 +161,6 @@ export async function swapViaRouter(params: {
   const reserve = await pool.getReserves();
   const oldReserve0 = reserve._reserve0;
   const oldReserve1 = reserve._reserve1;
-  let limitOrderReserv0 = await pool.limitOrderReserve0();
-  let limitOrderReserv1 = await pool.limitOrderReserve1();
   let globalLimitOrderFeeAmount0 = await pool.token0LimitOrderFee();
   let globalLimitOrderFeeAmount1 = await pool.token1LimitOrderFee();
 

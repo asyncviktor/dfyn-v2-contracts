@@ -8,7 +8,7 @@ import "./IConcentratedLiquidityPool.sol";
 interface ILimitOrderManager {
     function limitOrderCallback(
         address token,
-        uint256 amount,
+        uint128 amount,
         bool native
     ) external;
 }

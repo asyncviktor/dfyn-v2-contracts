@@ -201,8 +201,6 @@ library SwapExcecuter {
         bool cross;
         uint256 token0LimitOrderFee;
         uint256 token1LimitOrderFee;
-        uint256 limitOrderAmountOut;
-        uint256 limitOrderAmountIn;
     }
 
     function _executeLimitOrder(
@@ -211,14 +209,11 @@ library SwapExcecuter {
         uint256 limitOrderLiquidity
     ) internal returns (ExecuteLimitResponse memory response) {
         uint256 feeAmount;
-        (
-            feeAmount,
-            response.amountIn,
-            response.amountOut,
-            response.limitOrderAmountOut,
-            response.limitOrderAmountIn,
-            response.cross
-        ) = Ticks.excecuteLimitOrder(limitOrderTicks, data, limitOrderLiquidity);
+        (feeAmount, response.amountIn, response.amountOut, response.cross) = Ticks.excecuteLimitOrder(
+            limitOrderTicks,
+            data,
+            limitOrderLiquidity
+        );
         response.token0LimitOrderFee = data.token0LimitOrderFee;
         response.token1LimitOrderFee = data.token1LimitOrderFee;
         if (data.zeroForOne) {

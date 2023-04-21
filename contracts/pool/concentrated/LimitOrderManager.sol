@@ -10,6 +10,8 @@ import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
+// import "hardhat/console.sol";
+
 contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /**
      * Error Codes
@@ -177,7 +179,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
      */
     function limitOrderCallback(
         address token,
-        uint256 amount,
+        uint128 amount,
         bool native
     ) external {
         // Only the cached pool address is allowed to call this function
@@ -229,7 +231,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         limitOrder.rebateAmount -= rebate;
         forwarderData.forwarderRebateAmount -= forwarderRebate;
 
-        limitOrder.pool.claimLimitOrder(amount, limitOrder.tick, limitOrder.zeroForOne, fee, rebate + forwarderRebate);
+        limitOrder.pool.claimLimitOrder(uint128(amount), limitOrder.tick, limitOrder.zeroForOne, fee, rebate + forwarderRebate);
 
         limitOrders[tokenId].claimedAmount += amount;
 
@@ -275,8 +277,9 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             // refundAmount = (totalClaimableAmount * 10**12) / limitOrder.price;
             refundAmount = FullMath.mulDivRoundingUp(totalClaimableAmount, 2**96, limitOrder.sqrtpriceX96);
             refundAmount = FullMath.mulDivRoundingUp(refundAmount, 2**96, limitOrder.sqrtpriceX96);
+            //TODO:change it
             limitOrder.pool.cancelLimitOrder(
-                refundAmount,
+                uint128(refundAmount),
                 limitOrder.tick,
                 limitOrder.zeroForOne,
                 limitOrder.rebateAmount + forwarderData.forwarderRebateAmount
@@ -286,8 +289,9 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             // refundAmount = (limitOrder.price * totalClaimableAmount) / (10**12);
             refundAmount = FullMath.mulDivRoundingUp(limitOrder.sqrtpriceX96, totalClaimableAmount, 2**96);
             refundAmount = FullMath.mulDivRoundingUp(limitOrder.sqrtpriceX96, refundAmount, 2**96);
+            //TODO:change it
             limitOrder.pool.cancelLimitOrder(
-                refundAmount,
+                uint128(refundAmount),
                 limitOrder.tick,
                 limitOrder.zeroForOne,
                 limitOrder.rebateAmount + forwarderData.forwarderRebateAmount
