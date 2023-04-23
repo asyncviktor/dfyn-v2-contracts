@@ -18,5 +18,14 @@ interface IMasterDeployer {
 
     function deployPool(address factory, bytes calldata deployData) external returns (address);
 
-    function protocolFee() external view returns (uint256, uint256);
+    function protocolFee()
+        external
+        view
+        returns (
+            uint256,
+            uint256,
+            address,
+            uint24,
+            uint24
+        );
 }

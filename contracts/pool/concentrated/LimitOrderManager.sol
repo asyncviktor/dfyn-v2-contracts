@@ -10,7 +10,7 @@ import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
-// import "hardhat/console.sol";
+import "hardhat/console.sol";
 
 contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /**
@@ -98,6 +98,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         bool zeroForOne,
         address recepient
     ) external payable returns (uint256) {
+        console.log(gasleft());
         require(masterDeployer.pools(address(pool)), "INVALID_POOL");
         require(amountIn != 0, "Amount:Zero");
         cachedPool = address(pool);
@@ -108,12 +109,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint128 amountOut;
         if (zeroForOne) {
             require(sqrtpriceX96 > currentPoolPrice, "ISO");
-            amountOut = (FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96)).toUint128();
-            amountOut = (FullMath.mulDiv(amountOut, sqrtpriceX96, 2**96)).toUint128();
+            amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)).toUint128();
         } else {
             require(sqrtpriceX96 < currentPoolPrice, "IBO");
-            amountOut = (FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96)).toUint128();
-            amountOut = (FullMath.mulDiv(amountOut, 2**96, sqrtpriceX96)).toUint128();
+            amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96), 2**96, sqrtpriceX96)).toUint128();
         }
         limitOrderId++;
         limitOrderToken.mint(recepient, limitOrderId);
@@ -135,8 +134,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             claimableGrowth1: limitTick.token1ClaimableGrowth,
             chargeAmount: rebateData.chargeAmount,
             rebateAmount: rebateData.rebateAmount
-            // forwarderRebateAmount: rebateData.forwarderRebate
-            // forwarder: msg.sender
         });
         forwarderMeta[limitOrderId] = ForwarderMeta({forwarderRebateAmount: rebateData.forwarderRebate, forwarder: address(msg.sender)});
 
@@ -146,6 +143,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         }
 
         emit CreateLImitOrder(address(pool), tick, limitOrderId);
+        console.log(gasleft());
         return limitOrderId;
     }
 
@@ -305,20 +303,20 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         emit CancelLimitOrder(address(limitOrder.pool), tokenId, refundAmount);
     }
 
-    function setLimitOrderCharge(
-        uint24 _rate,
-        address _pool,
-        bool _isRebate
-    ) external onlyOwner {
-        require(_rate < MAX_FEE, "MFL");
-        IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(_pool);
-        //  if (_rate > limitOrderFee) revert ExcessRebate();
-        if (_isRebate) {
-            require(_rate < pool.limitOrderFee(), "EXR");
-        }
-        pool.setLimitOrderCharge(_isRebate, _rate);
-        emit LimitOrderChargeUpdated(_pool, _isRebate, _rate);
-    }
+    // function setLimitOrderCharge(
+    //     uint24 _rate,
+    //     address _pool,
+    //     bool _isRebate
+    // ) external onlyOwner {
+    //     require(_rate < MAX_FEE, "MFL");
+    //     IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(_pool);
+    //     //  if (_rate > limitOrderFee) revert ExcessRebate();
+    //     if (_isRebate) {
+    //         require(_rate < pool.limitOrderFee(), "EXR");
+    //     }
+    //     pool.setLimitOrderCharge(_isRebate, _rate);
+    //     emit LimitOrderChargeUpdated(_pool, _isRebate, _rate);
+    // }
 
     function authorizeForwarder(
         address _forwarder,

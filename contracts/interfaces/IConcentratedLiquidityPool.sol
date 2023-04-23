@@ -51,7 +51,6 @@ interface IConcentratedLiquidityPoolStruct {
         uint256 amountIn;
         uint256 amountOut;
         uint256 totalAmount;
-        uint256 limitOrderFeeGrowth;
         uint256 token0LimitOrderFee;
         uint256 token1LimitOrderFee;
     }
@@ -105,8 +104,6 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
     function rangeFeeGrowth(int24 lowerTick, int24 upperTick) external view returns (uint256 feeGrowthInside0, uint256 feeGrowthInside1);
 
     function setPrice(uint160 price) external;
-
-    function setLimitOrderCharge(bool _isRebate, uint24 _rate) external;
 
     function updateSwapFee(uint24 _swapFee) external;
 
