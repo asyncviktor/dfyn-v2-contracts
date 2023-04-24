@@ -22,7 +22,7 @@ import {IVaultMinimal} from "./interfaces/IVaultMinimal.sol";
 import {IMasterDeployer} from "./interfaces/IMasterDeployer.sol";
 import {IWETH9} from "./interfaces/IWETH9.sol";
 
-import "hardhat/console.sol";
+// import "hardhat/console.sol";
 
 /// @title Dfyn V2 Swap Router
 contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation {
@@ -132,7 +132,6 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
             uint256 amountOut
         )
     {
-        console.log(gasleft());
         amountOut = exactInputInternal(
             params.amountIn,
             params.recipient,
@@ -140,7 +139,6 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
             SwapCallbackData({path: abi.encodePacked(params.tokenIn, params.tokenOut), payer: msg.sender})
         );
         require(amountOut >= params.amountOutMinimum, "Too little received");
-        console.log(gasleft());
     }
 
     /// @inheritdoc IDfynRouterV2

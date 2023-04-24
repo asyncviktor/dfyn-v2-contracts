@@ -25,7 +25,7 @@ interface IMasterDeployer {
             uint256,
             uint256,
             address,
-            uint24,
-            uint24
+            uint256,
+            uint256
         );
 }

@@ -10,7 +10,7 @@ import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
-import "hardhat/console.sol";
+// import "hardhat/console.sol";
 
 /**
  * Error Codes
@@ -211,12 +211,16 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         address recipient = limitOrderToken.ownerOf(tokenId);
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
+
         ForwarderMeta memory forwarderData = forwarderMeta[tokenId];
+
         IConcentratedLiquidityPoolStruct.LimitOrderTickData memory limitTick = limitOrder.pool.limitOrderTicks(limitOrder.tick);
 
         require(limitOrder.status != LimitOrderStatus.closed, "Limit Order: Inactive");
+
         uint256 totalClaimableAmount = ((limitOrder.amountOut)) - limitOrder.claimedAmount;
         uint256 amount;
+
         if (limitOrder.zeroForOne) {
             amount = limitTick.token1ClaimableGrowth > limitOrder.claimableGrowth1
                 ? (limitTick.token1Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token1Claimable)
@@ -226,6 +230,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
                 ? (limitTick.token0Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token0Claimable)
                 : 0;
         }
+
         require(amount > 0, "cant claim zero");
 
         uint128 fee = (FullMath.mulDiv(amount, limitOrder.chargeAmount, limitOrder.amountOut)).toUint128();

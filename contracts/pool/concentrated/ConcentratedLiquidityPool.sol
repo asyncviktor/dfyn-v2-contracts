@@ -42,8 +42,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     uint24 internal constant MIN_FEE = 100; // Minimum `swapFee` is 0.01%.
     uint24 internal tickSpacing;
     uint24 internal swapFee;
-    uint24 public limitOrderCharge;
-    uint24 public rebateRate; // 1000 corresponds to 0.1% fee. Fee is measured in pips.
+    uint256 public limitOrderCharge;
+    uint256 public rebateRate; // 1000 corresponds to 0.1% fee. Fee is measured in pips.
     uint128 internal MAX_TICK_LIQUIDITY;
 
     // Addresses and interfaces
@@ -157,14 +157,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             nearestPrice = _price;
         }
     }
-
-    // function setLimitOrderCharge(bool _isRebate, uint24 _rate) external onlyLimitOrderManager {
-    //     if (_isRebate) {
-    //         rebateRate = _rate;
-    //     } else {
-    //         limitOrderCharge = _rate;
-    //     }
-    // }
 
     /// @dev Mints LP tokens - should be called via the CL pool manager contract.
     function mint(MintParams memory mintParams) public lock returns (uint256 liquidityMinted) {

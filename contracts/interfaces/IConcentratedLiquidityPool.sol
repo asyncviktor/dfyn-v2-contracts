@@ -111,9 +111,9 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
 
     function limitOrderFee() external returns (uint256);
 
-    function limitOrderCharge() external returns (uint24);
+    function limitOrderCharge() external returns (uint256);
 
-    function rebateRate() external returns (uint24);
+    function rebateRate() external returns (uint256);
 
     function collect(int24 lower, int24 upper) external returns (uint256 amount0fees, uint256 amount1fees);
 

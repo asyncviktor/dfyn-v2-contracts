@@ -378,10 +378,10 @@ describe("Limit Order", function () {
         // await dfyn.limitOrderManager.setLimitOrderCharge("300", pool.address, true);
         // await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
 
-        console.log((await pool.limitOrderFee()).toString());
-        console.log((await pool.rebateRate()).toString());
-        console.log((await pool.limitOrderCharge()).toString());
-        console.log(dfyn.accounts[1].address);
+        // console.log((await pool.limitOrderFee()).toString());
+        // console.log((await pool.rebateRate()).toString());
+        // console.log((await pool.limitOrderCharge()).toString());
+        // console.log(dfyn.accounts[1].address);
 
         const forwarder = dfyn.accounts[1];
         const managerAddress = await Dfyn.Instance.limitOrderManager.address;
@@ -527,10 +527,10 @@ describe("Limit Order", function () {
         // await dfyn.limitOrderManager.setLimitOrderCharge("400", pool.address, true);
         // await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
 
-        console.log((await pool.limitOrderFee()).toString());
-        console.log((await pool.rebateRate()).toString());
-        console.log((await pool.limitOrderCharge()).toString());
-        console.log("forwarder", dfyn.accounts[1].address);
+        // console.log((await pool.limitOrderFee()).toString());
+        // console.log((await pool.rebateRate()).toString());
+        // console.log((await pool.limitOrderCharge()).toString());
+        // console.log("forwarder", dfyn.accounts[1].address);
 
         const forwarder = dfyn.accounts[1];
         const managerAddress = await Dfyn.Instance.limitOrderManager.address;
