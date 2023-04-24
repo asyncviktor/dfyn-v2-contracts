@@ -314,7 +314,7 @@ describe("Limit Order", function () {
     //     await ClaimLimitOrderViaManager(claimParams);
     //   }
     // });
-    it.only("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne-False", async () => {
+    it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne-False", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         const priceAndTick = await pool.getPriceAndNearestTicks();

@@ -12,15 +12,16 @@ import "../../libraries/SafeCast.sol";
 
 import "hardhat/console.sol";
 
-contract LimitOrderManager is ILimitOrderStruct, Multicall {
-    /**
-     * Error Codes
-     *
-     * MFL-Max Fee Limit
-     * EXR-Excess Rebate Rate
-     *
-     */
+/**
+ * Error Codes
+ *
+ * MFL-Max Fee Limit
+ * EXR-Excess Rebate Rate
+ * IP-Invalid Pool
+ * ZA-Zero Amount
+ */
 
+contract LimitOrderManager is ILimitOrderStruct, Multicall {
     using SafeCast for uint256;
     LimitOrderToken public limitOrderToken;
     IMasterDeployer public immutable masterDeployer;
@@ -98,15 +99,21 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         bool zeroForOne,
         address recepient
     ) external payable returns (uint256) {
-        console.log(gasleft());
-        require(masterDeployer.pools(address(pool)), "INVALID_POOL");
-        require(amountIn != 0, "Amount:Zero");
+        require(masterDeployer.pools(address(pool)), "IP");
+
+        require(amountIn != 0, "ZA");
+
         cachedPool = address(pool);
+
         cachedMsgSender = msg.sender;
+
         (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks();
+
         uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick);
+
         IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick);
         uint128 amountOut;
+
         if (zeroForOne) {
             require(sqrtpriceX96 > currentPoolPrice, "ISO");
             amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)).toUint128();
@@ -114,10 +121,13 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             require(sqrtpriceX96 < currentPoolPrice, "IBO");
             amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96), 2**96, sqrtpriceX96)).toUint128();
         }
+
         limitOrderId++;
+
         limitOrderToken.mint(recepient, limitOrderId);
 
         RebateData memory rebateData = getRebateAndCharge(pool, amountOut, msg.sender);
+
         pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne, rebateData.rebateAmount + rebateData.forwarderRebate);
 
         limitOrders[limitOrderId] = LimitOrder({
@@ -143,7 +153,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         }
 
         emit CreateLImitOrder(address(pool), tick, limitOrderId);
-        console.log(gasleft());
         return limitOrderId;
     }
 
@@ -199,7 +208,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /// @param unwrapVault to user wallet/vault
     function claimLimitOrder(uint256 tokenId, bool unwrapVault) public {
         // require(msg.sender == limitOrderToken.ownerOf(tokenId), "NOT_ID_OWNER");
-
         address recipient = limitOrderToken.ownerOf(tokenId);
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
@@ -253,6 +261,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             delete limitOrder;
             delete forwarderData;
         }
+
         emit ClaimLimitOrder(address(limitOrder.pool), tokenId, amount);
     }
 
@@ -270,26 +279,32 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         (, , , , , , address _token0, address _token1) = limitOrder.pool.getImmutables();
 
         uint256 totalClaimableAmount = limitOrder.amountOut - limitOrder.claimedAmount;
-        uint256 refundAmount;
+        uint128 refundAmount;
         if (limitOrder.zeroForOne) {
-            // refundAmount = (totalClaimableAmount * 10**12) / limitOrder.price;
-            refundAmount = FullMath.mulDivRoundingUp(totalClaimableAmount, 2**96, limitOrder.sqrtpriceX96);
-            refundAmount = FullMath.mulDivRoundingUp(refundAmount, 2**96, limitOrder.sqrtpriceX96);
-            //TODO:change it
+            refundAmount = FullMath
+                .mulDivRoundingUp(
+                    FullMath.mulDivRoundingUp(totalClaimableAmount, 2**96, limitOrder.sqrtpriceX96),
+                    2**96,
+                    limitOrder.sqrtpriceX96
+                )
+                .toUint128();
             limitOrder.pool.cancelLimitOrder(
-                uint128(refundAmount),
+                refundAmount,
                 limitOrder.tick,
                 limitOrder.zeroForOne,
                 limitOrder.rebateAmount + forwarderData.forwarderRebateAmount
             );
             _transferOut(_token0, msg.sender, refundAmount, unwrapVault);
         } else {
-            // refundAmount = (limitOrder.price * totalClaimableAmount) / (10**12);
-            refundAmount = FullMath.mulDivRoundingUp(limitOrder.sqrtpriceX96, totalClaimableAmount, 2**96);
-            refundAmount = FullMath.mulDivRoundingUp(limitOrder.sqrtpriceX96, refundAmount, 2**96);
-            //TODO:change it
+            refundAmount = FullMath
+                .mulDivRoundingUp(
+                    FullMath.mulDivRoundingUp(totalClaimableAmount, limitOrder.sqrtpriceX96, 2**96),
+                    limitOrder.sqrtpriceX96,
+                    2**96
+                )
+                .toUint128();
             limitOrder.pool.cancelLimitOrder(
-                uint128(refundAmount),
+                refundAmount,
                 limitOrder.tick,
                 limitOrder.zeroForOne,
                 limitOrder.rebateAmount + forwarderData.forwarderRebateAmount
@@ -299,24 +314,8 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         limitOrderToken.burn(tokenId);
         delete limitOrders[tokenId];
         delete forwarderMeta[tokenId];
-
         emit CancelLimitOrder(address(limitOrder.pool), tokenId, refundAmount);
     }
-
-    // function setLimitOrderCharge(
-    //     uint24 _rate,
-    //     address _pool,
-    //     bool _isRebate
-    // ) external onlyOwner {
-    //     require(_rate < MAX_FEE, "MFL");
-    //     IConcentratedLiquidityPool pool = IConcentratedLiquidityPool(_pool);
-    //     //  if (_rate > limitOrderFee) revert ExcessRebate();
-    //     if (_isRebate) {
-    //         require(_rate < pool.limitOrderFee(), "EXR");
-    //     }
-    //     pool.setLimitOrderCharge(_isRebate, _rate);
-    //     emit LimitOrderChargeUpdated(_pool, _isRebate, _rate);
-    // }
 
     function authorizeForwarder(
         address _forwarder,
