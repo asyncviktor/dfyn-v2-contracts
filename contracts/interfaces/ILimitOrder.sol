@@ -16,7 +16,7 @@ interface ILimitOrderStruct {
         int24 lowerOld;
         int24 upperOld;
         bool zeroForOne;
-        uint256 amountIn;
+        uint128 amountIn;
         uint160 price;
         int24 nearestTick;
         uint256 tickCount;
@@ -30,8 +30,6 @@ interface ILimitOrderStruct {
         uint256 sqrtpriceX96;
         uint256 amountIn;
         uint256 amountOut;
-        uint256 limitOrderAmountOut;
-        uint256 limitOrderAmountIn;
         uint256 limitOrderFee;
         uint256 token0LimitOrderFee;
         uint256 token1LimitOrderFee;

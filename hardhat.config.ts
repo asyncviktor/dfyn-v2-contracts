@@ -167,7 +167,7 @@ const config: HardhatUserConfig = {
     },
     polygon: {
       url: `https://polygon-rpc.com/`,
-      accounts: [PVT_KEY],
+      accounts,
       chainId: 137,
       live: true,
       gasPrice: 200000000000,
@@ -316,7 +316,7 @@ const config: HardhatUserConfig = {
         settings: {
           optimizer: {
             enabled: true,
-            runs: 2400,
+            runs: 4100,
           },
         },
       },

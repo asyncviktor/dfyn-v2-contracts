@@ -132,7 +132,6 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
             uint256 amountOut
         )
     {
-        // uint256 gas = gasleft();
         amountOut = exactInputInternal(
             params.amountIn,
             params.recipient,
@@ -140,7 +139,6 @@ contract DfynRouterV2 is IDfynRouterV2, Multicall, SelfPermit, RouterValidation 
             SwapCallbackData({path: abi.encodePacked(params.tokenIn, params.tokenOut), payer: msg.sender})
         );
         require(amountOut >= params.amountOutMinimum, "Too little received");
-        // console.log(gas - gasleft());
     }
 
     /// @inheritdoc IDfynRouterV2

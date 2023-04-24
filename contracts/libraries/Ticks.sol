@@ -452,8 +452,6 @@ library Ticks {
             uint256,
             uint256,
             uint256,
-            uint256,
-            uint256,
             bool
         )
     {
@@ -465,7 +463,6 @@ library Ticks {
                     ? FullMath.mulDiv(FullMath.mulDiv(params.amountOut, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
                     : FullMath.mulDiv(FullMath.mulDiv(params.amountOut, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
                 cache.tokenLiquidity = params.amountOut;
-                params.limitOrderAmountOut += params.amountOut;
                 params.amountOut = 0;
                 params.cross = false;
             } else {
@@ -474,13 +471,11 @@ library Ticks {
                     : FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, params.sqrtpriceX96, 2**96), params.sqrtpriceX96, 2**96);
                 cache.tokenLiquidity = 0;
                 params.amountOut = params.amountOut - limitOrderLiquidity;
-                params.limitOrderAmountOut += limitOrderLiquidity;
             }
             cache.tokenClaimable = cache.limitOrderAmountIn;
             cache.tokenClaimableGrowth = cache.limitOrderAmountIn;
 
             cache.limitFee = FullMath.mulDiv(cache.limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
-            params.limitOrderAmountIn += cache.limitOrderAmountIn;
             params.amountIn = cache.limitOrderAmountIn + cache.limitFee;
         } else {
             cache.amountIn = params.amountIn;
@@ -494,13 +489,10 @@ library Ticks {
                 cache.tokenLiquidity = cache.limitOrderAmountOut;
                 cache.tokenClaimable = cache.amountInRemaining;
                 cache.tokenClaimableGrowth = cache.amountInRemaining;
-
-                params.limitOrderAmountIn += params.amountIn;
                 cache.limitFee = cache.amountIn - params.amountIn;
                 params.amountIn = 0;
                 params.amountOut = cache.limitOrderAmountOut;
                 params.cross = false;
-                params.limitOrderAmountOut += params.amountOut;
             } else {
                 cache.limitOrderAmountIn = params.zeroForOne
                     ? FullMath.mulDiv(FullMath.mulDiv(limitOrderLiquidity, 2**96, params.sqrtpriceX96), 2**96, params.sqrtpriceX96)
@@ -508,12 +500,9 @@ library Ticks {
                 params.amountIn -= cache.limitOrderAmountIn;
                 cache.limitFee = FullMath.mulDiv(cache.limitOrderAmountIn, params.limitOrderFee, 1e6 - params.limitOrderFee);
                 params.amountIn -= cache.limitFee;
-                params.limitOrderAmountIn += cache.limitOrderAmountIn;
                 cache.tokenLiquidity = 0;
                 cache.tokenClaimable = cache.limitOrderAmountIn;
                 cache.tokenClaimableGrowth = cache.limitOrderAmountIn;
-
-                params.limitOrderAmountOut += limitOrderLiquidity;
                 params.amountOut = limitOrderLiquidity;
             }
         }
@@ -530,6 +519,6 @@ library Ticks {
             limitOrderTicks[params.tick].token1Claimable += cache.tokenClaimable;
             limitOrderTicks[params.tick].token1ClaimableGrowth += cache.tokenClaimableGrowth;
         }
-        return (cache.limitFee, params.amountIn, params.amountOut, params.limitOrderAmountOut, params.limitOrderAmountIn, params.cross);
+        return (cache.limitFee, params.amountIn, params.amountOut, params.cross);
     }
 }

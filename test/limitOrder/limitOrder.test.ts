@@ -62,7 +62,10 @@ describe("Limit Order", function () {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         // console.log((await pool.limitOrderFee()).toString());
-        await dfyn.limitOrderManager.setLimitOrderCharge("800", pool.address, true);
+        // await dfyn.limitOrderManager.setLimitOrderCharge("800", pool.address, true);
+        await dfyn.masterDeployer.setLimitOrderRebate("800");
+        await pool.updateProtocolFee();
+
         const priceAndTick = await pool.getPriceAndNearestTicks();
         helper.insert(priceAndTick._nearestTick);
         const poolinitcodehash = await Dfyn.Instance.concentratedPoolDeployer.poolInitCode();
@@ -125,8 +128,11 @@ describe("Limit Order", function () {
 
         const token = await dfyn.limitOrderManager.limitOrderToken();
         const LimitOrderToken = await ethers.getContractFactory("LimitOrderToken");
-        await dfyn.limitOrderManager.setLimitOrderCharge("800", pool.address, true);
-        await dfyn.limitOrderManager.setLimitOrderCharge("100", pool.address, false);
+        // await dfyn.limitOrderManager.setLimitOrderCharge("800", pool.address, true);
+        await dfyn.masterDeployer.setLimitOrderRebate("800");
+        await dfyn.masterDeployer.setLimitOrderCharge("100");
+        // await dfyn.limitOrderManager.setLimitOrderCharge("100", pool.address, false);
+        await pool.updateProtocolFee();
         const forwarder = dfyn.accounts[1];
         const managerAddress = await Dfyn.Instance.limitOrderManager.address;
 
@@ -366,13 +372,16 @@ describe("Limit Order", function () {
 
         const token = await dfyn.limitOrderManager.limitOrderToken();
         const LimitOrderToken = await ethers.getContractFactory("LimitOrderToken");
-        await dfyn.limitOrderManager.setLimitOrderCharge("300", pool.address, true);
-        await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
+        await dfyn.masterDeployer.setLimitOrderRebate("300");
+        await dfyn.masterDeployer.setLimitOrderCharge("1000");
+        await pool.updateProtocolFee();
+        // await dfyn.limitOrderManager.setLimitOrderCharge("300", pool.address, true);
+        // await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
 
-        console.log((await pool.limitOrderFee()).toString());
-        console.log((await pool.rebateRate()).toString());
-        console.log((await pool.limitOrderCharge()).toString());
-        console.log(dfyn.accounts[1].address);
+        // console.log((await pool.limitOrderFee()).toString());
+        // console.log((await pool.rebateRate()).toString());
+        // console.log((await pool.limitOrderCharge()).toString());
+        // console.log(dfyn.accounts[1].address);
 
         const forwarder = dfyn.accounts[1];
         const managerAddress = await Dfyn.Instance.limitOrderManager.address;
@@ -510,13 +519,18 @@ describe("Limit Order", function () {
 
         const token = await dfyn.limitOrderManager.limitOrderToken();
         const LimitOrderToken = await ethers.getContractFactory("LimitOrderToken");
-        await dfyn.limitOrderManager.setLimitOrderCharge("400", pool.address, true);
-        await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
 
-        console.log((await pool.limitOrderFee()).toString());
-        console.log((await pool.rebateRate()).toString());
-        console.log((await pool.limitOrderCharge()).toString());
-        console.log("forwarder", dfyn.accounts[1].address);
+        await dfyn.masterDeployer.setLimitOrderRebate("400");
+        await dfyn.masterDeployer.setLimitOrderCharge("1000");
+
+        await pool.updateProtocolFee();
+        // await dfyn.limitOrderManager.setLimitOrderCharge("400", pool.address, true);
+        // await dfyn.limitOrderManager.setLimitOrderCharge("1000", pool.address, false);
+
+        // console.log((await pool.limitOrderFee()).toString());
+        // console.log((await pool.rebateRate()).toString());
+        // console.log((await pool.limitOrderCharge()).toString());
+        // console.log("forwarder", dfyn.accounts[1].address);
 
         const forwarder = dfyn.accounts[1];
         const managerAddress = await Dfyn.Instance.limitOrderManager.address;

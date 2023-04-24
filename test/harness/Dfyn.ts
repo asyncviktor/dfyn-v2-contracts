@@ -295,7 +295,11 @@ export class Dfyn {
     this.tickMath = (await TickMath.deploy()) as TickMathMock;
     this.dfynMathUI = (await dfynMathUI.deploy()) as DfynMathMock;
     this.dydxMathUI = (await dydxMathUI.deploy()) as DyDxMathMock;
-    this.quoter = (await quoter.deploy(this.concentratedPoolDeployer.address, this.tokens[0].address)) as QuoterV2;
+    this.quoter = (await quoter.deploy(
+      this.concentratedPoolDeployer.address,
+      this.tokens[0].address,
+      this.vault.address
+    )) as QuoterV2;
     this.farm = (await farm.deploy(this.concentratedPoolManager.address)) as Farm;
   }
 

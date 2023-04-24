@@ -37,59 +37,53 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     event ClaimLimitOrder(int24 tick, uint256 amount, bool zeroForOne, uint128 rebate, uint256 fee);
     event CancelLimitOrder(int24 tick, uint256 amount, bool zeroForOne);
 
-    uint24 internal constant MAX_FEE = 100000; /// @dev Maximum `swapFee` is 10%.
-    uint24 internal constant MIN_FEE = 100; /// @dev Minimum `swapFee` is 0.01%.
-    /// @dev Reference: tickSpacing of 100 -> 2% between ticks.
+    // Constants and parameters
+    uint24 internal constant MAX_FEE = 100000; // Maximum `swapFee` is 10%.
+    uint24 internal constant MIN_FEE = 100; // Minimum `swapFee` is 0.01%.
     uint24 internal tickSpacing;
     uint24 internal swapFee;
-    uint24 public limitOrderCharge;
-    uint24 public rebateRate; /// @dev 1000 corresponds to 0.1% fee. Fee is measured in pips.
+    uint256 public limitOrderCharge;
+    uint256 public rebateRate; // 1000 corresponds to 0.1% fee. Fee is measured in pips.
     uint128 internal MAX_TICK_LIQUIDITY;
 
+    // Addresses and interfaces
     address internal dfynFeeTo;
     IVaultMinimal internal vault;
     IMasterDeployer internal masterDeployer;
 
     address internal token0;
     address internal token1;
-    /// @dev Owner of the pool, i.e. factory
-    address public owner;
+    address public owner; // Owner of the pool, i.e. factory
     address public limitOrderManager;
 
+    // Variables for tracking liquidity, growth and fees
     uint128 public liquidity;
-
-    uint160 internal secondsGrowthGlobal; /// @dev Multiplied by 2^128.
+    uint160 internal secondsGrowthGlobal; // Multiplied by 2^128.
     uint32 internal lastObservation;
-
-    uint256 public feeGrowthGlobal0; /// @dev All fee growth counters are multiplied by 2^128.
+    uint256 public feeGrowthGlobal0; // All fee growth counters are multiplied by 2^128.
     uint256 public feeGrowthGlobal1;
-
     uint256 public dfynFee;
     uint256 public limitOrderFee;
-
     uint256 public token0LimitOrderFee;
     uint256 public token1LimitOrderFee;
     uint256 public token0Rebate;
     uint256 public token1Rebate;
-
     uint128 internal token0ProtocolFee;
     uint128 internal token1ProtocolFee;
 
-    uint128 public reserve0; /// @dev `vault` share balance tracker.
+    // Variables for tracking reserves and prices
+    uint128 public reserve0; // `vault` share balance tracker.
     uint128 public reserve1;
-
-    uint256 public limitOrderReserve0;
-    uint256 public limitOrderReserve1;
-
-    uint160 internal price; /// @dev Sqrt of price aka. √(y/x), multiplied by 2^96.
+    uint160 internal price; // Sqrt of price aka. √(y/x), multiplied by 2^96.
     uint160 public nearestPrice; // todo make internal later
-    int24 public nearestTick; /// @dev Tick that is just below the current price.
-
-    uint256 internal unlocked;
-
+    int24 public nearestTick; // Tick that is just below the current price.
     uint256 public tickCount;
+
+    // Miscellaneous variables
+    uint256 internal unlocked;
     bool private initialized;
 
+    // Mappings
     mapping(int24 => Tick) public ticks;
     mapping(int24 => LimitOrderTickData) public limitOrderTicks;
     mapping(address => mapping(int24 => mapping(int24 => Position))) public positions;
@@ -162,18 +156,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             price = _price;
             nearestPrice = _price;
         }
-    }
-
-    function setLimitOrderCharge(bool _isRebate, uint24 _rate) external onlyLimitOrderManager {
-        if (_isRebate) {
-            rebateRate = _rate;
-        } else {
-            limitOrderCharge = _rate;
-        }
-    }
-
-    function setDfynTo() external {
-        dfynFeeTo = IMasterDeployer(masterDeployer).dfynFeeTo();
     }
 
     /// @dev Mints LP tokens - should be called via the CL pool manager contract.
@@ -249,12 +231,12 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         if (amount0Actual != 0) {
             reserve0 += amount0Actual;
-            if (reserve0 + limitOrderReserve0 + token0LimitOrderFee > _balance(token0)) revert Token0Missing();
+            if (reserve0 > _balance(token0)) revert Token0Missing();
         }
 
         if (amount1Actual != 0) {
             reserve1 += amount1Actual;
-            if (reserve1 + limitOrderReserve1 + token1LimitOrderFee > _balance(token1)) revert Token1Missing();
+            if (reserve1 > _balance(token1)) revert Token1Missing();
         }
 
         emit Mint(msg.sender, amount0Actual, amount1Actual, mintParams.lower, mintParams.upper);
@@ -345,10 +327,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             totalAmount: 0,
             exactIn: quantity > 0,
             nextTickToCross: zeroForOne ? nearestTick : ticks[nearestTick].nextTick,
-            limitOrderAmountOut: 0, //amount of output given by limitorder
-            limitOrderAmountIn: 0, //amount of input limitorder consumed
-            limitOrderReserve: zeroForOne ? limitOrderReserve0 : limitOrderReserve1,
-            limitOrderFeeGrowth: zeroForOne ? token0LimitOrderFee : token1LimitOrderFee,
             token0LimitOrderFee: token0LimitOrderFee,
             token1LimitOrderFee: token1LimitOrderFee
         });
@@ -378,9 +356,11 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                         swapLocal.nextTickPrice,
                         swapFee
                     );
-                // console.log(gasswap - gasleft());
+
                 cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
+
                 (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
+
                 if (swapLocal.fee != 0)
                     (cache.protocolFee, cache.feeGrowthGlobalB) = FeeHandler.handleFees(
                         FeeHandler.FeeHandlerRequest({
@@ -395,15 +375,18 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 cache.currentPrice = uint256(TickMath.getSqrtRatioAtTick(cache.nextTickToCross));
                 swapLocal.cross = true;
             }
+
             if (!swapLocal.cross && cache.currentPrice == swapLocal.nextTickPrice && !zeroForOne)
                 cache.nearestPriceCached = cache.currentPrice - 1;
             else cache.nearestPriceCached = cache.currentPrice;
+
             //checks limit order liquidity exist in next tick & excecutes if liquidity exist
             if (swapLocal.cross) {
                 {
                     uint256 limitOrderLiquidity = zeroForOne
                         ? limitOrderTicks[cache.nextTickToCross].token1Liquidity
                         : limitOrderTicks[cache.nextTickToCross].token0Liquidity;
+
                     if (limitOrderLiquidity != 0) {
                         SwapExcecuter.ExecuteLimitResponse memory response = SwapExcecuter._executeLimitOrder(
                             ExecuteLimitOrderParams({
@@ -412,8 +395,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                                 zeroForOne: zeroForOne,
                                 amountIn: cache.amountIn,
                                 amountOut: cache.amountOut,
-                                limitOrderAmountOut: cache.limitOrderAmountOut,
-                                limitOrderAmountIn: cache.limitOrderAmountIn,
                                 cross: swapLocal.cross,
                                 token0LimitOrderFee: cache.token0LimitOrderFee,
                                 token1LimitOrderFee: cache.token1LimitOrderFee,
@@ -429,14 +410,14 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                         swapLocal.cross = response.cross;
                         cache.token0LimitOrderFee = response.token0LimitOrderFee;
                         cache.token1LimitOrderFee = response.token1LimitOrderFee;
-                        cache.limitOrderAmountOut = response.limitOrderAmountOut;
-                        cache.limitOrderAmountIn = response.limitOrderAmountIn;
 
                         // reset amountIn and amountOut and update totalAmount
                         cache.totalAmount += cache.exactIn ? cache.amountOut : cache.amountIn;
+
                         (cache.amountOut, cache.amountIn) = cache.exactIn ? (uint256(0), cache.amountIn) : (cache.amountOut, uint256(0));
                     }
                 }
+
                 if (swapLocal.cross) {
                     (cache.currentLiquidity, cache.nextTickToCross) = Ticks.cross(
                         ticks,
@@ -452,9 +433,13 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
                 }
             }
         }
+
         price = uint160(cache.currentPrice);
+
         nearestPrice = uint160(cache.nearestPriceCached);
+
         int24 newNearestTick = zeroForOne ? cache.nextTickToCross : ticks[cache.nextTickToCross].previousTick;
+
         token0LimitOrderFee = cache.token0LimitOrderFee;
         token1LimitOrderFee = cache.token1LimitOrderFee;
         if (nearestTick != newNearestTick) {
@@ -473,21 +458,10 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
         IDfynCallBack(msg.sender).swapCallBack(cache.exactIn, unwrapVault, amountIn, amountOut, path);
 
-        require(
-            amountIn <=
-                _balance(zeroForOne ? token0 : token1) -
-                    (
-                        zeroForOne
-                            ? reserve0 + limitOrderReserve0 + cache.limitOrderFeeGrowth
-                            : reserve1 + limitOrderReserve1 + cache.limitOrderFeeGrowth
-                    ),
-            "TM"
-        );
-        cache.amountIn =
-            amountIn -
-            (zeroForOne ? (token0LimitOrderFee - cache.limitOrderFeeGrowth) : (token1LimitOrderFee - cache.limitOrderFeeGrowth));
+        require(amountIn <= _balance(zeroForOne ? token0 : token1) - (zeroForOne ? reserve0 : reserve1), "TM");
+
         _updateFees(zeroForOne, cache.feeGrowthGlobalB, uint128(cache.protocolFee));
-        _updateReserves(zeroForOne, uint128(cache.amountIn), amountOut, cache.limitOrderAmountIn, cache.limitOrderAmountOut);
+        _updateReserves(zeroForOne, uint128(amountIn), amountOut);
     }
 
     // --------------------------LimitOrder Functions----------------------------------- //
@@ -495,7 +469,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         int24 tick,
         int24 lowerOld,
         int24 upperOld,
-        uint256 amountIn,
+        uint128 amountIn,
         bool native,
         bool zeroForOne,
         uint128 rebate
@@ -516,21 +490,21 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             tickSpacing
         );
         ILimitOrderManager(msg.sender).limitOrderCallback(zeroForOne ? token0 : token1, amountIn, native);
-
         if (zeroForOne) {
-            limitOrderReserve0 += amountIn;
+            reserve0 += amountIn;
             token1Rebate += rebate;
-            if (reserve0 + limitOrderReserve0 + token0LimitOrderFee > _balance(token0)) revert Token0Missing();
+            if (reserve0 > _balance(token0)) revert Token0Missing();
         } else {
-            limitOrderReserve1 += amountIn;
+            reserve1 += amountIn;
             token0Rebate += rebate;
-            if (reserve1 + limitOrderReserve1 + token1LimitOrderFee > _balance(token1)) revert Token1Missing();
+            if (reserve1 > _balance(token1)) revert Token1Missing();
         }
+
         emit CreateLimitOrder(tick, amountIn, zeroForOne);
     }
 
     function claimLimitOrder(
-        uint256 amountToClaim,
+        uint128 amountToClaim,
         int24 tick,
         bool zeroForOne,
         uint128 fee,
@@ -545,25 +519,24 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             nearestTick,
             tickCount
         );
+        amountToClaim = amountToClaim + rebate - fee;
 
         if (zeroForOne) {
-            limitOrderReserve1 -= amountToClaim;
             token1LimitOrderFee = token1LimitOrderFee + fee - rebate;
-            amountToClaim = amountToClaim + rebate - fee;
             token1Rebate -= rebate;
+            reserve1 -= amountToClaim;
             _transferToken(token1, msg.sender, amountToClaim);
         } else {
-            limitOrderReserve0 -= amountToClaim;
             token0LimitOrderFee = token0LimitOrderFee + fee - rebate;
-            amountToClaim = amountToClaim + rebate - fee;
             token0Rebate -= rebate;
+            reserve0 -= amountToClaim;
             _transferToken(token0, msg.sender, amountToClaim);
         }
         emit ClaimLimitOrder(tick, amountToClaim, zeroForOne, rebate, fee);
     }
 
     function cancelLimitOrder(
-        uint256 amount,
+        uint128 amount,
         int24 tick,
         bool zeroForOne,
         uint128 rebate
@@ -572,22 +545,21 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         (nearestTick, tickCount) = Ticks.cancelLimitOrderTick(ticks, limitOrderTicks, tick, zeroForOne, amount, nearestTick, tickCount);
 
         if (zeroForOne) {
-            limitOrderReserve0 -= amount;
+            reserve0 -= amount;
             token1Rebate -= rebate;
             _transferToken(token0, msg.sender, amount);
         } else {
-            limitOrderReserve1 -= amount;
+            reserve1 -= amount;
             token0Rebate -= rebate;
             _transferToken(token1, msg.sender, amount);
         }
+
         emit CancelLimitOrder(tick, amount, zeroForOne);
     }
 
     // -------------------------- LimitOrder Functions----------------------------------- //
 
     // --------------------------Fee Functions----------------------------------- //
-
-    /// @dev Collects fees for dfyn protocol.
     function collectProtocolFee() public lock returns (uint128 amount0, uint128 amount1) {
         if (token0ProtocolFee > 1) {
             amount0 = token0ProtocolFee - 1;
@@ -619,7 +591,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
 
     /// @dev Updates `dfynFee` for Dfyn protocol Fee.
     function updateProtocolFee() external {
-        (dfynFee, limitOrderFee) = IMasterDeployer(masterDeployer).protocolFee();
+        (dfynFee, limitOrderFee, dfynFeeTo, rebateRate, limitOrderCharge) = IMasterDeployer(masterDeployer).protocolFee();
         if (rebateRate >= limitOrderFee) revert ExcessRebate();
     }
 
@@ -660,30 +632,22 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     function _updateReserves(
         bool zeroForOne,
         uint128 inAmount,
-        uint256 amountOut,
-        uint256 limitOrderAmountIn,
-        uint256 limitOrderAmountOut
+        uint256 amountOut
     ) internal {
         if (zeroForOne) {
-            uint128 newBalance = reserve0 + (inAmount - uint128(limitOrderAmountIn));
+            uint128 newBalance = (reserve0 + inAmount);
             if (uint256(newBalance) > _balance(token0)) revert Token0Missing();
             reserve0 = newBalance;
             unchecked {
-                reserve1 -= uint128(amountOut - limitOrderAmountOut);
+                reserve1 -= uint128(amountOut);
             }
-
-            limitOrderReserve0 += limitOrderAmountIn;
-            limitOrderReserve1 -= limitOrderAmountOut;
         } else {
-            uint128 newBalance = reserve1 + (inAmount - uint128(limitOrderAmountIn));
+            uint128 newBalance = (reserve1 + inAmount);
             if (uint256(newBalance) > _balance(token1)) revert Token1Missing();
             reserve1 = newBalance;
             unchecked {
-                reserve0 -= uint128(amountOut - limitOrderAmountOut);
+                reserve0 -= uint128(amountOut);
             }
-
-            limitOrderReserve0 -= limitOrderAmountOut;
-            limitOrderReserve1 += limitOrderAmountIn;
         }
     }
 
