@@ -99,7 +99,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         bool zeroForOne,
         address recepient
     ) external payable returns (uint256) {
-        require(masterDeployer.pools(address(pool)), "IP");
+        require(masterDeployer.pools(address(pool)), "IP"); // this is expensive as shiiit
 
         require(amountIn != 0, "ZA");
 
@@ -107,16 +107,16 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         cachedMsgSender = msg.sender;
 
-        (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks();
+        (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks(); // merge multiple reads
 
-        uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick);
+        uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick); // make sure this internal
 
-        IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick);
+        IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick); // and this
         uint128 amountOut;
 
         if (zeroForOne) {
             require(sqrtpriceX96 > currentPoolPrice, "ISO");
-            amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)).toUint128();
+            amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)).toUint128(); // full math is also internal
         } else {
             require(sqrtpriceX96 < currentPoolPrice, "IBO");
             amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96), 2**96, sqrtpriceX96)).toUint128();
@@ -124,10 +124,11 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         limitOrderId++;
 
-        limitOrderToken.mint(recepient, limitOrderId);
+        limitOrderToken.mint(recepient, limitOrderId); // see if this can be replaced by something cheap, this is dxb expensive shit
 
         RebateData memory rebateData = getRebateAndCharge(pool, amountOut, msg.sender);
 
+        // eliminate callback
         pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne, rebateData.rebateAmount + rebateData.forwarderRebate);
 
         limitOrders[limitOrderId] = LimitOrder({
@@ -161,6 +162,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint128 amountOut,
         address caller
     ) internal returns (RebateData memory rebateData) {
+        // merge to one
         uint256 limitCharge = pool.limitOrderCharge();
         uint256 rebateRate = pool.rebateRate();
         uint256 limitOrderFee = pool.limitOrderFee();
