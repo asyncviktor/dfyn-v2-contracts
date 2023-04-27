@@ -190,26 +190,36 @@ task("approvetoken")
     await tokenInst.approve(spender, tokenAmount);
   });
 
-task("approvevault")
-  .addParam("owner")
-  .addParam("spender")
-  .setAction(async function (taskArguments: TaskArguments, hre) {
-    const chainId = await hre.getChainId();
-    const contractDetail = contractDetails[chainId];
-    let owner = taskArguments.owner;
-    let vault = contractDetail.vault;
-    let spender = taskArguments.spender;
-    const vaultContract = await hre.ethers.getContractFactory("Vault");
-    const vaultInst = await vaultContract.attach(vault);
-    await vaultInst.setMasterContractApproval(
-      owner,
-      spender,
-      true,
-      "0",
-      "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "0x0000000000000000000000000000000000000000000000000000000000000000"
-    );
-  });
+task("depositvault").setAction(async function (taskArguments: TaskArguments, hre) {
+  let vaultAddress = "0x7468c39d53270dC8410D4bbc0932CFA0526Af025";
+  let token = "0x68446efb7e2e94786Db57411d984bDb680f7FE0d";
+  let from = "0x311c9013d8A18FbA2426f0E620543409a2F31111";
+  let to = "0x311c9013d8A18FbA2426f0E620543409a2F31111";
+  let amount = "1000000";
+  const vaultContract = await hre.ethers.getContractFactory("Vault");
+  const vault = await vaultContract.attach(vaultAddress);
+  await vault.deposit(token, from, to, amount, "0");
+});
+
+task("approvevault").setAction(async function (taskArguments: TaskArguments, hre) {
+  const chainId = await hre.getChainId();
+  const contractDetail = contractDetails[chainId];
+  let owner = "0x311c9013d8A18FbA2426f0E620543409a2F31111";
+  let vault = "0x7468c39d53270dC8410D4bbc0932CFA0526Af025";
+  let spender = "0x889819B1116Ca1eA788d2E6Cca937aA24dc3B3b7";
+  const vaultContract = await hre.ethers.getContractFactory("Vault");
+  const vaultInst = await vaultContract.attach(vault);
+  // await vaultInst.setMasterContractApproval(
+  //   owner,
+  //   spender,
+  //   true,
+  //   "0",
+  //   "0x0000000000000000000000000000000000000000000000000000000000000000",
+  //   "0x0000000000000000000000000000000000000000000000000000000000000000"
+  // );
+  const a1 = await vaultInst.masterContractApproved(spender, owner);
+  console.log(a1);
+});
 
 task("getposition")
   .addParam("tokenid")

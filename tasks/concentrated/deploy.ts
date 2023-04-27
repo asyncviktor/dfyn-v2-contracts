@@ -768,3 +768,26 @@ task("getquote")
     const quotedata = await quoter.quoteExactInputSingle(tokenOut, tokenIn, quoteInData);
     console.log("Quote data", quotedata);
   });
+
+task("deployfarm1").setAction(async function (taskArguments: TaskArguments, hre) {
+  console.log("----------------------Deploying Farm:----------------------");
+  const farmContract = await hre.ethers.getContractFactory("Farm");
+  const vaultContract = await hre.ethers.getContractFactory("Vault");
+  const vaultAddress = "0x7468c39d53270dC8410D4bbc0932CFA0526Af025";
+  const vault = await vaultContract.attach(vaultAddress);
+  const share = await vault.toShare("0x68446efb7e2e94786Db57411d984bDb680f7FE0d", "1000000000000000000000000", false);
+  console.log(share.toString());
+  const incentiveData = {
+    owner: "0x311c9013d8A18FbA2426f0E620543409a2F31111",
+    token: "0x68446efb7e2e94786Db57411d984bDb680f7FE0d",
+    startTime: "1682595471",
+    endTime: "1685161817",
+    expiry: "1698381017",
+    secondsClaimed: "0",
+    rewardsUnclaimed: "1000000000000000000000000",
+  };
+  const poolAddress = "0x7f7fe0d52d7a85b618102575e3a2557d803e1923";
+  const farmAddress = "0x889819B1116Ca1eA788d2E6Cca937aA24dc3B3b7";
+  const farm = await farmContract.attach(farmAddress);
+  await farm.addIncentive(poolAddress, incentiveData);
+});

@@ -167,11 +167,11 @@ const config: HardhatUserConfig = {
     },
     polygon: {
       url: `https://polygon-rpc.com/`,
-      accounts,
+      accounts: [PVT_KEY],
       chainId: 137,
       live: true,
-      gasPrice: 200000000000,
-      // gasMultiplier: 2,
+      gasPrice: 400000000000,
+      gasMultiplier: 2,
       saveDeployments: true,
     },
     "matic-testnet": {
@@ -316,7 +316,7 @@ const config: HardhatUserConfig = {
         settings: {
           optimizer: {
             enabled: true,
-            runs: 4100,
+            runs: 2400,
           },
         },
       },
