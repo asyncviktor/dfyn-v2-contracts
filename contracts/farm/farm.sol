@@ -6,9 +6,10 @@ import "../libraries/Ticks.sol";
 import "../interfaces/IVaultMinimal.sol";
 import "../interfaces/IConcentratedLiquidityPool.sol";
 import {IConcentratedLiquidityPoolManager as IPoolManager} from "../interfaces/IConcentratedLiquidityPoolManager.sol";
+import "../abstract/Multicall.sol";
 
 /// @notice Dfyns Concentrated Liquidity Pool periphery contract that combines non-fungible position management and staking.
-contract Farm {
+contract Farm is Multicall {
     /**
  Error Codes
  DLM-Data Length Mismatch
@@ -61,7 +62,7 @@ contract Farm {
         require(incentive.endTime + 90 days < incentive.expiry, "END_PAST_BUFFER");
         require(incentive.rewardsUnclaimed != 0, "NO_REWARDS");
         incentive.secondsClaimed = 0;
-        incentives[pool][incentiveCount[pool]++] = incentive;
+        incentives[pool][++incentiveCount[pool]] = incentive;
         _transfer(incentive.token, msg.sender, address(this), incentive.rewardsUnclaimed, false);
         emit AddIncentive(pool, incentiveCount[pool], incentive.token);
     }

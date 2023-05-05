@@ -113,7 +113,7 @@ describe("Farm Test", function () {
         console.log("blocknumber", blockAfter.timestamp);
 
         // Stake
-        await Dfyn.Instance.farm.subscribe([1], [0]);
+        await Dfyn.Instance.farm.subscribe([1], [1]);
 
         const lowerPrice = await dfyn.tickMath.getSqrtRatioAtTick(lower);
         const currentPrice = (await pool.getPriceAndNearestTicks())._price;
@@ -144,7 +144,7 @@ describe("Farm Test", function () {
       console.log("reward Collected", ethers.utils.formatEther(rewardCollected[0].toString()));
 
       //Claim
-      await Dfyn.Instance.farm.claimRewards([1], [0], defaultAddress, true);
+      await Dfyn.Instance.farm.claimRewards([1], [1], defaultAddress, true);
     });
   });
 });
