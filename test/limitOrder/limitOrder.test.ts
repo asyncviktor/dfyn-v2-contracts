@@ -2034,9 +2034,7 @@ describe("Limit Order", function () {
         await ClaimLimitOrderViaManager(claimParams);
         const limitOrderData = await dfyn.limitOrderManager.limitOrders(tokenId);
         expect(limitOrderData.claimedAmount).to.be.eq(limitOrderData.amountOut, "Didnt Claim Expected Amount");
-        await expect(dfyn.limitOrderManager.cancelLimitOrder(tokenId, false)).to.be.revertedWith(
-          "ERC721: owner query for nonexistent token"
-        );
+        await expect(dfyn.limitOrderManager.cancelLimitOrder(tokenId, false)).to.be.revertedWith("NOT_ID_OWNER");
       }
     });
     it("Should Create LimitOrder And Cancel After Full Liquidation and claiming-ZeroForOne-false", async () => {

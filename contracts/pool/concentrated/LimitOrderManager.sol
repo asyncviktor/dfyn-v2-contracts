@@ -39,6 +39,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     uint24 internal MIN_PROTOCOL_FEE = 200;
 
     mapping(uint256 => LimitOrder) public limitOrders;
+    mapping(uint256 => address) public limitOrderOwner;
     mapping(uint256 => ForwarderMeta) public forwarderMeta;
     mapping(address => ForwarderData) public forwarder;
     mapping(address => mapping(address => uint128)) forwarderRebateAmount;
@@ -99,7 +100,8 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         bool zeroForOne,
         address recepient
     ) external payable returns (uint256) {
-        require(masterDeployer.pools(address(pool)), "IP"); // this is expensive as shiiit
+        // console.log(gasleft());
+        // require(masterDeployer.pools(address(pool)), "IP"); // this is expensive as shiiit
 
         require(amountIn != 0, "ZA");
 
@@ -124,7 +126,9 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         limitOrderId++;
 
-        limitOrderToken.mint(recepient, limitOrderId); // see if this can be replaced by something cheap, this is dxb expensive shit
+        // limitOrderToken.mint(recepient, limitOrderId); // see if this can be replaced by something cheap, this is dxb expensive shit
+
+        limitOrderOwner[limitOrderId] = recepient;
 
         RebateData memory rebateData = getRebateAndCharge(pool, amountOut, msg.sender);
 
@@ -146,6 +150,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             chargeAmount: rebateData.chargeAmount,
             rebateAmount: rebateData.rebateAmount
         });
+
         forwarderMeta[limitOrderId] = ForwarderMeta({forwarderRebateAmount: rebateData.forwarderRebate, forwarder: address(msg.sender)});
 
         if (msg.value > amountIn) {
@@ -154,6 +159,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         }
 
         emit CreateLImitOrder(address(pool), tick, limitOrderId);
+        // console.log(gasleft());
         return limitOrderId;
     }
 
@@ -210,7 +216,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /// @param unwrapVault to user wallet/vault
     function claimLimitOrder(uint256 tokenId, bool unwrapVault) public {
         // require(msg.sender == limitOrderToken.ownerOf(tokenId), "NOT_ID_OWNER");
-        address recipient = limitOrderToken.ownerOf(tokenId);
+        address recipient = limitOrderOwner[tokenId];
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
 
@@ -264,7 +270,8 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             }
         }
         if (limitOrders[tokenId].claimedAmount == limitOrders[tokenId].amountOut) {
-            limitOrderToken.burn(tokenId);
+            // limitOrderToken.burn(tokenId);
+            delete limitOrderOwner[tokenId];
             delete limitOrder;
             delete forwarderData;
         }
@@ -276,7 +283,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /// @param tokenId limitorder id
     /// @param unwrapVault to user wallet/vault
     function cancelLimitOrder(uint256 tokenId, bool unwrapVault) public {
-        require(msg.sender == limitOrderToken.ownerOf(tokenId), "NOT_ID_OWNER");
+        require(msg.sender == limitOrderOwner[tokenId], "NOT_ID_OWNER");
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
         ForwarderMeta memory forwarderData = forwarderMeta[tokenId];
@@ -318,7 +325,8 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             );
             _transferOut(_token1, msg.sender, refundAmount, unwrapVault);
         }
-        limitOrderToken.burn(tokenId);
+        // limitOrderToken.burn(tokenId);
+        delete limitOrderOwner[tokenId];
         delete limitOrders[tokenId];
         delete forwarderMeta[tokenId];
         emit CancelLimitOrder(address(limitOrder.pool), tokenId, refundAmount);
