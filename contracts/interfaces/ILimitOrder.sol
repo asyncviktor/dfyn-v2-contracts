@@ -50,7 +50,6 @@ interface ILimitOrderStruct {
         uint128 chargeAmount;
         uint128 rebateAmount;
         // uint128 forwarderRebateAmount;
-        uint256 id;
         uint256 sqrtpriceX96;
         uint256 claimedAmount;
         uint256 claimableGrowth0;

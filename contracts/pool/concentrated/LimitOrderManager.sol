@@ -10,7 +10,7 @@ import "../../interfaces/IVaultMinimal.sol";
 import "../../libraries/Ticks.sol";
 import "../../libraries/SafeCast.sol";
 
-// import "hardhat/console.sol";
+import "hardhat/console.sol";
 
 /**
  * Error Codes
@@ -89,7 +89,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /// @param native user wallet/vault
     /// @param amountIn amount in
     /// @param zeroForOne direction of limitorder
-    /// @return limitOrder Id
     function createLimitOrder(
         IConcentratedLiquidityPool pool,
         int24 tick,
@@ -99,7 +98,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint128 amountIn,
         bool zeroForOne,
         address recepient
-    ) external payable returns (uint256) {
+    ) external payable {
         // console.log(gasleft());
         // require(masterDeployer.pools(address(pool)), "IP"); // this is expensive as shiiit
 
@@ -107,7 +106,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         cachedPool = address(pool);
 
-        cachedMsgSender = msg.sender;
+        address token;
 
         (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks(); // merge multiple reads
 
@@ -119,9 +118,11 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         if (zeroForOne) {
             require(sqrtpriceX96 > currentPoolPrice, "ISO");
             amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)).toUint128(); // full math is also internal
+            token = pool.token0();
         } else {
             require(sqrtpriceX96 < currentPoolPrice, "IBO");
             amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, 2**96, sqrtpriceX96), 2**96, sqrtpriceX96)).toUint128();
+            token = pool.token1();
         }
 
         limitOrderId++;
@@ -133,11 +134,12 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         RebateData memory rebateData = getRebateAndCharge(pool, amountOut, msg.sender);
 
         // eliminate callback
-        pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, native, zeroForOne, rebateData.rebateAmount + rebateData.forwarderRebate);
+        _transferIn(token, amountIn, native, cachedPool);
+
+        pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, zeroForOne, rebateData.rebateAmount + rebateData.forwarderRebate);
 
         limitOrders[limitOrderId] = LimitOrder({
             pool: pool,
-            id: limitOrderId,
             tick: tick,
             sqrtpriceX96: uint256(sqrtpriceX96),
             zeroForOne: zeroForOne,
@@ -160,7 +162,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         emit CreateLImitOrder(address(pool), tick, limitOrderId);
         // console.log(gasleft());
-        return limitOrderId;
     }
 
     function getRebateAndCharge(
@@ -192,22 +193,23 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
      * @param amount The amount of the token to be transferred.
      * @param native A boolean indicating whether the token is a native token or not.
      */
-    function limitOrderCallback(
+    function _transferIn(
         address token,
         uint128 amount,
-        bool native
-    ) external {
+        bool native,
+        address pool
+    ) internal {
         // Only the cached pool address is allowed to call this function
-        require(msg.sender == cachedPool, "UNAUTHORIZED_CALLBACK");
+        // require(msg.sender == cachedPool, "UNAUTHORIZED_CALLBACK");
 
         // If the token is a native token, call _depositFromUserToVault function, otherwise call transfer function
         if (native) {
-            _depositFromUserToVault(token, cachedMsgSender, msg.sender, amount);
+            _depositFromUserToVault(token, msg.sender, pool, amount);
         } else {
-            vault.transfer(token, cachedMsgSender, msg.sender, amount);
+            vault.transfer(token, msg.sender, pool, amount);
         }
         // reset the cachedMsgSender and cachedPool variables
-        cachedMsgSender = address(1);
+        // cachedMsgSender = address(1);
         cachedPool = address(1);
     }
 

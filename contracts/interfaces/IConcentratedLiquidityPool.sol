@@ -99,6 +99,10 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
 
     function feeGrowthGlobal0() external view returns (uint256);
 
+    function token0() external returns (address);
+
+    function token1() external returns (address);
+
     function feeGrowthGlobal1() external view returns (uint256);
 
     function rangeFeeGrowth(int24 lowerTick, int24 upperTick) external view returns (uint256 feeGrowthInside0, uint256 feeGrowthInside1);
@@ -170,7 +174,6 @@ interface IConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct {
         int24 lowerOld,
         int24 upperOld,
         uint128 amountIn,
-        bool native,
         bool zeroForOne,
         uint128 rebate
     ) external;

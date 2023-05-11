@@ -51,8 +51,8 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
     IVaultMinimal internal vault;
     IMasterDeployer internal masterDeployer;
 
-    address internal token0;
-    address internal token1;
+    address public token0;
+    address public token1;
     address public owner; // Owner of the pool, i.e. factory
     address public limitOrderManager;
 
@@ -470,7 +470,6 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
         int24 lowerOld,
         int24 upperOld,
         uint128 amountIn,
-        bool native,
         bool zeroForOne,
         uint128 rebate
     ) external onlyLimitOrderManager lock {
@@ -489,7 +488,7 @@ contract ConcentratedLiquidityPool is IConcentratedLiquidityPoolStruct, ILimitOr
             }),
             tickSpacing
         );
-        ILimitOrderManager(msg.sender).limitOrderCallback(zeroForOne ? token0 : token1, amountIn, native);
+        // ILimitOrderManager(msg.sender).limitOrderCallback(zeroForOne ? token0 : token1, amountIn, native);
         if (zeroForOne) {
             reserve0 += amountIn;
             token1Rebate += rebate;
