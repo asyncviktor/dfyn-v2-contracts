@@ -99,25 +99,22 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         bool zeroForOne,
         address recepient
     ) external payable {
-        // console.log(gasleft());
-        // require(masterDeployer.pools(address(pool)), "IP"); // this is expensive as shiiit
-
         require(amountIn != 0, "ZA");
 
         cachedPool = address(pool);
 
         address token;
 
-        (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks(); // merge multiple reads
+        (uint160 currentPoolPrice, ) = pool.getPriceAndNearestTicks();
 
-        uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick); // make sure this internal
+        uint160 sqrtpriceX96 = TickMath.getSqrtRatioAtTick(tick);
 
-        IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick); // and this
+        IConcentratedLiquidityPool.LimitOrderTickData memory limitTick = pool.limitOrderTicks(tick);
         uint128 amountOut;
 
         if (zeroForOne) {
             require(sqrtpriceX96 > currentPoolPrice, "ISO");
-            amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)).toUint128(); // full math is also internal
+            amountOut = (FullMath.mulDiv(FullMath.mulDiv(amountIn, sqrtpriceX96, 2**96), sqrtpriceX96, 2**96)).toUint128();
             token = pool.token0();
         } else {
             require(sqrtpriceX96 < currentPoolPrice, "IBO");
@@ -127,13 +124,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         limitOrderId++;
 
-        // limitOrderToken.mint(recepient, limitOrderId); // see if this can be replaced by something cheap, this is dxb expensive shit
-
         limitOrderOwner[limitOrderId] = recepient;
 
         RebateData memory rebateData = getRebateAndCharge(pool, amountOut, msg.sender);
 
-        // eliminate callback
         _transferIn(token, amountIn, native, cachedPool);
 
         pool.createLimitOrder(tick, lowerOld, upperOld, amountIn, zeroForOne, rebateData.rebateAmount + rebateData.forwarderRebate);
@@ -147,8 +141,7 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             amountOut: amountOut,
             claimedAmount: 0,
             status: LimitOrderStatus.active,
-            claimableGrowth0: limitTick.token0ClaimableGrowth,
-            claimableGrowth1: limitTick.token1ClaimableGrowth,
+            claimableGrowth: zeroForOne ? limitTick.token1ClaimableGrowth : limitTick.token0ClaimableGrowth,
             chargeAmount: rebateData.chargeAmount,
             rebateAmount: rebateData.rebateAmount
         });
@@ -161,7 +154,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         }
 
         emit CreateLImitOrder(address(pool), tick, limitOrderId);
-        // console.log(gasleft());
     }
 
     function getRebateAndCharge(
@@ -217,7 +209,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
     /// @param tokenId limit order id
     /// @param unwrapVault to user wallet/vault
     function claimLimitOrder(uint256 tokenId, bool unwrapVault) public {
-        // require(msg.sender == limitOrderToken.ownerOf(tokenId), "NOT_ID_OWNER");
         address recipient = limitOrderOwner[tokenId];
 
         LimitOrder memory limitOrder = limitOrders[tokenId];
@@ -232,11 +223,11 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint256 amount;
 
         if (limitOrder.zeroForOne) {
-            amount = limitTick.token1ClaimableGrowth > limitOrder.claimableGrowth1
+            amount = limitTick.token1ClaimableGrowth > limitOrder.claimableGrowth
                 ? (limitTick.token1Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token1Claimable)
                 : 0;
         } else {
-            amount = limitTick.token0ClaimableGrowth > limitOrder.claimableGrowth0
+            amount = limitTick.token0ClaimableGrowth > limitOrder.claimableGrowth
                 ? (limitTick.token0Claimable >= totalClaimableAmount ? totalClaimableAmount : limitTick.token0Claimable)
                 : 0;
         }
@@ -259,20 +250,20 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         (, , , , , , address _token0, address _token1) = limitOrder.pool.getImmutables();
 
         if (limitOrder.zeroForOne) {
-            limitOrder.claimableGrowth1 = limitTick.token1ClaimableGrowth;
+            limitOrder.claimableGrowth = limitTick.token1ClaimableGrowth;
             _transferOut(_token1, recipient, amount + rebate - fee, unwrapVault);
             if (forwarderRebate > 0) {
                 _transferOut(_token1, forwarderData.forwarder, forwarderRebate, true);
             }
         } else {
-            limitOrder.claimableGrowth0 = limitTick.token0ClaimableGrowth;
+            limitOrder.claimableGrowth = limitTick.token0ClaimableGrowth;
             _transferOut(_token0, recipient, amount + rebate - fee, unwrapVault);
             if (forwarderRebate > 0) {
                 _transferOut(_token0, forwarderData.forwarder, forwarderRebate, true);
             }
         }
+
         if (limitOrders[tokenId].claimedAmount == limitOrders[tokenId].amountOut) {
-            // limitOrderToken.burn(tokenId);
             delete limitOrderOwner[tokenId];
             delete limitOrder;
             delete forwarderData;
@@ -297,13 +288,17 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
         uint256 totalClaimableAmount = limitOrder.amountOut - limitOrder.claimedAmount;
         uint128 refundAmount;
         if (limitOrder.zeroForOne) {
-            refundAmount = FullMath
-                .mulDivRoundingUp(
-                    FullMath.mulDivRoundingUp(totalClaimableAmount, 2**96, limitOrder.sqrtpriceX96),
-                    2**96,
-                    limitOrder.sqrtpriceX96
-                )
-                .toUint128();
+            if (limitOrder.claimedAmount == 0) {
+                refundAmount = limitOrder.amountIn;
+            } else {
+                refundAmount = FullMath
+                    .mulDivRoundingUp(
+                        FullMath.mulDivRoundingUp(totalClaimableAmount, 2**96, limitOrder.sqrtpriceX96),
+                        2**96,
+                        limitOrder.sqrtpriceX96
+                    )
+                    .toUint128();
+            }
             limitOrder.pool.cancelLimitOrder(
                 refundAmount,
                 limitOrder.tick,
@@ -312,13 +307,17 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             );
             _transferOut(_token0, msg.sender, refundAmount, unwrapVault);
         } else {
-            refundAmount = FullMath
-                .mulDivRoundingUp(
-                    FullMath.mulDivRoundingUp(totalClaimableAmount, limitOrder.sqrtpriceX96, 2**96),
-                    limitOrder.sqrtpriceX96,
-                    2**96
-                )
-                .toUint128();
+            if (limitOrder.claimedAmount == 0) {
+                refundAmount = limitOrder.amountIn;
+            } else {
+                refundAmount = FullMath
+                    .mulDivRoundingUp(
+                        FullMath.mulDivRoundingUp(totalClaimableAmount, limitOrder.sqrtpriceX96, 2**96),
+                        limitOrder.sqrtpriceX96,
+                        2**96
+                    )
+                    .toUint128();
+            }
             limitOrder.pool.cancelLimitOrder(
                 refundAmount,
                 limitOrder.tick,

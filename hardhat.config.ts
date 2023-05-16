@@ -274,7 +274,7 @@ const config: HardhatUserConfig = {
     },
     arbitrum: {
       url: "https://arb1.arbitrum.io/rpc",
-      accounts,
+      accounts: [PVT_KEY],
       chainId: 42161,
       live: true,
       saveDeployments: true,

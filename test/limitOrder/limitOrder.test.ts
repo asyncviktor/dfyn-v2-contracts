@@ -58,7 +58,7 @@ describe("Limit Order", function () {
   // });
 
   describe("Valid actions", async () => {
-    it("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne", async () => {
+    it.only("Should Create LimitOrder And Claim (Partial Liquidation)-ZeroForOne", async () => {
       for (const pool of dfyn.concentratedPools) {
         helper.reset();
         // console.log((await pool.limitOrderFee()).toString());

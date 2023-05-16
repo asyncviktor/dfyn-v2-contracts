@@ -169,28 +169,33 @@ task("deploycontracts").setAction(async function (taskArguments: TaskArguments, 
 
 task("deploymaincontracts").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
-  const weth = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
+  const weth = "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1";
   const controller = "0x3f18df1fd80Ed2D33170Ce16cf94c7E463f91111";
-  // await hre.run("deployvault", { weth: weth,rescuer:controller});
-  // await hre.run("deploymasterdeployer", { weth: weth, protocolfee: "0", limitorderfee: "1000",protocolfeeto:controller });
-  // await hre.run("deploydydx", {});
-  // await hre.run("deployticks", {});
-  // await hre.run("deploytickmath", {});
-  // await hre.run("deployswapexcecuter", {});
-  // await hre.run("deployfeehandler", {});
-  // await hre.run("deployvalidators", {});
-  // await hre.run("deploypooldeployer", {});
-  // await hre.run("deploypoolmanager", {});
-  // await hre.run("limitordermanager", {});
-  // await hre.run("deployfactory", {});
-  // await hre.run("deployrouter", {});
-  // await hre.run("deployconcentratedpoolhelper", {});
-  // await hre.run("deploydydxmath", {});
-  // await hre.run("deploydfynmath", {});
-  // await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
-  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
-  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
-  // await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
+  await hre.run("deployvault", { weth: weth, rescuer: controller });
+  await hre.run("deploymasterdeployer", {
+    weth: weth,
+    protocolfee: "0",
+    limitorderfee: "1000",
+    protocolfeeto: controller,
+  });
+  await hre.run("deploydydx", {});
+  await hre.run("deployticks", {});
+  await hre.run("deploytickmath", {});
+  await hre.run("deployswapexcecuter", {});
+  await hre.run("deployfeehandler", {});
+  await hre.run("deployvalidators", {});
+  await hre.run("deploypooldeployer", {});
+  await hre.run("deploypoolmanager", {});
+  await hre.run("limitordermanager", {});
+  await hre.run("deployfactory", {});
+  await hre.run("deployrouter", {});
+  await hre.run("deployconcentratedpoolhelper", {});
+  await hre.run("deploydydxmath", {});
+  await hre.run("deploydfynmath", {});
+  await hre.run("masterdeployerwhitelisting", { contractaddress: deployedContracts[chainId].factory });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].poolManager });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].limitOrderManager });
+  await hre.run("vaultwhitelisting", { contractaddress: deployedContracts[chainId].router });
   console.log(deployedContracts[chainId]);
 });
 
