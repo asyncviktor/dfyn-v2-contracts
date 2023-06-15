@@ -139,6 +139,7 @@ describe("Limit Order", function () {
         const tokens = await pool.getAssets();
 
         const lmtoken = zeroForOne ? tokens[0] : tokens[1];
+        const xtoken = zeroForOne ? tokens[1] : tokens[0];
 
         await Dfyn.Instance.vault.transfer(lmtoken, dfyn.accounts[0].address, dfyn.accounts[1].address, amountIn);
 
@@ -153,6 +154,8 @@ describe("Limit Order", function () {
             "0x0000000000000000000000000000000000000000000000000000000000000000"
           );
         //Add Limit Order Liquidity
+
+        // await dfyn.limitOrderManager
         await dfyn.limitOrderManager
           .connect(dfyn.accounts[1])
           .createLimitOrder(
@@ -165,12 +168,24 @@ describe("Limit Order", function () {
             zeroForOne,
             defaultAddress
           );
+
+        const userBalance = await dfyn.vault.balanceOf(xtoken, dfyn.accounts[1].address);
+        console.log("userBalance", userBalance.toString());
         const tokenId = await dfyn.limitOrderManager.limitOrderId();
-        const limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
-        const currentPrice = (await pool.getPriceAndNearestTicks())._price;
-        const upperPrice = await dfyn.tickMath.getSqrtRatioAtTick(upper);
+        // const expectedOutput = await dfyn.limitOrderManager.limitOrders
+        let limitOrderdata = await dfyn.limitOrderManager.limitOrders(tokenId);
+        console.log("chargeAmount", limitOrderdata.chargeAmount.toString());
+        console.log("rebateAmount", limitOrderdata.rebateAmount.toString());
+        // console.log("limitOrderData", JSON.stringify(limitOrderdata, null, 2))
+        const amountOut = limitOrderdata.amountOut;
+        const rebateAmount = limitOrderdata.rebateAmount;
+        const exactOut = amountOut.add(rebateAmount).sub(limitOrderdata.chargeAmount);
+        console.log(exactOut.toString());
+        let currentPrice = (await pool.getPriceAndNearestTicks())._price;
+        const upperPrice = await dfyn.tickMath.getSqrtRatioAtTick(ValidTick);
         let maxDy = await getDy(await pool.liquidity(), currentPrice, upperPrice, false);
         maxDy = maxDy.add(limitOrderdata.amountOut.div(2));
+        console.log(await pool.getPriceAndNearestTicks());
 
         let swapTx = await swapViaRouter({
           pool: pool,
@@ -179,12 +194,26 @@ describe("Limit Order", function () {
           inAmount: maxDy,
           recipient: defaultAddress,
         });
+        console.log(await pool.getPriceAndNearestTicks());
+        currentPrice = (await pool.getPriceAndNearestTicks())._price;
+        // maxDy = await getDy(await pool.liquidity(), currentPrice, upperPrice, false);
+        // maxDy = limitOrderdata.amountOut.div(2)
+        // // maxDy = maxDy.add(limitOrderdata.amountOut);
 
-        const limitOrderTickData = await pool.limitOrderTicks(ValidTick);
-        const claimableAmount = limitOrderTickData.token1Claimable;
+        // swapTx = await swapViaRouter({
+        //   pool: pool,
+        //   unwrapVault: true,
+        //   zeroForOne: false,
+        //   inAmount: maxDy,
+        //   recipient: defaultAddress,
+        // });
+        let limitOrderTickData = await pool.limitOrderTicks(ValidTick);
+
+        let claimableAmount = limitOrderTickData.token1Claimable;
 
         // claim limitOrder
         let amountToClaim = claimableAmount;
+        console.log(amountToClaim, amountToClaim.toString());
         let unwrapClaim = false;
         let claimParams = {
           pool,
@@ -194,6 +223,55 @@ describe("Limit Order", function () {
           recipient: defaultAddress,
         };
         await ClaimLimitOrderViaManager(claimParams);
+        const unwrapCancel = false;
+        let cancelParams = {
+          pool,
+          tokenId,
+          unwrapCancel,
+          recipient: defaultAddress,
+        };
+        await CancelLimitOrderViaManager(cancelParams);
+
+        let limitOrderdata2 = await dfyn.limitOrderManager.limitOrders(tokenId);
+        console.log("chargeAmount", limitOrderdata2.chargeAmount.toString());
+        console.log("rebateAmount", limitOrderdata2.rebateAmount.toString());
+
+        let userBalanceUpdate = await dfyn.vault.balanceOf(xtoken, dfyn.accounts[1].address);
+        console.log("userBalance", userBalanceUpdate.toString());
+
+        // maxDy = limitOrderdata.amountOut
+        // // // // maxDy = maxDy.add(limitOrderdata.amountOut);
+
+        // swapTx = await swapViaRouter({
+        //   pool: pool,
+        //   unwrapVault: true,
+        //   zeroForOne: false,
+        //   inAmount: maxDy,
+        //   recipient: defaultAddress,
+        // });
+
+        // limitOrderTickData = await pool.limitOrderTicks(ValidTick);
+        // console.log(limitOrderTickData)
+        // claimableAmount = limitOrderTickData.token1Claimable;
+        // amountToClaim = claimableAmount;
+        // console.log(amountToClaim, amountToClaim.toString())
+
+        // unwrapClaim = false;
+        // claimParams = {
+        //   pool,
+        //   tokenId,
+        //   amountToClaim: claimableAmount,
+        //   unwrapClaim,
+        //   recipient: dfyn.accounts[1].address,
+        // };
+        // await ClaimLimitOrderViaManager(claimParams);
+        // let limitOrderdata1 = await dfyn.limitOrderManager.limitOrders(tokenId);
+
+        // userBalanceUpdate = await dfyn.vault.balanceOf(xtoken, dfyn.accounts[1].address)
+
+        // console.log("userBalance", userBalanceUpdate.toString())
+        // console.log("chargeAmount", limitOrderdata1.chargeAmount.toString())
+        // console.log("rebateAmount", limitOrderdata1.rebateAmount.toString())
       }
     });
     // it("Should Create LimitOrder then swap to Partial Liquidation and then swap in reverse -ZeroForOne", async () => {
@@ -414,7 +492,7 @@ describe("Limit Order", function () {
             limitOrdernative,
             amountIn,
             zeroForOne,
-            defaultAddress
+            dfyn.accounts[1].address
           );
 
         const tokenId = await dfyn.limitOrderManager.limitOrderId();

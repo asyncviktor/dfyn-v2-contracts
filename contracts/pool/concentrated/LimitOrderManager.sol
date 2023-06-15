@@ -239,10 +239,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         uint128 forwarderRebate = (FullMath.mulDiv(amount, forwarderData.forwarderRebateAmount, limitOrder.amountOut)).toUint128();
 
-        limitOrder.chargeAmount -= fee;
-        limitOrder.rebateAmount -= rebate;
-        forwarderData.forwarderRebateAmount -= forwarderRebate;
-
         limitOrder.pool.claimLimitOrder(uint128(amount), limitOrder.tick, limitOrder.zeroForOne, fee, rebate + forwarderRebate);
 
         limitOrders[tokenId].claimedAmount += amount;
@@ -263,10 +259,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
             }
         }
 
-        if (limitOrders[tokenId].claimedAmount == limitOrders[tokenId].amountOut) {
+        if (limitOrders[tokenId].claimedAmount == limitOrder.amountOut) {
             delete limitOrderOwner[tokenId];
-            delete limitOrder;
-            delete forwarderData;
+            delete limitOrders[tokenId];
+            delete forwarderMeta[tokenId];
         }
 
         emit ClaimLimitOrder(address(limitOrder.pool), tokenId, amount);
@@ -287,10 +283,10 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
 
         uint256 totalClaimableAmount = limitOrder.amountOut - limitOrder.claimedAmount;
         uint128 refundAmount;
-        if (limitOrder.zeroForOne) {
-            if (limitOrder.claimedAmount == 0) {
-                refundAmount = limitOrder.amountIn;
-            } else {
+        if (limitOrder.claimedAmount == 0) {
+            refundAmount = limitOrder.amountIn;
+        } else {
+            if (limitOrder.zeroForOne) {
                 refundAmount = FullMath
                     .mulDivRoundingUp(
                         FullMath.mulDivRoundingUp(totalClaimableAmount, 2**96, limitOrder.sqrtpriceX96),
@@ -298,17 +294,6 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
                         limitOrder.sqrtpriceX96
                     )
                     .toUint128();
-            }
-            limitOrder.pool.cancelLimitOrder(
-                refundAmount,
-                limitOrder.tick,
-                limitOrder.zeroForOne,
-                limitOrder.rebateAmount + forwarderData.forwarderRebateAmount
-            );
-            _transferOut(_token0, msg.sender, refundAmount, unwrapVault);
-        } else {
-            if (limitOrder.claimedAmount == 0) {
-                refundAmount = limitOrder.amountIn;
             } else {
                 refundAmount = FullMath
                     .mulDivRoundingUp(
@@ -318,15 +303,21 @@ contract LimitOrderManager is ILimitOrderStruct, Multicall {
                     )
                     .toUint128();
             }
-            limitOrder.pool.cancelLimitOrder(
-                refundAmount,
-                limitOrder.tick,
-                limitOrder.zeroForOne,
-                limitOrder.rebateAmount + forwarderData.forwarderRebateAmount
-            );
+        }
+
+        uint128 rebate = (FullMath.mulDiv(limitOrder.amountOut - limitOrder.claimedAmount, limitOrder.rebateAmount, limitOrder.amountOut))
+            .toUint128();
+
+        uint128 forwarderRebate = (
+            FullMath.mulDiv(limitOrder.amountOut - limitOrder.claimedAmount, forwarderData.forwarderRebateAmount, limitOrder.amountOut)
+        ).toUint128();
+
+        limitOrder.pool.cancelLimitOrder(refundAmount, limitOrder.tick, limitOrder.zeroForOne, rebate + forwarderRebate);
+        if (limitOrder.zeroForOne) {
+            _transferOut(_token0, msg.sender, refundAmount, unwrapVault);
+        } else {
             _transferOut(_token1, msg.sender, refundAmount, unwrapVault);
         }
-        // limitOrderToken.burn(tokenId);
         delete limitOrderOwner[tokenId];
         delete limitOrders[tokenId];
         delete forwarderMeta[tokenId];
