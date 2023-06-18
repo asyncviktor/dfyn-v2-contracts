@@ -15,7 +15,7 @@ const weth = "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1";
 task("deploy_dfyn_v2").setAction(async function (taskArguments: TaskArguments, hre) {
   const chainId = await hre.getChainId();
   const weth = "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1";
-  const controller = "0xa354708467397E3479431bd2f056fdCeac12b00b";
+  const controller = "0x3f18df1fd80Ed2D33170Ce16cf94c7E463f91111";
   await hre.run("deployvault", { weth: weth, rescuer: controller });
   await hre.run("deploymasterdeployer", {
     weth: weth,
@@ -476,7 +476,7 @@ task("deploytoken").setAction(async function (taskArguments: TaskArguments, hre)
 task("deployfarm").setAction(async function (taskArguments: TaskArguments, hre) {
   console.log("----------------------Deploying Weth:----------------------");
   const farmContract = await hre.ethers.getContractFactory("Farm");
-  const poolManager = "0x7ED245AADAcD826dfF9478de019e76FfF7c202fC";
+  const poolManager = "0x381475Dc95A652D46d357613709894646c412cf2";
   const farm = await farmContract.deploy(poolManager);
   await farm.deployed();
   console.log("Deployed at", farm.address);
@@ -628,4 +628,46 @@ task("getquote")
     // ["true","0x51a44188706ED756e2d6B6B63b9E27e27201B92A","false","10000000000000000000","0x39e41bD84D75F53e0D93A23F8946baE27e0ad24D"]
     const quotedata = await quoter.quoteExactInputSingle(tokenOut, tokenIn, quoteInData);
     console.log("Quote data", quotedata);
+  });
+
+task("setprotocolfee", "fee setting")
+  .addParam("fee", "fee value")
+  .setAction(async function (taskArguments: TaskArguments, hre) {
+    const chainId = await hre.getChainId();
+    const masterDeployerAddress = "0x7d351b07F091b091F18e2656807Ab48276Ea07dC";
+    console.log("----------------------Setting Fee----------------------");
+    const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
+    const masterDeployer = await masterDeployerContract.attach(masterDeployerAddress);
+    // await masterDeployer.setDfynFee(taskArguments.fee,false);
+    const fee = await masterDeployer.dfynFee();
+    console.log("protocol fee", fee.toString());
+  });
+task("setrebate", "fee setting")
+  .addParam("fee", "fee value")
+  .setAction(async function (taskArguments: TaskArguments, hre) {
+    const chainId = await hre.getChainId();
+    const masterDeployerAddress = "0x7d351b07F091b091F18e2656807Ab48276Ea07dC";
+    console.log("----------------------Setting Fee----------------------");
+    const masterDeployerContract = await hre.ethers.getContractFactory("MasterDeployer");
+    const masterDeployer = await masterDeployerContract.attach(masterDeployerAddress);
+    // await masterDeployer.setLimitOrderRebate(taskArguments.fee);
+    const rate = await masterDeployer.rebateRate();
+    const limitorderFee = await masterDeployer.limitOrderFee();
+    console.log("rebate rate", rate.toString());
+    console.log("limitOrderFee", limitorderFee.toString());
+  });
+
+task("checkpoolfee", "fee setting")
+  .addParam("fee", "fee value")
+  .setAction(async function (taskArguments: TaskArguments, hre) {
+    const chainId = await hre.getChainId();
+    const masterDeployerAddress = "0x7d351b07F091b091F18e2656807Ab48276Ea07dC";
+    console.log("----------------------Setting Fee----------------------");
+    const masterDeployerContract = await hre.ethers.getContractFactory("");
+    const masterDeployer = await masterDeployerContract.attach(masterDeployerAddress);
+    // await masterDeployer.setLimitOrderRebate(taskArguments.fee);
+    const rate = await masterDeployer.rebateRate();
+    const limitorderFee = await masterDeployer.limitOrderFee();
+    console.log("rebate rate", rate.toString());
+    console.log("limitOrderFee", limitorderFee.toString());
   });
